@@ -1,0 +1,614 @@
+package com.simplemobiletools.gallery.pro.extensions
+import android.content.Context
+import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.drawable.PictureDrawable
+import android.media.AudioManager
+import android.provider.MediaStore.Files
+import android.provider.MediaStore.Images
+import android.widget.ImageView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.Priority
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.DecodeFormat
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
+import com.bumptech.glide.request.RequestListener
+import com.bumptech.glide.request.RequestOptions
+import com.bumptech.glide.request.target.Target
+import com.bumptech.glide.signature.ObjectKey
+import com.simplemobiletools.commons.extensions.*
+import com.simplemobiletools.commons.helpers.*
+import com.simplemobiletools.commons.views.MySquareImageView
+import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.helpers.*
+import com.simplemobiletools.gallery.pro.interfaces.*
+import com.simplemobiletools.gallery.pro.models.*
+import com.simplemobiletools.gallery.pro.svg.SvgSoftwareLayerSetter
+import com.squareup.picasso.Picasso
+import pl.droidsonroids.gif.GifDrawable
+import java.io.File
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+
+
+val Context.audioManager get() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+fun Context.getHumanizedFilename(path: String): String {
+    val humanized = humanizePath(path)
+    return humanized.substring(humanized.lastIndexOf("/") + 1)
+}
+
+val Context.config: Config get() = Config.newInstance(applicationContext)
+
+val Context.recycleBin: File get() = filesDir
+val cornerRadius = 30
+
+fun Context.movePinnedDirectoriesToFront(dirs: ArrayList<Directory>): ArrayList<Directory> {
+    val foundFolders = ArrayList<Directory>()
+    val pinnedFolders = config.pinnedFolders
+
+    dirs.forEach {
+        if (pinnedFolders.contains(it.path)) {
+            foundFolders.add(it)
+        }
+    }
+
+    dirs.removeAll(foundFolders)
+    dirs.addAll(0, foundFolders)
+    if (config.tempFolderPath.isNotEmpty()) {
+        val newFolder = dirs.firstOrNull { it.path == config.tempFolderPath }
+        if (newFolder != null) {
+            dirs.remove(newFolder)
+            dirs.add(0, newFolder)
+        }
+    }
+
+    if (config.showRecycleBinAtFolders && config.showRecycleBinLast) {
+        val binIndex = dirs.indexOfFirst { it.isRecycleBin() }
+        if (binIndex != -1) {
+            val bin = dirs.removeAt(binIndex)
+            dirs.add(bin)
+        }
+    }
+    return dirs
+}
+
+@Suppress("UNCHECKED_CAST")
+fun Context.getSortedDirectories(source: ArrayList<Directory>): ArrayList<Directory> {
+    val sorting = config.directorySorting
+    val dirs = source.clone() as ArrayList<Directory>
+
+    if (sorting and SORT_BY_RANDOM != 0) {
+        dirs.shuffle()
+        return movePinnedDirectoriesToFront(dirs)
+    } else if (sorting and SORT_BY_CUSTOM != 0) {
+        val newDirsOrdered = ArrayList<Directory>()
+        config.customFoldersOrder.split("|||").forEach { path ->
+            val index = dirs.indexOfFirst { it.path == path }
+            if (index != -1) {
+                val dir = dirs.removeAt(index)
+                newDirsOrdered.add(dir)
+            }
+        }
+
+        dirs.mapTo(newDirsOrdered, { it })
+        return newDirsOrdered
+    }
+
+    dirs.sortWith(Comparator { o1, o2 ->
+        o1 as Directory
+        o2 as Directory
+
+        var result = when {
+            sorting and SORT_BY_NAME != 0 -> {
+                if (o1.sortValue.isEmpty()) {
+                    o1.sortValue = o1.name.toLowerCase()
+                }
+
+                if (o2.sortValue.isEmpty()) {
+                    o2.sortValue = o2.name.toLowerCase()
+                }
+
+                if (sorting and SORT_USE_NUMERIC_VALUE != 0) {
+                    AlphanumericComparator().compare(
+                            o1.sortValue.normalizeString().toLowerCase(),
+                            o2.sortValue.normalizeString().toLowerCase()
+                    )
+                } else {
+                    o1.sortValue.normalizeString().toLowerCase()
+                            .compareTo(o2.sortValue.normalizeString().toLowerCase())
+                }
+            }
+
+            sorting and SORT_BY_PATH != 0 -> {
+                if (o1.sortValue.isEmpty()) {
+                    o1.sortValue = o1.path.toLowerCase()
+                }
+
+                if (o2.sortValue.isEmpty()) {
+                    o2.sortValue = o2.path.toLowerCase()
+                }
+
+                if (sorting and SORT_USE_NUMERIC_VALUE != 0) {
+                    AlphanumericComparator().compare(
+                            o1.sortValue.toLowerCase(),
+                            o2.sortValue.toLowerCase()
+                    )
+                } else {
+                    o1.sortValue.toLowerCase().compareTo(o2.sortValue.toLowerCase())
+                }
+            }
+            sorting and SORT_BY_PATH != 0 -> AlphanumericComparator().compare(
+                    o1.sortValue.toLowerCase(),
+                    o2.sortValue.toLowerCase()
+            )
+            sorting and SORT_BY_SIZE != 0 -> (o1.sortValue.toLongOrNull()
+                    ?: 0).compareTo(o2.sortValue.toLongOrNull() ?: 0)
+            sorting and SORT_BY_DATE_MODIFIED != 0 -> (o1.sortValue.toLongOrNull() ?: 0).compareTo(
+                    o2.sortValue.toLongOrNull() ?: 0
+            )
+            else -> (o1.sortValue.toLongOrNull() ?: 0).compareTo(o2.sortValue.toLongOrNull() ?: 0)
+        }
+
+        if (sorting and SORT_DESCENDING != 0) {
+            result *= -1
+        }
+        result
+    })
+
+    return movePinnedDirectoriesToFront(dirs)
+}
+
+fun Context.getNoMediaFoldersSync(): ArrayList<String> {
+    val folders = ArrayList<String>()
+
+    val uri = Files.getContentUri("external")
+    val projection = arrayOf(Files.FileColumns.DATA)
+    val selection = "${Files.FileColumns.MEDIA_TYPE} = ? AND ${Files.FileColumns.TITLE} LIKE ?"
+    val selectionArgs = arrayOf(Files.FileColumns.MEDIA_TYPE_NONE.toString(), "%$NOMEDIA%")
+    val sortOrder = "${Files.FileColumns.DATE_MODIFIED} DESC"
+    val OTGPath = config.OTGPath
+
+    var cursor: Cursor? = null
+    try {
+        cursor = contentResolver.query(uri, projection, selection, selectionArgs, sortOrder)
+        if (cursor?.moveToFirst() == true) {
+            do {
+                val path = cursor.getStringValue(Files.FileColumns.DATA) ?: continue
+                val noMediaFile = File(path)
+                if (getDoesFilePathExist(
+                                noMediaFile.absolutePath,
+                                OTGPath
+                        ) && noMediaFile.name == NOMEDIA
+                ) {
+                    noMediaFile.parent?.let { folders.add(it) }
+                }
+            } while (cursor.moveToNext())
+        }
+    } catch (ignored: Exception) {
+    } finally {
+        cursor?.close()
+    }
+
+    return folders
+}
+
+fun Context.loadImage(
+        type: Int, path: String, target: MySquareImageView, horizontalScroll: Boolean, animateGifs: Boolean, cropThumbnails: Boolean,
+        roundCorners: Int, signature: ObjectKey, skipMemoryCacheAtPaths: ArrayList<String>? = null
+) {
+    target.isHorizontalScrolling = horizontalScroll
+    if (type == TYPE_IMAGES || type == TYPE_VIDEOS || type == TYPE_RAWS || type == TYPE_PORTRAITS) {
+        if (type == TYPE_IMAGES && path.isPng()) {
+            loadPng(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
+        } else {
+            loadJpg(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
+        }
+    } else if (type == TYPE_GIFS) {
+        if (!animateGifs) {
+            loadStaticGIF(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
+            return
+        }
+        try {
+            val gifDrawable = GifDrawable(path)
+            target.setImageDrawable(gifDrawable)
+            gifDrawable.start()
+
+            target.scaleType = if (cropThumbnails) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+        } catch (e: Exception) {
+            loadStaticGIF(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
+        } catch (e: OutOfMemoryError) {
+            loadStaticGIF(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
+        }
+    } else if (type == TYPE_SVGS) {
+        loadSVG(path, target, cropThumbnails, roundCorners, signature)
+    }
+}
+
+fun Context.loadPng(
+        path: String,
+        target: MySquareImageView,
+        cropThumbnails: Boolean,
+        roundCorners: Int,
+        signature: ObjectKey,
+        skipMemoryCacheAtPaths: ArrayList<String>? = null
+) {
+    val options = RequestOptions()
+            .signature(signature)
+            .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
+            .priority(Priority.LOW)
+            .override(150, 150)
+            .encodeQuality(50)
+            .encodeFormat(Bitmap.CompressFormat.WEBP)
+            .downsample(DownsampleStrategy.AT_MOST)
+            .format(DecodeFormat.PREFER_RGB_565).dontAnimate()
+
+    if (cropThumbnails) options.centerCrop() else options.fitCenter()
+    var builder = Glide.with(this)
+            .asBitmap()
+            .load(path)
+            .apply(options)
+            .placeholder(R.drawable.plaseholder)
+            .listener(object : RequestListener<Bitmap> {
+                override fun onLoadFailed(e: GlideException?, model: Any?, targetBitmap: Target<Bitmap>?, isFirstResource: Boolean): Boolean {
+                    tryLoadingWithPicasso(path, target, cropThumbnails, roundCorners, signature)
+                    return true
+                }
+
+                override fun onResourceReady(
+                        resource: Bitmap?,
+                        model: Any?,
+                        targetBitmap: Target<Bitmap>?,
+                        dataSource: DataSource?,
+                        isFirstResource: Boolean
+                ): Boolean {
+                    return false
+                }
+            })
+
+//    if (roundCorners != ROUNDED_CORNERS_NONE) {
+//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+//        val cornerRadius = resources.getDimension(cornerSize).toInt()
+//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+//    }
+
+    builder.into(target)
+//    Glide.with(this)
+//            .asBitmap()
+//            .placeholder(R.drawable.plaseholder)
+//            .apply(options)
+//            .load(path)
+//            .diskCacheStrategy(DiskCacheStrategy.ALL)
+//            .into(object : CustomTarget<Bitmap?>() {
+//                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap?>?) {
+//                    val compressedBitmap: Bitmap? = compressPngBitmap(resource, 50) // Adjust the compression quality as per your needs
+//
+//                    // Display the compressed image
+//                    target.setImageBitmap(compressedBitmap)
+//
+//                }
+//
+//                override fun onLoadCleared(@Nullable placeholder: Drawable?) {}
+//            })
+}
+
+//private fun compressPngBitmap(bitmap: Bitmap, quality: Int): Bitmap? {
+//    val byteArrayOutputStream = ByteArrayOutputStream()
+//    bitmap.compress(Bitmap.CompressFormat.PNG, quality, byteArrayOutputStream)
+//    val bitmapData: ByteArray = byteArrayOutputStream.toByteArray()
+//    return BitmapFactory.decodeByteArray(bitmapData, 0, bitmapData.size)
+//}
+//
+//private fun compressJPGBitmap(bitmap: Bitmap, quality: Int): Bitmap? {
+//    val byteArrayOutputStream = ByteArrayOutputStream()
+//    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, byteArrayOutputStream)
+//    val bitmapData: ByteArray = byteArrayOutputStream.toByteArray()
+//    return BitmapFactory.decodeByteArray(bitmapData, 0, bitmapData.size)
+//}
+
+fun Context.loadJpg(
+        path: String,
+        target: MySquareImageView,
+        cropThumbnails: Boolean,
+        roundCorners: Int,
+        signature: ObjectKey,
+        skipMemoryCacheAtPaths: ArrayList<String>? = null
+) {
+    val options = RequestOptions()
+            .signature(signature)
+            .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
+            .priority(Priority.LOW)
+            .placeholder(R.drawable.plaseholder)
+            .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+            .format(DecodeFormat.PREFER_RGB_565)
+            .dontAnimate()
+    if (cropThumbnails) options.centerCrop() else options.fitCenter()
+    var builder = Glide.with(this)
+            .load(path)
+            .apply(options)
+            .transition(DrawableTransitionOptions.withCrossFade())
+
+//    if (roundCorners != ROUNDED_CORNERS_NONE) {
+//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+//        val cornerRadius = resources.getDimension(cornerSize).toInt()
+//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+//    }
+
+    builder.into(target)
+
+//    Glide.with(this)
+//            .asBitmap()
+//            .placeholder(R.drawable.plaseholder)
+//            .apply(options)
+//            .load(path)
+//            .diskCacheStrategy(DiskCacheStrategy.ALL)
+//            .into(object : CustomTarget<Bitmap?>() {
+//                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap?>?) {
+//                    val compressedBitmap: Bitmap? = compressJPGBitmap(resource, 50) // Adjust the compression quality as per your needs
+//
+//                    // Display the compressed image
+//                    target.setImageBitmap(compressedBitmap)
+//
+//                }
+//
+//                override fun onLoadCleared(@Nullable placeholder: Drawable?) {}
+//            })
+}
+
+fun Context.loadStaticGIF(
+        path: String,
+        target: MySquareImageView,
+        cropThumbnails: Boolean,
+        roundCorners: Int,
+        signature: ObjectKey,
+        skipMemoryCacheAtPaths: ArrayList<String>? = null
+) {
+    val options = RequestOptions()
+            .signature(signature)
+            .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
+            .priority(Priority.LOW)
+            .override(150, 150)
+            .encodeQuality(50)
+            .encodeFormat(Bitmap.CompressFormat.WEBP)
+            .downsample(DownsampleStrategy.AT_MOST)
+            .placeholder(R.drawable.plaseholder)
+            .format(DecodeFormat.PREFER_RGB_565)
+            .dontAnimate()
+    if (cropThumbnails) options.centerCrop() else options.fitCenter()
+    var builder = Glide.with(this)
+            .asBitmap() // make sure the GIF wont animate
+            .load(path)
+            .apply(options)
+
+//    if (roundCorners != ROUNDED_CORNERS_NONE) {
+//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+//        val cornerRadius = resources.getDimension(cornerSize).toInt()
+//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+//    }
+
+    builder.into(target)
+}
+
+fun Context.loadSVG(path: String, target: MySquareImageView, cropThumbnails: Boolean, roundCorners: Int, signature: ObjectKey) {
+    target.scaleType = if (cropThumbnails) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+
+    val options = RequestOptions().signature(signature)
+            .override(150, 150)
+            .encodeQuality(50)
+            .encodeFormat(Bitmap.CompressFormat.WEBP)
+            .downsample(DownsampleStrategy.AT_MOST)
+            .format(DecodeFormat.PREFER_RGB_565)
+            .dontAnimate()
+    var builder = Glide.with(this)
+            .`as`(PictureDrawable::class.java)
+            .listener(SvgSoftwareLayerSetter())
+            .load(path)
+            .apply(options)
+            .placeholder(R.drawable.plaseholder)
+            .transition(DrawableTransitionOptions.withCrossFade())
+
+//    if (roundCorners != ROUNDED_CORNERS_NONE) {
+//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+//        val cornerRadius = resources.getDimension(cornerSize).toInt()
+//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+//    }
+
+    builder.into(target)
+}
+
+// intended mostly for Android 11 issues, that fail loading PNG files bigger than 10 MB
+fun Context.tryLoadingWithPicasso(path: String, view: MySquareImageView, cropThumbnails: Boolean, roundCorners: Int, signature: ObjectKey) {
+    var pathToLoad = "file://$path"
+    pathToLoad = pathToLoad.replace("%", "%25").replace("#", "%23")
+
+    try {
+        var builder = Picasso.get()
+                .load(pathToLoad)
+                .stableKey(signature.toString())
+                .placeholder(R.drawable.plaseholder)
+
+        builder = if (cropThumbnails) {
+            builder.centerCrop().fit()
+        } else {
+            builder.centerInside()
+        }
+
+//        if (roundCorners != ROUNDED_CORNERS_NONE) {
+//            val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+//            val cornerRadius = resources.getDimension(cornerSize).toInt()
+//            builder = builder.transform(PicassoRoundedCornersTransformation(cornerRadius.toFloat()))
+//        }
+
+        builder.into(view)
+    } catch (e: Exception) {
+    }
+}
+
+fun Context.getCachedMedia(
+        path: String,
+        getVideosOnly: Boolean = false,
+        getImagesOnly: Boolean = false,
+        callback: (ArrayList<ThumbnailItem>) -> Unit
+) {
+    ensureBackgroundThread {
+        val mediaFetcher = MediaFetcher(this)
+        val foldersToScan =
+                if (path.isEmpty()) mediaFetcher.getFoldersToScan() else arrayListOf(path)
+        var media = ArrayList<Medium>()
+
+        if (config.filterMedia and TYPE_PORTRAITS != 0) {
+            val foldersToAdd = ArrayList<String>()
+            for (folder in foldersToScan) {
+                val allFiles = File(folder).listFiles() ?: continue
+                allFiles.filter { it.name.startsWith("img_", true) && it.isDirectory }.forEach {
+                    foldersToAdd.add(it.absolutePath)
+                }
+            }
+            foldersToScan.addAll(foldersToAdd)
+        }
+
+        val shouldShowHidden = config.shouldShowHidden
+
+        if (!shouldShowHidden) {
+            media = media.filter { !it.path.contains("/.") } as ArrayList<Medium>
+        }
+
+        val filterMedia = config.filterMedia
+        media = (when {
+            getVideosOnly -> media.filter { it.type == TYPE_VIDEOS }
+            getImagesOnly -> media.filter { it.type == TYPE_IMAGES }
+            else -> media.filter {
+                (filterMedia and TYPE_IMAGES != 0 && it.type == TYPE_IMAGES) ||
+                        (filterMedia and TYPE_VIDEOS != 0 && it.type == TYPE_VIDEOS) ||
+                        (filterMedia and TYPE_GIFS != 0 && it.type == TYPE_GIFS) ||
+                        (filterMedia and TYPE_RAWS != 0 && it.type == TYPE_RAWS) ||
+                        (filterMedia and TYPE_SVGS != 0 && it.type == TYPE_SVGS) ||
+                        (filterMedia and TYPE_PORTRAITS != 0 && it.type == TYPE_PORTRAITS)
+            }
+        }) as ArrayList<Medium>
+
+        val pathToUse = if (path.isEmpty()) SHOW_ALL else path
+        mediaFetcher.sortMedia(media, config.getFolderSorting(pathToUse))
+        val grouped = mediaFetcher.groupMedia(media, pathToUse)
+        callback(grouped.clone() as ArrayList<ThumbnailItem>)
+        val OTGPath = config.OTGPath
+
+        try {
+            val mediaToDelete = ArrayList<Medium>()
+            // creating a new thread intentionally, do not reuse the common background thread
+            Thread {
+                media.filter { !getDoesFilePathExist(it.path, OTGPath) }.forEach {
+                    if (it.path.startsWith(recycleBinPath)) {
+//                        deleteDBPath(it.path)
+                    } else {
+                        mediaToDelete.add(it)
+                    }
+                }
+            }.start()
+        } catch (ignored: Exception) {
+        }
+    }
+}
+
+fun Context.getFavoritePaths(): ArrayList<String> {
+    return ArrayList();
+
+}
+
+// based on https://github.com/sannies/mp4parser/blob/master/examples/src/main/java/com/google/code/mp4parser/example/PrintStructure.java
+fun Context.parseFileChannel(
+        path: String,
+        fc: FileChannel,
+        level: Int,
+        start: Long,
+        end: Long,
+        callback: () -> Unit
+) {
+    val FILE_CHANNEL_CONTAINERS = arrayListOf("moov", "trak", "mdia", "minf", "udta", "stbl")
+    try {
+        var iteration = 0
+        var currEnd = end
+        fc.position(start)
+        if (currEnd <= 0) {
+            currEnd = start + fc.size()
+        }
+
+        while (currEnd - fc.position() > 8) {
+            // just a check to avoid deadloop at some videos
+            if (iteration++ > 50) {
+                return
+            }
+
+            val begin = fc.position()
+            val byteBuffer = ByteBuffer.allocate(8)
+            fc.read(byteBuffer)
+            byteBuffer.rewind()
+            val size = IsoTypeReader.readUInt32(byteBuffer)
+            val type = IsoTypeReader.read4cc(byteBuffer)
+            val newEnd = begin + size
+
+            if (type == "uuid") {
+                val fis = FileInputStream(File(path))
+                fis.skip(begin)
+
+                val sb = StringBuilder()
+                val buffer = ByteArray(1024)
+                while (sb.length < size) {
+                    val n = fis.read(buffer)
+                    if (n != -1) {
+                        sb.append(String(buffer, 0, n))
+                    } else {
+                        break
+                    }
+                }
+
+                val xmlString = sb.toString().toLowerCase()
+                if (xmlString.contains("gspherical:projectiontype>equirectangular") || xmlString.contains("gspherical:projectiontype=\"equirectangular\"")) {
+                    callback.invoke()
+                }
+                return
+            }
+
+            if (FILE_CHANNEL_CONTAINERS.contains(type)) {
+                parseFileChannel(path, fc, level + 1, begin + 8, newEnd, callback)
+            }
+
+            fc.position(newEnd)
+        }
+    } catch (ignored: Exception) {
+    }
+}
+
+fun Context.addPathToDB(path: String) {
+    ensureBackgroundThread {
+        if (!getDoesFilePathExist(path)) {
+            return@ensureBackgroundThread
+        }
+    }
+}
+
+fun Context.getFileDateTaken(path: String): Long {
+    val projection = arrayOf(
+            Images.Media.DATE_TAKEN
+    )
+
+    val uri = Files.getContentUri("external")
+    val selection = "${Images.Media.DATA} = ?"
+    val selectionArgs = arrayOf(path)
+
+    try {
+        val cursor = contentResolver.query(uri, projection, selection, selectionArgs, null)
+        cursor?.use {
+            if (cursor.moveToFirst()) {
+                return cursor.getLongValue(Images.Media.DATE_TAKEN)
+            }
+        }
+    } catch (ignored: Exception) {
+    }
+
+    return 0L
+}

@@ -1,0 +1,351 @@
+package com.simplemobiletools.gallery.pro.extensions
+
+import android.annotation.TargetApi
+import android.app.Activity
+import android.content.ContentProviderOperation
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.MediaStore.Images
+import android.util.DisplayMetrics
+import android.view.View
+import androidx.appcompat.app.AppCompatActivity
+import androidx.exifinterface.media.ExifInterface
+import com.bumptech.glide.Glide
+import com.simplemobiletools.commons.activities.BaseSimpleActivity
+import com.simplemobiletools.commons.extensions.*
+import com.simplemobiletools.commons.helpers.*
+import com.simplemobiletools.commons.models.FileDirItem
+import com.simplemobiletools.gallery.pro.*
+import com.simplemobiletools.gallery.pro.models.DateTaken
+import com.squareup.picasso.BuildConfig
+import com.squareup.picasso.Picasso
+import java.io.*
+import java.text.SimpleDateFormat
+import java.util.*
+
+fun Activity.sharePath(path: String) {
+    sharePathIntent(path, BuildConfig.APPLICATION_ID)
+}
+
+fun Activity.sharePaths(paths: ArrayList<String>) {
+    sharePathsIntent(paths, BuildConfig.APPLICATION_ID)
+}
+
+fun Activity.shareMediumPath(path: String) {
+    sharePath(path)
+}
+
+
+fun Activity.openPath(path: String, forceChooser: Boolean, extras: HashMap<String, Boolean> = HashMap()) {
+    openPathIntent(path, forceChooser, BuildConfig.APPLICATION_ID, extras = extras)
+}
+
+
+fun AppCompatActivity.showSystemUI(toggleActionBarVisibility: Boolean) {
+    window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+}
+
+fun AppCompatActivity.hideSystemUI(toggleActionBarVisibility: Boolean) {
+    window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LOW_PROFILE or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_IMMERSIVE
+}
+
+fun BaseSimpleActivity.tryDeleteFileDirItem(
+    fileDirItem: FileDirItem, allowDeleteFolder: Boolean = false, deleteFromDatabase: Boolean,
+    callback: ((wasSuccess: Boolean) -> Unit)? = null
+) {
+    deleteFile(fileDirItem, allowDeleteFolder, isDeletingMultipleFiles = false) {
+        if (deleteFromDatabase) {
+            ensureBackgroundThread {
+//                deleteDBPath(fileDirItem.path)
+                runOnUiThread {
+                    callback?.invoke(it)
+                }
+            }
+        } else {
+            callback?.invoke(it)
+        }
+    }
+}
+
+
+fun Activity.hasNavBar(): Boolean {
+    val display = windowManager.defaultDisplay
+
+    val realDisplayMetrics = DisplayMetrics()
+    display.getRealMetrics(realDisplayMetrics)
+
+    val displayMetrics = DisplayMetrics()
+    display.getMetrics(displayMetrics)
+
+    return (realDisplayMetrics.widthPixels - displayMetrics.widthPixels > 0) || (realDisplayMetrics.heightPixels - displayMetrics.heightPixels > 0)
+}
+
+fun AppCompatActivity.fixDateTaken(
+    paths: ArrayList<String>,
+    showToasts: Boolean,
+    hasRescanned: Boolean = false,
+    callback: (() -> Unit)? = null
+) {
+    val BATCH_SIZE = 50
+    if (showToasts && !hasRescanned) {
+        toast(R.string.fixing)
+    }
+
+    val pathsToRescan = ArrayList<String>()
+    try {
+        var didUpdateFile = false
+        val operations = ArrayList<ContentProviderOperation>()
+
+        ensureBackgroundThread {
+            val dateTakens = ArrayList<DateTaken>()
+
+            for (path in paths) {
+                try {
+                    val dateTime: String = ExifInterface(path).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                        ?: ExifInterface(path).getAttribute(ExifInterface.TAG_DATETIME) ?: continue
+
+                    // some formats contain a "T" in the middle, some don't
+                    // sample dates: 2015-07-26T14:55:23, 2018:09:05 15:09:05
+                    val t = if (dateTime.substring(10, 11) == "T") "\'T\'" else " "
+                    val separator = dateTime.substring(4, 5)
+                    val format = "yyyy${separator}MM${separator}dd${t}kk:mm:ss"
+                    val formatter = SimpleDateFormat(format, Locale.getDefault())
+                    val timestamp = formatter.parse(dateTime).time
+
+                    val uri = getFileUri(path)
+                    ContentProviderOperation.newUpdate(uri).apply {
+                        val selection = "${Images.Media.DATA} = ?"
+                        val selectionArgs = arrayOf(path)
+                        withSelection(selection, selectionArgs)
+                        withValue(Images.Media.DATE_TAKEN, timestamp)
+                        operations.add(build())
+                    }
+
+                    if (operations.size % BATCH_SIZE == 0) {
+                        contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
+                        operations.clear()
+                    }
+
+//                    mediaDB.updateFavoriteDateTaken(path, timestamp)
+                    didUpdateFile = true
+
+                    val dateTaken = DateTaken(
+                        null,
+                        path,
+                        path.getFilenameFromPath(),
+                        path.getParentPath(),
+                        timestamp,
+                        (System.currentTimeMillis() / 1000).toInt(),
+                        File(path).lastModified()
+                    )
+                    dateTakens.add(dateTaken)
+                    if (!hasRescanned && getFileDateTaken(path) == 0L) {
+                        pathsToRescan.add(path)
+                    }
+                } catch (e: Exception) {
+                    continue
+                }
+            }
+
+            if (!didUpdateFile) {
+                if (showToasts) {
+                    toast(R.string.no_date_takens_found)
+                }
+
+                runOnUiThread {
+                    callback?.invoke()
+                }
+                return@ensureBackgroundThread
+            }
+
+            val resultSize = contentResolver.applyBatch(MediaStore.AUTHORITY, operations).size
+            if (resultSize == 0) {
+                didUpdateFile = false
+            }
+
+            if (hasRescanned || pathsToRescan.isEmpty()) {
+                if (dateTakens.isNotEmpty()) {
+//                    dateTakensDB.insertAll(dateTakens)
+                }
+
+                runOnUiThread {
+                    if (showToasts) {
+                        toast(if (didUpdateFile) R.string.dates_fixed_successfully else R.string.unknown_error_occurred)
+                    }
+
+                    callback?.invoke()
+                }
+            } else {
+                rescanPaths(pathsToRescan) {
+                    fixDateTaken(paths, showToasts, true, callback)
+                }
+            }
+        }
+    } catch (e: Exception) {
+        if (showToasts) {
+            showErrorToast(e)
+        }
+    }
+}
+
+fun BaseSimpleActivity.saveRotatedImageToFile(oldPath: String, newPath: String, degrees: Int, showToasts: Boolean, callback: () -> Unit) {
+    var newDegrees = degrees
+    if (newDegrees < 0) {
+        newDegrees += 360
+    }
+
+    if (oldPath == newPath && oldPath.isJpg()) {
+        if (tryRotateByExif(oldPath, newDegrees, showToasts, callback)) {
+            return
+        }
+    }
+
+    val tmpPath = "$recycleBinPath/.tmp_${newPath.getFilenameFromPath()}"
+    val tmpFileDirItem = FileDirItem(tmpPath, tmpPath.getFilenameFromPath())
+    try {
+        getFileOutputStream(tmpFileDirItem) {
+            if (it == null) {
+                if (showToasts) {
+                    toast(R.string.unknown_error_occurred)
+                }
+                return@getFileOutputStream
+            }
+
+            val oldLastModified = File(oldPath).lastModified()
+            if (oldPath.isJpg()) {
+                copyFile(oldPath, tmpPath)
+                saveExifRotation(ExifInterface(tmpPath), newDegrees)
+            } else {
+                val inputstream = getFileInputStreamSync(oldPath)
+                val bitmap = BitmapFactory.decodeStream(inputstream)
+                saveFile(tmpPath, bitmap, it as FileOutputStream, newDegrees)
+            }
+
+            copyFile(tmpPath, newPath)
+            rescanPaths(arrayListOf(newPath))
+            fileRotatedSuccessfully(newPath, oldLastModified)
+
+            it.flush()
+            it.close()
+            callback.invoke()
+        }
+    } catch (e: OutOfMemoryError) {
+        if (showToasts) {
+            toast(R.string.out_of_memory_error)
+        }
+    } catch (e: Exception) {
+        if (showToasts) {
+            showErrorToast(e)
+        }
+    } finally {
+        tryDeleteFileDirItem(tmpFileDirItem, false, true)
+    }
+}
+
+@TargetApi(Build.VERSION_CODES.N)
+fun Activity.tryRotateByExif(path: String, degrees: Int, showToasts: Boolean, callback: () -> Unit): Boolean {
+    return try {
+        val file = File(path)
+        val oldLastModified = file.lastModified()
+        if (saveImageRotation(path, degrees)) {
+            fileRotatedSuccessfully(path, oldLastModified)
+            callback.invoke()
+            if (showToasts) {
+                toast(R.string.file_saved)
+            }
+            true
+        } else {
+            false
+        }
+    } catch (e: Exception) {
+        // lets not show IOExceptions, rotating is saved just fine even with them
+        if (showToasts && e !is IOException) {
+            showErrorToast(e)
+        }
+        false
+    }
+}
+
+fun Activity.fileRotatedSuccessfully(path: String, lastModified: Long) {
+    if (config.keepLastModified && lastModified != 0L) {
+        File(path).setLastModified(lastModified)
+        updateLastModified(path, lastModified)
+    }
+
+    Picasso.get().invalidate(path.getFileKey(lastModified))
+    // we cannot refresh a specific image in Glide Cache, so just clear it all
+    val glide = Glide.get(applicationContext)
+    glide.clearDiskCache()
+    runOnUiThread {
+        glide.clearMemory()
+    }
+}
+
+fun BaseSimpleActivity.copyFile(source: String, destination: String) {
+    var inputStream: InputStream? = null
+    var out: OutputStream? = null
+    try {
+        out = getFileOutputStreamSync(destination, source.getMimeType())
+        inputStream = getFileInputStreamSync(source)
+        inputStream!!.copyTo(out!!)
+    } catch (e: Exception) {
+        showErrorToast(e)
+    } finally {
+        inputStream?.close()
+        out?.close()
+    }
+}
+
+fun saveFile(path: String, bitmap: Bitmap, out: FileOutputStream, degrees: Int) {
+    val matrix = Matrix()
+    matrix.postRotate(degrees.toFloat())
+    val bmp = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    bmp.compress(path.getCompressionFormat(), 90, out)
+}
+
+fun BaseSimpleActivity.handleMediaManagementPrompt(callback: () -> Unit) {
+    if (canManageMedia() || isExternalStorageManager()) {
+        callback()
+    } else if (isRPlus() && resources.getBoolean(R.bool.require_all_files_access) && !config.avoidShowingAllFilesPrompt) {
+        if (Environment.isExternalStorageManager()) {
+            callback()
+        } else {
+            var messagePrompt = getString(R.string.access_storage_prompt)
+            messagePrompt += if (isSPlus()) {
+                "\n\n${getString(R.string.media_management_alternative)}"
+            } else {
+                "\n\n${getString(R.string.alternative_media_access)}"
+            }
+            config.avoidShowingAllFilesPrompt = true
+        }
+    } else {
+        callback()
+    }
+}
+
+fun handelImageAnimation(activity: Activity){
+//    val fade = Fade()
+//    val decor: View = activity.window.decorView
+//    fade.excludeTarget(android.R.id.statusBarBackground, true)
+//    fade.excludeTarget(android.R.id.navigationBarBackground, true)
+//    activity.window.enterTransition = fade
+//    activity.window.exitTransition = fade
+//    val transition: Transition = AutoTransition()
+//    transition.duration=5000
+//    transition.excludeTarget(android.R.id.statusBarBackground, true)
+//    transition.excludeTarget(android.R.id.navigationBarBackground, true)
+//    activity.window.exitTransition = transition
+//    activity.window.enterTransition = transition
+}

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/media_holder"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_gravity="center"
+    android:background="@color/white"
+    android:focusable="false"
+    android:transitionName="shared_element_container">
+
+    <com.simplemobiletools.commons.views.MyRecyclerView
+        android:id="@+id/media_grid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:animateLayoutChanges="false"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbars="none"
+        app:layoutManager="com.simplemobiletools.commons.views.MyGridLayoutManager"
+        app:spanCount="@integer/media_columns_vertical_scroll" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/media_empty_text_placeholder"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:textColor="@color/hint_black"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</RelativeLayout>

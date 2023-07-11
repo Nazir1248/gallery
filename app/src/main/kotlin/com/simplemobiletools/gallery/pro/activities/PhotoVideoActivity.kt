@@ -1,0 +1,255 @@
+package com.simplemobiletools.gallery.pro.activities
+
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.provider.MediaStore
+import android.text.Html
+import android.widget.RelativeLayout
+import com.simplemobiletools.commons.dialogs.PropertiesDialog
+import com.simplemobiletools.commons.extensions.*
+import com.simplemobiletools.commons.helpers.*
+import com.simplemobiletools.gallery.pro.*
+import com.simplemobiletools.gallery.pro.extensions.*
+import com.simplemobiletools.gallery.pro.fragments.PhotoFragment
+import com.simplemobiletools.gallery.pro.fragments.VideoFragment
+import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
+import com.simplemobiletools.gallery.pro.helpers.*
+import com.simplemobiletools.gallery.pro.models.Medium
+import java.io.File
+import java.io.FileInputStream
+
+open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentListener {
+    private var mMedium: Medium? = null
+    private var mIsFullScreen = false
+    private var mIsFromGallery = false
+    private var mFragment: ViewPagerFragment? = null
+    private var mUri: Uri? = null
+
+    var mIsVideo = false
+
+    public override fun onCreate(savedInstanceState: Bundle?) {
+
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.fragment_holder)
+        if (checkAppSideloading()) {
+            return
+        }
+        handlePermission(getPermissionToRequest()) {
+            if (it) {
+                checkIntent(savedInstanceState)
+            } else {
+                toast(R.string.no_storage_permissions)
+                finish()
+            }
+        }
+    }
+
+    private fun checkIntent(savedInstanceState: Bundle? = null) {
+        if (intent.data == null && intent.action == Intent.ACTION_VIEW) {
+            hideKeyboard()
+            startActivity(Intent(this, MediaActivity::class.java))
+            finish()
+            return
+        }
+
+        mUri = intent.data ?: return
+        val uri = mUri.toString()
+        if (uri.startsWith("content:/") && uri.contains("/storage/") && !intent.getBooleanExtra(IS_IN_RECYCLE_BIN, false)) {
+            val guessedPath = uri.substring(uri.indexOf("/storage/"))
+            if (getDoesFilePathExist(guessedPath)) {
+                val extras = intent.extras ?: Bundle()
+                extras.apply {
+                    putString(REAL_FILE_PATH, guessedPath)
+                    intent.putExtras(this)
+                }
+            }
+        }
+
+        var filename = getFilenameFromUri(mUri!!)
+        mIsFromGallery = intent.getBooleanExtra(IS_FROM_GALLERY, false)
+        if (mIsFromGallery && filename.isVideoFast() && config.openVideosOnSeparateScreen) {
+            launchVideoPlayer()
+            return
+        }
+
+        if (intent.extras?.containsKey(REAL_FILE_PATH) == true) {
+            val realPath = intent.extras!!.getString(REAL_FILE_PATH)
+            if (realPath != null && getDoesFilePathExist(realPath)) {
+                val isFileFolderHidden = (File(realPath).isHidden || File(realPath.getParentPath(), NOMEDIA).exists() || realPath.contains("/."))
+                val preventShowingHiddenFile = (isRPlus() && !isExternalStorageManager()) && isFileFolderHidden
+                if (!preventShowingHiddenFile) {
+                    if (realPath.getFilenameFromPath().contains('.') || filename.contains('.')) {
+                        if (isFileTypeVisible(realPath)) {
+
+                            sendViewPagerIntent(realPath)
+                            finish()
+                            return
+                        }
+                    } else {
+                        filename = realPath.getFilenameFromPath()
+                    }
+                }
+            }
+        }
+
+        if (mUri!!.scheme == "file") {
+            if (filename.contains('.')) {
+                rescanPaths(arrayListOf(mUri!!.path!!))
+                sendViewPagerIntent(mUri!!.path!!)
+                finish()
+            }
+            return
+        } else {
+            val realPath = applicationContext.getRealPathFromURI(mUri!!) ?: ""
+            val isFileFolderHidden = (File(realPath).isHidden || File(realPath.getParentPath(), NOMEDIA).exists() || realPath.contains("/."))
+            val preventShowingHiddenFile = (isRPlus() && !isExternalStorageManager()) && isFileFolderHidden
+            if (!preventShowingHiddenFile) {
+                if (realPath != mUri.toString() && realPath.isNotEmpty() && mUri!!.authority != "mms" && filename.contains('.') && getDoesFilePathExist(realPath)) {
+                    if (isFileTypeVisible(realPath)) {
+                        rescanPaths(arrayListOf(mUri!!.path!!))
+                        sendViewPagerIntent(realPath)
+                        finish()
+                        return
+                    }
+                }
+            }
+        }
+
+
+        checkNotchSupport()
+        showSystemUI(true)
+        val bundle = Bundle()
+        val file = File(mUri.toString())
+        val intentType = intent.type ?: ""
+        val type = when {
+            filename.isVideoFast() || intentType.startsWith("video/") -> TYPE_VIDEOS
+            filename.isGif() || intentType.equals("image/gif", true) -> TYPE_GIFS
+            filename.isRawFast() -> TYPE_RAWS
+            filename.isSvg() -> TYPE_SVGS
+            file.isPortrait() -> TYPE_PORTRAITS
+            else -> TYPE_IMAGES
+        }
+
+        mIsVideo = type == TYPE_VIDEOS
+        mMedium = Medium(null, filename, mUri.toString(), mUri!!.path!!.getParentPath(), 0, 0, file.length(), type, 0, false, 0L, 0)
+        bundle.putSerializable(MEDIUM, mMedium)
+
+        if (savedInstanceState == null) {
+            mFragment = if (mIsVideo) VideoFragment() else PhotoFragment()
+            mFragment!!.listener = this
+            mFragment!!.arguments = bundle
+            supportFragmentManager.beginTransaction().replace(R.id.fragment_placeholder, mFragment!!).commit()
+        }
+    }
+
+    private fun launchVideoPlayer() {
+        val newUri = getFinalUriFromPath(mUri.toString(), BuildConfig.APPLICATION_ID)
+        if (newUri == null) {
+            toast(R.string.unknown_error_occurred)
+            return
+        }
+
+        var isPanorama = false
+        val realPath = intent?.extras?.getString(REAL_FILE_PATH) ?: ""
+        try {
+            if (realPath.isNotEmpty()) {
+                val fis = FileInputStream(File(realPath))
+                parseFileChannel(realPath, fis.channel, 0, 0, 0) {
+                    isPanorama = true
+                }
+            }
+        } catch (ignored: Exception) {
+        } catch (ignored: OutOfMemoryError) {
+        }
+
+        hideKeyboard()
+            val mimeType = getUriMimeType(mUri.toString(), newUri)
+            Intent(applicationContext, VideoPlayerActivity::class.java).apply {
+                setDataAndType(newUri, mimeType)
+                addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                if (intent.extras != null) {
+                    putExtras(intent.extras!!)
+                }
+
+                startActivity(this)
+            }
+        finish()
+    }
+
+    private fun sendViewPagerIntent(path: String) {
+        ensureBackgroundThread {
+            if (isPathPresentInMediaStore(path)) {
+                openViewPager(path)
+            } else {
+                rescanPath(path) {
+                    openViewPager(path)
+                }
+            }
+        }
+    }
+
+    private fun openViewPager(path: String) {
+        if (!intent.getBooleanExtra(IS_FROM_GALLERY, false)) {
+            MediaActivity.mMedia.clear()
+        }
+        runOnUiThread {
+            hideKeyboard()
+            Intent(this, ViewPagerActivity::class.java).apply {
+                putExtra(SKIP_AUTHENTICATION, intent.getBooleanExtra(SKIP_AUTHENTICATION, false))
+                putExtra(SHOW_FAVORITES, intent.getBooleanExtra(SHOW_FAVORITES, false))
+                putExtra(IS_VIEW_INTENT, true)
+                putExtra(IS_FROM_GALLERY, mIsFromGallery)
+                putExtra(PATH, path)
+                startActivity(this)
+            }
+        }
+    }
+
+    private fun isPathPresentInMediaStore(path: String): Boolean {
+        val uri = MediaStore.Files.getContentUri("external")
+        val selection = "${MediaStore.Images.Media.DATA} = ?"
+        val selectionArgs = arrayOf(path)
+
+        try {
+            val cursor = contentResolver.query(uri, null, selection, selectionArgs, null)
+            cursor?.use {
+                return cursor.moveToFirst()
+            }
+        } catch (e: Exception) {
+        }
+
+        return false
+    }
+
+    private fun showProperties() {
+        PropertiesDialog(this, mUri!!.path!!)
+    }
+
+    private fun isFileTypeVisible(path: String): Boolean {
+        val filter = config.filterMedia
+        return !(path.isImageFast() && filter and TYPE_IMAGES == 0 ||
+            path.isVideoFast() && filter and TYPE_VIDEOS == 0 ||
+            path.isGif() && filter and TYPE_GIFS == 0 ||
+            path.isRawFast() && filter and TYPE_RAWS == 0 ||
+            path.isSvg() && filter and TYPE_SVGS == 0 ||
+            path.isPortrait() && filter and TYPE_PORTRAITS == 0)
+    }
+
+
+    override fun fragmentClicked() {
+
+    }
+
+    override fun videoEnded() = false
+
+    override fun goToPrevItem() {}
+
+    override fun goToNextItem() {}
+
+    override fun launchViewVideoIntent(path: String) {}
+
+    override fun isSlideShowActive() = false
+}
