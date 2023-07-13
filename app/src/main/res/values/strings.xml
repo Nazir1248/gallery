@@ -35,6 +35,14 @@
     <string name="reorder_by_dragging_pro">Reorder folders by dragging (Pro)</string>
     <string name="restore_to_path">Restoring to \'%s\'</string>
 
+    <string name="font_light">Light</string>
+    <string name="font_regular">Regular</string>
+    <string name="font_medium">Medium</string>
+    <string name="font_bold">Bold</string>
+    <string name="font_semi_bold">SemiBold</string>
+    <string name="font_bold_italic">BoldItalic</string>
+    <string name="font_italic">Italic</string>
+
     <!-- Filter -->
     <string name="filter_media">Filter media</string>
     <string name="images">Images</string>

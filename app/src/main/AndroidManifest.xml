@@ -110,7 +110,8 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:screenOrientation="fullSensor"
             android:exported="true"
-            android:parentActivityName=".activities.MediaActivity">
+            android:parentActivityName=".activities.MediaActivity"
+            android:theme="@style/TranslucentTheme">
 
             <intent-filter>
                 <action android:name="com.android.camera.action.REVIEW" />
@@ -181,21 +182,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
-
-        <receiver
-            android:name=".helpers.MyWidgetProvider"
-            android:exported="true"
-            android:icon="@drawable/img_widget_preview"
-            android:label="@string/folder">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_info" />
-        </receiver>
-
 
         <service
             android:name=".jobs.NewPhotoFetcher"

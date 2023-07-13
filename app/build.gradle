@@ -8,11 +8,11 @@ android {
     compileSdkVersion 33
 
     defaultConfig {
-        applicationId "com.simplemobiletools.gallery.pro"
+        applicationId "com.lighko.spark.gallery"
         minSdkVersion 23
         targetSdkVersion 33
-        versionCode 387
-        versionName "6.26.6"
+        versionCode 1
+        versionName "1.0"
         vectorDrawables.useSupportLibrary = true
     }
 

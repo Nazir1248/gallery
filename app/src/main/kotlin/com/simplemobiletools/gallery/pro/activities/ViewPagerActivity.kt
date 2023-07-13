@@ -11,7 +11,9 @@ import android.content.pm.ActivityInfo
 import android.database.Cursor
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.provider.MediaStore
@@ -21,11 +23,14 @@ import android.transition.ChangeBounds
 import android.transition.Transition
 import android.view.LayoutInflater
 import android.view.View
-import android.view.Window
+import android.view.View.GONE
+import android.view.View.VISIBLE
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import androidx.annotation.MainThread
+import androidx.annotation.NonNull
 import androidx.exifinterface.media.ExifInterface
 import androidx.print.PrintHelper
 import androidx.viewpager.widget.ViewPager
@@ -47,6 +52,7 @@ import com.simplemobiletools.commons.extensions.getImageResolution
 import com.simplemobiletools.commons.extensions.getIsPathDirectory
 import com.simplemobiletools.commons.extensions.getLongValue
 import com.simplemobiletools.commons.extensions.getParentPath
+import com.simplemobiletools.commons.extensions.getProperBackgroundColor
 import com.simplemobiletools.commons.extensions.getResolution
 import com.simplemobiletools.commons.extensions.getStringValue
 import com.simplemobiletools.commons.extensions.getTimeFormat
@@ -76,6 +82,9 @@ import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.commons.helpers.isNougatPlus
 import com.simplemobiletools.commons.models.FileDirItem
 import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.Util.Blur.BlurAlgorithm
+import com.simplemobiletools.gallery.pro.Util.Blur.RenderEffectBlur
+import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.databinding.BottomDetailsDialogBinding
@@ -119,14 +128,24 @@ import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.squareup.picasso.BuildConfig
 import kotlinx.android.synthetic.main.activity_medium.back
+import kotlinx.android.synthetic.main.activity_medium.blur
+import kotlinx.android.synthetic.main.activity_medium.btnOk
 import kotlinx.android.synthetic.main.activity_medium.details
+import kotlinx.android.synthetic.main.activity_medium.fragment_holder
+import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
 import kotlinx.android.synthetic.main.activity_medium.share
+import kotlinx.android.synthetic.main.activity_medium.tvIvName
+import kotlinx.android.synthetic.main.activity_medium.tvLastModified
+import kotlinx.android.synthetic.main.activity_medium.tvPath
+import kotlinx.android.synthetic.main.activity_medium.tvResolution
+import kotlinx.android.synthetic.main.activity_medium.tvSize
 import kotlinx.android.synthetic.main.activity_medium.view_pager
 import java.io.File
 import java.util.Calendar
 import java.util.Locale
 import java.util.Objects
 import kotlin.math.min
+
 
 class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     ViewPagerFragment.FragmentListener {
@@ -186,6 +205,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //        window.sharedElementEnterTransition = enterTransition()
 //        window.sharedElementExitTransition = returnTransition()
 
+        window.decorView.setBackgroundColor(getProperBackgroundColor())
+        checkNotchSupport()
         (MediaActivity.mMedia.clone() as ArrayList<ThumbnailItem>).filterIsInstanceTo(
                 mMediaFiles,
                 Medium::class.java
@@ -222,13 +243,84 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         window.setBackgroundDrawableResource(R.color.white)
     }
 
+    private fun setupBlurView() {
+        blur.clipToOutline = true
+        blur.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                blur.background.getOutline(outline)
+                outline.alpha = 1f
+            }
+        }
+
+        val radius = 5f
+
+        //set background, if your root layout doesn't have one
+        val windowBackground = window.decorView.background
+        val algorithm = getBlurAlgorithm()
+        blur.setupWith(fragment_holder, algorithm)
+            .setFrameClearDrawable(windowBackground)
+            .setBlurRadius(radius)
+    }
+
+    @NonNull
+    private fun getBlurAlgorithm(): BlurAlgorithm {
+        val algorithm: BlurAlgorithm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            RenderEffectBlur()
+        } else {
+            RenderScriptBlur(this)
+        }
+        return algorithm
+    }
+
+    private fun setDetailsData(context: Context?, path: String){
+        blur.visibility = VISIBLE;
+        if (context != null) {
+            Glide.with(context).load(path).diskCacheStrategy(DiskCacheStrategy.ALL)
+                .skipMemoryCache(false).into(medium_thumbnail)
+
+            val fileDirItem =
+                FileDirItem(path, path.getFilenameFromPath(), context.getIsPathDirectory(path))
+            tvIvName.text = fileDirItem.name.toString()
+            tvSize.text = fileDirItem.getProperSize(this, true).formatSize()
+            tvResolution.text =
+                fileDirItem.getResolution(this)?.formatAsResolution().toString()
+            if (!fileDirItem.isDirectory) {
+                val projection = arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
+                val uri = MediaStore.Files.getContentUri("external")
+                val selection = "${MediaStore.MediaColumns.DATA} = ?"
+                val selectionArgs = arrayOf(path)
+                val cursor =
+                    this.contentResolver.query(uri, projection, selection, selectionArgs, null)
+                cursor?.use {
+                    if (cursor.moveToFirst()) {
+                        val dateModified =
+                            cursor.getLongValue(MediaStore.Images.Media.DATE_MODIFIED) * 1000L
+                        updateLastModified(path, dateModified)
+                    } else {
+                        updateLastModified(path, fileDirItem.getLastModified(this))
+                    }
+                }
+                tvLastModified.text =
+                    fileDirItem.getLastModified(this).formatDate(this)
+            }
+            tvPath.text = path
+        }
+    }
+
     private fun initNewUi() {
         back.setOnClickListener {
             onBackPressed()
         }
         share.setOnClickListener { shareMediumPath(getCurrentPath()) }
         details.setOnClickListener {
-            showProperties()
+//            showProperties()
+
+            setupBlurView()
+
+            setDetailsData(this,getCurrentPath())
+        }
+        btnOk.setOnClickListener {
+            blur.visibility = GONE
         }
     }
 
