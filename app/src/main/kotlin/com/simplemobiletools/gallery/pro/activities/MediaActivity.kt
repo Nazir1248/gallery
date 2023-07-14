@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.util.DisplayMetrics
+import android.util.Log
 import android.view.View
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
@@ -89,32 +90,19 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var mStoredTextColor = 0
     private var mStoredPrimaryColor = 0
     private var mStoredThumbnailSpacing = 0
-//    val layoutManager = CustomGridLayoutManager(this, R.integer.media_columns_vertical_scroll)
 
     companion object {
         var mMedia = ArrayList<ThumbnailItem>()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-
-//      Enable Activity Transitions. Optionally enable Activity transitions in your
-//      theme with <item name=”android:windowActivityTransitions”>true</item>.
-//        window.requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS)
-
-//        Attach a callback used to capture the shared elements from this Activity to be used
-//        by the container transform transition
-//        setExitSharedElementCallback(MaterialContainerTransformSharedElementCallback())
-//
-//        Keep system bars (status bar, navigation bar) persistent throughout the transition.
-//        window.sharedElementsUseOverlay = false
-
         isMaterialActivity = true
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_media)
-        setExitSharedElementCallback(MaterialContainerTransformSharedElementCallback())
-        window.sharedElementsUseOverlay = false
+//        setExitSharedElementCallback(MaterialContainerTransformSharedElementCallback())
+//        window.sharedElementsUseOverlay = false
 
-        media_grid.setHasFixedSize(true)
+//        media_grid.setHasFixedSize(true)
         intent.apply {
             mIsGetImageIntent = getBooleanExtra(GET_IMAGE_INTENT, false)
             mIsGetVideoIntent = getBooleanExtra(GET_VIDEO_INTENT, false)
@@ -268,10 +256,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 //                }
             }.apply {
                 setupZoomListener(mZoomListener)
-//                this.setHasStableIds(true)
                 media_grid.adapter = this
             }
-//            media_grid.setItemViewCacheSize(mMedia.size)
             setupGridLayoutManager()
             handleGridSpacing()
         } else {
@@ -390,21 +376,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
     private fun setupGridLayoutManager() {
         val layoutManager = media_grid.layoutManager as MyGridLayoutManager
-//        val layoutManager = MyGridLayoutManager(this,R.integer.media_columns_vertical_scroll)
-//        val layoutManager =  CustomGridLayoutManager(this, R.integer.media_columns_vertical_scroll)
-
-//        if (config.scrollHorizontally) {
-//            layoutManager.orientation = RecyclerView.HORIZONTAL
-//            media_refresh_layout.layoutParams = RelativeLayout.LayoutParams(
-//                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
-//            )
-//        } else {
-//            layoutManager.startSmoothScroll(smoothScroller);
         layoutManager.orientation = RecyclerView.VERTICAL
 //            media_refresh_layout.layoutParams = RelativeLayout.LayoutParams(
 //                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
 //            )
-//        }
 
         layoutManager.spanCount = config.mediaColumnCnt
         val adapter = getMediaAdapter()

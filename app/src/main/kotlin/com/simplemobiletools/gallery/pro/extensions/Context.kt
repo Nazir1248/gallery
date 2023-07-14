@@ -13,7 +13,9 @@ import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.RequestOptions
@@ -241,8 +243,6 @@ fun Context.loadPng(
             .signature(signature)
             .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
-            .override(150, 150)
-            .encodeQuality(50)
             .encodeFormat(Bitmap.CompressFormat.WEBP)
             .downsample(DownsampleStrategy.AT_MOST)
             .format(DecodeFormat.PREFER_RGB_565).dontAnimate()
@@ -270,11 +270,11 @@ fun Context.loadPng(
                 }
             })
 
-//    if (roundCorners != ROUNDED_CORNERS_NONE) {
-//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
-//        val cornerRadius = resources.getDimension(cornerSize).toInt()
-//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
-//    }
+    if (roundCorners != ROUNDED_CORNERS_NONE) {
+        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+        val cornerRadius = resources.getDimension(cornerSize).toInt()
+        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+    }
 
     builder.into(target)
 //    Glide.with(this)
@@ -332,11 +332,11 @@ fun Context.loadJpg(
             .apply(options)
             .transition(DrawableTransitionOptions.withCrossFade())
 
-//    if (roundCorners != ROUNDED_CORNERS_NONE) {
-//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
-//        val cornerRadius = resources.getDimension(cornerSize).toInt()
-//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
-//    }
+    if (roundCorners != ROUNDED_CORNERS_NONE) {
+        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+        val cornerRadius = resources.getDimension(cornerSize).toInt()
+        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+    }
 
     builder.into(target)
 
@@ -371,8 +371,6 @@ fun Context.loadStaticGIF(
             .signature(signature)
             .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
-            .override(150, 150)
-            .encodeQuality(50)
             .encodeFormat(Bitmap.CompressFormat.WEBP)
             .downsample(DownsampleStrategy.AT_MOST)
             .placeholder(R.drawable.plaseholder)
@@ -384,11 +382,11 @@ fun Context.loadStaticGIF(
             .load(path)
             .apply(options)
 
-//    if (roundCorners != ROUNDED_CORNERS_NONE) {
-//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
-//        val cornerRadius = resources.getDimension(cornerSize).toInt()
-//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
-//    }
+    if (roundCorners != ROUNDED_CORNERS_NONE) {
+        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+        val cornerRadius = resources.getDimension(cornerSize).toInt()
+        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+    }
 
     builder.into(target)
 }
@@ -397,8 +395,6 @@ fun Context.loadSVG(path: String, target: MySquareImageView, cropThumbnails: Boo
     target.scaleType = if (cropThumbnails) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
 
     val options = RequestOptions().signature(signature)
-            .override(150, 150)
-            .encodeQuality(50)
             .encodeFormat(Bitmap.CompressFormat.WEBP)
             .downsample(DownsampleStrategy.AT_MOST)
             .format(DecodeFormat.PREFER_RGB_565)
@@ -411,11 +407,11 @@ fun Context.loadSVG(path: String, target: MySquareImageView, cropThumbnails: Boo
             .placeholder(R.drawable.plaseholder)
             .transition(DrawableTransitionOptions.withCrossFade())
 
-//    if (roundCorners != ROUNDED_CORNERS_NONE) {
-//        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
-//        val cornerRadius = resources.getDimension(cornerSize).toInt()
-//        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
-//    }
+    if (roundCorners != ROUNDED_CORNERS_NONE) {
+        val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+        val cornerRadius = resources.getDimension(cornerSize).toInt()
+        builder = builder.transform(CenterCrop(), RoundedCorners(cornerRadius))
+    }
 
     builder.into(target)
 }
@@ -437,11 +433,11 @@ fun Context.tryLoadingWithPicasso(path: String, view: MySquareImageView, cropThu
             builder.centerInside()
         }
 
-//        if (roundCorners != ROUNDED_CORNERS_NONE) {
-//            val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
-//            val cornerRadius = resources.getDimension(cornerSize).toInt()
-//            builder = builder.transform(PicassoRoundedCornersTransformation(cornerRadius.toFloat()))
-//        }
+        if (roundCorners != ROUNDED_CORNERS_NONE) {
+            val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
+            val cornerRadius = resources.getDimension(cornerSize).toInt()
+            builder = builder.transform(PicassoRoundedCornersTransformation(cornerRadius.toFloat()))
+        }
 
         builder.into(view)
     } catch (e: Exception) {

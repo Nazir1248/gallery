@@ -1,13 +1,11 @@
 package com.simplemobiletools.gallery.pro.adapters
 
-import android.util.Log
+import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
-import androidx.cardview.widget.CardView
 import com.bumptech.glide.Glide
-import com.google.android.material.card.MaterialCardView
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import com.simplemobiletools.commons.activities.BaseSimpleActivity
 import com.simplemobiletools.commons.adapters.MyRecyclerViewAdapter
@@ -28,8 +26,10 @@ import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
 import kotlinx.android.synthetic.main.thumbnail_section.view.thumbnail_section
+import kotlinx.android.synthetic.main.video_item_grid.view.media_item_holder
 import kotlinx.android.synthetic.main.video_item_grid.view.medium_thumbnail
 import kotlinx.android.synthetic.main.video_item_grid.view.play_portrait_outline
+
 
 class MediaAdapter(
     activity: BaseSimpleActivity,
@@ -63,32 +63,10 @@ class MediaAdapter(
     var sorting = config.getFolderSorting(if (config.showAll) SHOW_ALL else path)
     var dateFormat = config.dateFormat
     var timeFormat = activity.getTimeFormat()
-    var mIsScrolling = false
 
     override fun getActionMenuId() = R.menu.cab_media
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-
-//        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-//            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-//                super.onScrollStateChanged(recyclerView, newState)
-//                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-//                    mIsScrolling = false
-//                    notifyDataSetChanged()
-//                } else {
-//                    mIsScrolling = true
-//                }
-//            }
-//        })
-
-//        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-//            override fun onScrollStateChanged(@NonNull recyclerView: RecyclerView, newState: Int) {
-//                if (newState == RecyclerView.SCROLL_STATE_DRAGGING || newState == RecyclerView.SCROLL_STATE_SETTLING) {
-//                    // RecyclerView is in scrolling state, stop loading remaining images
-//                    Glide.with(activity).pauseRequests();
-//                }
-//            }
-//        })
 
         val layoutType = if (viewType == ITEM_SECTION) {
             R.layout.thumbnail_section
@@ -103,7 +81,6 @@ class MediaAdapter(
     }
 
     override fun onBindViewHolder(holder: MyRecyclerViewAdapter.ViewHolder, position: Int) {
-//        holder.setIsRecyclable(false)
         val tmbItem = media.getOrNull(position) ?: return
         if (tmbItem is Medium) {
             visibleItemPaths.add(holder.itemView.toString())
@@ -201,6 +178,22 @@ class MediaAdapter(
 
     private fun setupThumbnail(view: View, medium: Medium) {
         view.apply {
+
+//            val padding = if (config.thumbnailSpacing <= 1) {
+//                config.thumbnailSpacing
+//            } else {
+//                0
+//            }
+//
+            val sizeInDP = 4
+
+            val marginInDp = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, sizeInDP.toFloat(), resources
+                    .displayMetrics
+            ).toInt()
+
+            media_item_holder.setContentPadding(marginInDp, marginInDp, marginInDp, marginInDp)
+
             play_portrait_outline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
             if (medium.isVideo()) {
                 play_portrait_outline?.setImageResource(R.drawable.ic_play_outline_vector)
@@ -226,7 +219,7 @@ class MediaAdapter(
                 scrollHorizontally,
                 animateGifs,
                 cropThumbnails,
-                0,
+                3,
                 medium.getKey(),
                 rotatedImagePaths
             )
@@ -245,20 +238,20 @@ class MediaAdapter(
             })
 
 
-            view.onFocusChangeListener = View.OnFocusChangeListener { view, b ->
-                val v = view as CardView
-//                v.strokeWidth = 5
-                if (b) {
-//                    media_item_holder.setPadding(7, 7, 7, 7)
-//                    v.strokeColor = context.resources.getColor(R.color.md_grey_black)
-                    v.setCardBackgroundColor(resources.getColor(R.color.md_grey_black))
-//                    v.requestFocus()
-                } else {
-//                    media_item_holder.setPadding(0, 0, 0, 0)
-//                    v.strokeColor = context.resources.getColor(android.R.color.transparent)
-                    v.setCardBackgroundColor(resources.getColor(android.R.color.transparent))
-                }
-            }
+//            view.onFocusChangeListener = View.OnFocusChangeListener { view, b ->
+//                val v = view as CardView
+////                v.strokeWidth = 5
+//                if (b) {
+////                    media_item_holder.setPadding(7, 7, 7, 7)
+////                    v.strokeColor = context.resources.getColor(R.color.md_grey_black)
+//                    v.setCardBackgroundColor(resources.getColor(R.color.md_grey_black))
+////                    v.requestFocus()
+//                } else {
+////                    media_item_holder.setPadding(0, 0, 0, 0)
+////                    v.strokeColor = context.resources.getColor(android.R.color.transparent)
+//                    v.setCardBackgroundColor(resources.getColor(android.R.color.transparent))
+//                }
+//            }
         }
     }
 

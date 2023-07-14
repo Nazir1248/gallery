@@ -13,14 +13,14 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.provider.MediaStore
 import android.provider.MediaStore.Images
 import android.text.format.DateFormat
-import android.transition.ChangeBounds
-import android.transition.Transition
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.View.GONE
@@ -29,7 +29,9 @@ import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
-import androidx.annotation.MainThread
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
 import androidx.exifinterface.media.ExifInterface
 import androidx.print.PrintHelper
@@ -43,6 +45,8 @@ import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.Target
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.simplemobiletools.commons.extensions.beGone
+import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.formatAsResolution
 import com.simplemobiletools.commons.extensions.formatSize
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
@@ -65,6 +69,7 @@ import com.simplemobiletools.commons.extensions.isPortrait
 import com.simplemobiletools.commons.extensions.isRawFast
 import com.simplemobiletools.commons.extensions.isSvg
 import com.simplemobiletools.commons.extensions.isVideoFast
+import com.simplemobiletools.commons.extensions.isVideoSlow
 import com.simplemobiletools.commons.extensions.onGlobalLayout
 import com.simplemobiletools.commons.extensions.recycleBinPath
 import com.simplemobiletools.commons.extensions.scanPathRecursively
@@ -79,7 +84,6 @@ import com.simplemobiletools.commons.helpers.REAL_FILE_PATH
 import com.simplemobiletools.commons.helpers.REQUEST_EDIT_IMAGE
 import com.simplemobiletools.commons.helpers.SORT_BY_RANDOM
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
-import com.simplemobiletools.commons.helpers.isNougatPlus
 import com.simplemobiletools.commons.models.FileDirItem
 import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.Util.Blur.BlurAlgorithm
@@ -98,7 +102,6 @@ import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
 import com.simplemobiletools.gallery.pro.helpers.GO_TO_NEXT_ITEM
 import com.simplemobiletools.gallery.pro.helpers.GO_TO_PREV_ITEM
-import com.simplemobiletools.gallery.pro.helpers.HIDE_SYSTEM_UI_DELAY
 import com.simplemobiletools.gallery.pro.helpers.IS_VIEW_INTENT
 import com.simplemobiletools.gallery.pro.helpers.MAX_PRINT_SIDE_SIZE
 import com.simplemobiletools.gallery.pro.helpers.PATH
@@ -127,13 +130,14 @@ import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.squareup.picasso.BuildConfig
-import kotlinx.android.synthetic.main.activity_medium.back
 import kotlinx.android.synthetic.main.activity_medium.blur
-import kotlinx.android.synthetic.main.activity_medium.btnOk
 import kotlinx.android.synthetic.main.activity_medium.details
 import kotlinx.android.synthetic.main.activity_medium.fragment_holder
+import kotlinx.android.synthetic.main.activity_medium.llDuration
 import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
+import kotlinx.android.synthetic.main.activity_medium.relBack
 import kotlinx.android.synthetic.main.activity_medium.share
+import kotlinx.android.synthetic.main.activity_medium.tvDuration
 import kotlinx.android.synthetic.main.activity_medium.tvIvName
 import kotlinx.android.synthetic.main.activity_medium.tvLastModified
 import kotlinx.android.synthetic.main.activity_medium.tvPath
@@ -171,39 +175,29 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private var mMediaFiles = ArrayList<Medium>()
     private var mIgnoredPaths = ArrayList<String>()
 
-    @MainThread
-    override fun onBackPressed() {
-        onBackPressedDispatcher.onBackPressed()
+//    @MainThread
+//    override fun onBackPressed() {
+//        onBackPressedDispatcher.onBackPressed()
+//        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+//        finish()
+//    }
+
+    private fun onBackPress(){
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish()
     }
 
+    private val onBackPressedCallback: OnBackPressedCallback = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            onBackPress()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-//        window.requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS)
-////
-////        // Set the transition name, which matches Activity A’s start view transition name, on
-////        // the root view.
-//        findViewById<View>(android.R.id.content).transitionName = "shared_element_container"
-//
-//        // Attach a callback used to receive the shared elements from Activity A to be
-//        // used by the container transform transition.
-//        setEnterSharedElementCallback(MaterialContainerTransformSharedElementCallback())
-
-        // Set this Activity’s enter and return transition to a MaterialContainerTransform
-//        window.sharedElementEnterTransition = MaterialContainerTransform().apply {
-//            addTarget(android.R.id.content)
-//            duration = 100
-//        }
-//        window.sharedElementReturnTransition = MaterialContainerTransform().apply {
-//            addTarget(android.R.id.content)
-//            duration = 1000
-//        }
-
         setContentView(R.layout.activity_medium)
-//        window.sharedElementEnterTransition = enterTransition()
-//        window.sharedElementExitTransition = returnTransition()
+
+        onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
         window.decorView.setBackgroundColor(getProperBackgroundColor())
         checkNotchSupport()
@@ -223,19 +217,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
         initNewUi()
     }
-
-    private fun enterTransition(): Transition? {
-        val bounds = ChangeBounds()
-        bounds.duration = 350
-        return bounds
-    }
-
-//    private fun returnTransition(): Transition? {
-//        val bounds = ChangeBounds()
-//        bounds.interpolator = DecelerateInterpolator()
-//        bounds.duration = 200
-//        return bounds
-//    }
 
     private fun updateMenuColors() {
         window.navigationBarColor = Color.TRANSPARENT
@@ -273,7 +254,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun setDetailsData(context: Context?, path: String){
-        blur.visibility = VISIBLE;
+        blur.beVisible()
+        llDuration.beGone()
         if (context != null) {
             Glide.with(context).load(path).diskCacheStrategy(DiskCacheStrategy.ALL)
                 .skipMemoryCache(false).into(medium_thumbnail)
@@ -304,12 +286,17 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     fileDirItem.getLastModified(this).formatDate(this)
             }
             tvPath.text = path
+
+            if(fileDirItem.path.isVideoSlow()){
+                llDuration.beVisible()
+                tvDuration.text = fileDirItem.getDuration(this)
+            }
         }
     }
 
     private fun initNewUi() {
-        back.setOnClickListener {
-            onBackPressed()
+        relBack.setOnClickListener {
+            onBackPress()
         }
         share.setOnClickListener { shareMediumPath(getCurrentPath()) }
         details.setOnClickListener {
@@ -319,8 +306,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
             setDetailsData(this,getCurrentPath())
         }
-        btnOk.setOnClickListener {
-            blur.visibility = GONE
+        blur.setOnClickListener {
+            blur.beGone()
         }
     }
 
@@ -353,22 +340,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 mMediaFiles.clear()
             }
         }
-    }
-
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
-        if (requestCode == REQUEST_EDIT_IMAGE && resultCode == Activity.RESULT_OK && resultData != null) {
-            mPos = -1
-            mPrevHashcode = 0
-            refreshViewPager()
-        } else if (requestCode == REQUEST_VIEW_VIDEO && resultCode == Activity.RESULT_OK && resultData != null) {
-            if (resultData.getBooleanExtra(GO_TO_NEXT_ITEM, false)) {
-                goToNextItem()
-            } else if (resultData.getBooleanExtra(GO_TO_PREV_ITEM, false)) {
-                goToPrevItem()
-            }
-        }
-        super.onActivityResult(requestCode, resultCode, resultData)
     }
 
     private fun initViewPager() {
@@ -426,7 +397,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return
         }
 
-        hideSystemUI(true)
+//        hideSystemUI(true)
 
         if (intent.getBooleanExtra(SKIP_AUTHENTICATION, false)) {
             initContinue()
@@ -487,25 +458,25 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             view_pager.background = ColorDrawable(Color.TRANSPARENT)
         }
 
-        if (config.hideSystemUI) {
-            view_pager.onGlobalLayout {
-                Handler().postDelayed({
-                    fragmentClicked()
-                }, HIDE_SYSTEM_UI_DELAY)
-            }
-        }
+//        if (config.hideSystemUI) {
+//            view_pager.onGlobalLayout {
+//                Handler(Looper.getMainLooper()).postDelayed({
+//                    fragmentClicked()
+//                }, HIDE_SYSTEM_UI_DELAY)
+//            }
+//        }
 
-        window.decorView.setOnSystemUiVisibilityChangeListener { visibility ->
-            mIsFullScreen = if (isNougatPlus() && isInMultiWindowMode) {
-                visibility and View.SYSTEM_UI_FLAG_LOW_PROFILE != 0
-            } else if (visibility and View.SYSTEM_UI_FLAG_LOW_PROFILE == 0) {
-                false
-            } else {
-                visibility and View.SYSTEM_UI_FLAG_FULLSCREEN != 0
-            }
-
-            checkSystemUI()
-        }
+//        window.decorView.setOnSystemUiVisibilityChangeListener { visibility ->
+//            mIsFullScreen = if (isNougatPlus() && isInMultiWindowMode) {
+//                visibility and View.SYSTEM_UI_FLAG_LOW_PROFILE != 0
+//            } else if (visibility and View.SYSTEM_UI_FLAG_LOW_PROFILE == 0) {
+//                false
+//            } else {
+//                visibility and View.SYSTEM_UI_FLAG_FULLSCREEN != 0
+//            }
+//
+//            checkSystemUI()
+//        }
 
     }
 
@@ -767,7 +738,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         val useDateFormat = "MMM dd yyyy"
         val useTimeFormat = timeFormat ?: context.getTimeFormat()
         cal.timeInMillis = this
-        return DateFormat.format("$useDateFormat $useTimeFormat", cal).toString()
+        return DateFormat.format("$useDateFormat • $useTimeFormat", cal).toString()
     }
 
 
@@ -933,7 +904,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     override fun fragmentClicked() {
         mIsFullScreen = !mIsFullScreen
-        checkSystemUI()
+//        checkSystemUI()
     }
 
     override fun videoEnded(): Boolean {
@@ -969,7 +940,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 putExtra(SHOW_NEXT_ITEM, view_pager.currentItem != mMediaFiles.lastIndex)
 
                 try {
-                    startActivityForResult(this, REQUEST_VIEW_VIDEO)
+//                    startActivityForResult(this, REQUEST_VIEW_VIDEO)
+                    viewVideoResultLauncher.launch(this)
                 } catch (e: ActivityNotFoundException) {
                     if (!tryGenericMimeType(this, mimeType, newUri)) {
                         toast(R.string.no_app_found)
@@ -980,6 +952,36 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         }
     }
+
+    var viewVideoResultLauncher = registerForActivityResult<Intent, ActivityResult>(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val data = result.data
+            if (data != null) {
+                if (data.getBooleanExtra(GO_TO_NEXT_ITEM, false)) {
+                    goToNextItem()
+                } else if (data.getBooleanExtra(GO_TO_PREV_ITEM, false)) {
+                    goToPrevItem()
+                }
+            }
+        }
+    }
+
+//    override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
+//        if (requestCode == REQUEST_EDIT_IMAGE && resultCode == Activity.RESULT_OK && resultData != null) {
+//            mPos = -1
+//            mPrevHashcode = 0
+//            refreshViewPager()
+//        } else if (requestCode == REQUEST_VIEW_VIDEO && resultCode == Activity.RESULT_OK && resultData != null) {
+//            if (resultData.getBooleanExtra(GO_TO_NEXT_ITEM, false)) {
+//                goToNextItem()
+//            } else if (resultData.getBooleanExtra(GO_TO_PREV_ITEM, false)) {
+//                goToPrevItem()
+//            }
+//        }
+//        super.onActivityResult(requestCode, resultCode, resultData)
+//    }
 
     private fun checkSystemUI() {
         if (mIsFullScreen) {

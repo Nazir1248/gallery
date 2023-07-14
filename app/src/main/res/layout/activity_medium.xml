@@ -15,75 +15,97 @@
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="72dp"
         android:layout_alignParentBottom="true"
-        android:background="#33000000"
+        android:background="@color/black_20"
         android:gravity="center">
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/back"
+        <RelativeLayout
+            android:id="@+id/relBack"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/ellips">
+            android:layout_height="wrap_content">
 
-            <androidx.appcompat.widget.AppCompatImageView
+            <View
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_marginStart="-36dp"
+                android:background="@drawable/bg_circle_back"/>
+
+            <ImageView
+                android:id="@+id/back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="-10dp"
+                android:padding="10dp"
+                android:focusable="false"
+                android:layout_centerVertical="true"
+                android:src="@drawable/ic_back"/>
+
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_toStartOf="@id/back">
+
+            <LinearLayout
+                android:id="@+id/details"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginStart="10dp"
-                android:src="@drawable/back" />
-        </androidx.appcompat.widget.LinearLayoutCompat>
+                android:layout_centerVertical="true"
+                android:layout_marginStart="24dp"
+                android:focusable="false"
+                android:orientation="horizontal">
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/details"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp">
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="1dp"
+                    android:src="@drawable/menu"/>
 
-            <androidx.appcompat.widget.AppCompatImageView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="Details"
+                    android:layout_marginStart="8dp"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    app:fontname="@string/font_regular"/>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/share"
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_gravity="center"
-                android:src="@drawable/menu" />
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="24dp"
+                android:layout_centerVertical="true"
+                android:layout_alignParentEnd="true"
+                android:focusable="false"
+                android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginStart="10dp"
-                android:gravity="center_vertical"
-                android:text="Details"
-                android:textColor="@color/white"
-                android:textSize="18sp" />
-        </androidx.appcompat.widget.LinearLayoutCompat>
+                <ImageView
+                    android:id="@+id/ivTurnOn"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="1dp"
+                    android:src="@drawable/share"/>
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/share"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp">
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                    android:id="@+id/tvTurnOn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="Share"
+                    android:layout_marginStart="8dp"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    app:fontname="@string/font_regular"/>
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_gravity="center"
-                android:src="@drawable/share" />
+            </LinearLayout>
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:layout_marginStart="10dp"
-                android:gravity="center"
-                android:text="Share"
-                android:textColor="@color/white"
-                android:textSize="18sp" />
-        </androidx.appcompat.widget.LinearLayoutCompat>
+        </RelativeLayout>
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -108,20 +130,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:padding="16dp"
                 android:background="@drawable/rounded_corner"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="16dp">
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="14dp"
                     android:gravity="center"
                     android:text="Details"
-                    android:textColor="@android:color/black"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/black"
+                    android:textSize="16sp"
+                    app:fontname="@string/font_medium"/>
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
@@ -143,7 +165,7 @@
                             android:scaleType="centerCrop" />
                     </androidx.cardview.widget.CardView>
 
-                    <androidx.appcompat.widget.AppCompatTextView
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                         android:id="@+id/tvIvName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -151,13 +173,14 @@
                         android:layout_marginStart="5dp"
                         android:gravity="center_vertical"
                         android:text="Details"
-                        android:textColor="@android:color/black"
-                        android:textSize="20sp" />
+                        android:textColor="@color/black"
+                        android:textSize="16sp"
+                        app:fontname="@string/font_regular"/>
 
                 </androidx.appcompat.widget.LinearLayoutCompat>
 
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
@@ -165,21 +188,54 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
                     android:text="Size"
-                    android:textColor="#7F7F7F"
-                    android:textSize="16sp" />
+                    android:textColor="@color/black_50"
+                    android:textSize="12sp"
+                    app:fontname="@string/font_regular"/>
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:id="@+id/tvSize"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_marginStart="5dp"
                     android:gravity="center_vertical"
-                    android:textColor="@android:color/black"
-                    android:textSize="20sp"
-                    tools:text="Details" />
+                    android:textColor="@color/black"
+                    android:textSize="16sp"
+                    tools:text="Details"
+                    app:fontname="@string/font_regular"/>
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/llDuration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical">
+
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:gravity="center_vertical"
+                        android:text="Duration"
+                        android:textColor="@color/black_50"
+                        android:textSize="12sp"
+                        app:fontname="@string/font_regular" />
+
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                        android:id="@+id/tvDuration"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:gravity="center_vertical"
+                        android:textColor="@color/black"
+                        android:textSize="16sp"
+                        tools:text="Details"
+                        app:fontname="@string/font_regular" />
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
@@ -187,43 +243,47 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
                     android:text="Resolution"
-                    android:textColor="#7F7F7F"
-                    android:textSize="16sp" />
+                    android:textColor="@color/black_50"
+                    android:textSize="12sp"
+                    app:fontname="@string/font_regular" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:id="@+id/tvResolution"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_marginStart="5dp"
                     android:gravity="center_vertical"
-                    android:textColor="@android:color/black"
-                    android:textSize="20sp"
-                    tools:text="Details" />
+                    android:textColor="@color/black"
+                    android:textSize="16sp"
+                    tools:text="Details"
+                    app:fontname="@string/font_regular" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_marginStart="5dp"
                     android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
-                    android:text="Last modified"
-                    android:textColor="#7F7F7F"
-                    android:textSize="16sp" />
+                    android:text="Date"
+                    android:textColor="@color/black_50"
+                    android:textSize="12sp"
+                    app:fontname="@string/font_regular" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:id="@+id/tvLastModified"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_marginStart="5dp"
                     android:gravity="center_vertical"
-                    android:textColor="@android:color/black"
-                    android:textSize="20sp"
-                    tools:text="Details" />
+                    android:textColor="@color/black"
+                    android:textSize="16sp"
+                    tools:text="Details"
+                    app:fontname="@string/font_regular" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
@@ -231,32 +291,22 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
                     android:text="Path"
-                    android:textColor="#7F7F7F"
-                    android:textSize="16sp" />
+                    android:textColor="@color/black_50"
+                    android:textSize="12sp"
+                    app:fontname="@string/font_regular" />
 
-                <androidx.appcompat.widget.AppCompatTextView
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                     android:id="@+id/tvPath"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_marginStart="5dp"
                     android:gravity="center_vertical"
-                    android:textColor="@android:color/black"
-                    android:textSize="20sp"
-                    tools:text="Details" />
+                    android:textColor="@color/black"
+                    android:textSize="16sp"
+                    tools:text="Details"
+                    app:fontname="@string/font_regular" />
 
-
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/btnOk"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:gravity="center"
-                    android:paddingTop="15dp"
-                    android:paddingBottom="15dp"
-                    android:text="OK"
-                    android:textColor="#000000"
-                    android:textSize="20sp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
         </RelativeLayout>

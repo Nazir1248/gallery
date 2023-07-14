@@ -11,6 +11,7 @@ import android.provider.MediaStore.Images
 import android.provider.MediaStore.Video
 import android.view.View
 import android.widget.Toast
+import com.simplemobiletools.commons.extensions.appLaunched
 import com.simplemobiletools.commons.extensions.applyColorFilter
 import com.simplemobiletools.commons.extensions.getAlertDialogBuilder
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
@@ -43,6 +44,7 @@ import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.commons.helpers.isNougatPlus
 import com.simplemobiletools.commons.helpers.isRPlus
 import com.simplemobiletools.commons.helpers.isTiramisuPlus
+import com.simplemobiletools.gallery.pro.BuildConfig
 import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
@@ -61,7 +63,6 @@ import com.simplemobiletools.gallery.pro.helpers.SHOW_TEMP_HIDDEN_DURATION
 import com.simplemobiletools.gallery.pro.helpers.TYPE_SVGS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.jobs.NewPhotoFetcher
-import com.squareup.picasso.BuildConfig
 import kotlinx.android.synthetic.main.dialog_grant_all_files.view.grant_all_files_image
 import java.io.File
 import java.io.FileInputStream
