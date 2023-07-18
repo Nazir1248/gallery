@@ -10,17 +10,24 @@
     android:focusable="false"
     android:transitionName="shared_element_container">
 
-    <com.simplemobiletools.commons.views.MyRecyclerView
-        android:id="@+id/media_grid"
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/media_refresh_layout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:animateLayoutChanges="false"
-        android:descendantFocusability="afterDescendants"
-        android:focusable="false"
-        android:scrollbars="none"
-        app:layoutManager="com.simplemobiletools.commons.views.MyGridLayoutManager"
-        app:spanCount="@integer/media_columns_vertical_scroll" />
+        android:layout_height="wrap_content">
+
+        <com.simplemobiletools.commons.views.MyRecyclerView
+            android:id="@+id/media_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:animateLayoutChanges="false"
+            android:descendantFocusability="afterDescendants"
+            android:focusable="false"
+            android:scrollbars="none"
+            app:layoutManager="com.simplemobiletools.commons.views.MyGridLayoutManager"
+            app:spanCount="@integer/media_columns_vertical_scroll" />
+
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/media_empty_text_placeholder"

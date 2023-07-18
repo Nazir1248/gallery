@@ -6,6 +6,7 @@ import android.graphics.drawable.PictureDrawable
 import android.media.AudioManager
 import android.provider.MediaStore.Files
 import android.provider.MediaStore.Images
+import android.util.Log
 import android.widget.ImageView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
@@ -25,6 +26,7 @@ import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.*
 import com.simplemobiletools.commons.views.MySquareImageView
 import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.databases.GalleryDatabase
 import com.simplemobiletools.gallery.pro.helpers.*
 import com.simplemobiletools.gallery.pro.interfaces.*
 import com.simplemobiletools.gallery.pro.models.*
@@ -38,6 +40,8 @@ import java.nio.channels.FileChannel
 
 
 val Context.audioManager get() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+val Context.mediaDB: MediumDao get() = GalleryDatabase.getInstance(applicationContext).MediumDao()
 
 fun Context.getHumanizedFilename(path: String): String {
     val humanized = humanizePath(path)
@@ -456,6 +460,14 @@ fun Context.getCachedMedia(
                 if (path.isEmpty()) mediaFetcher.getFoldersToScan() else arrayListOf(path)
         var media = ArrayList<Medium>()
 
+        if (path == FAVORITES) {
+            media.addAll(mediaDB.getFavorites())
+        }
+
+        if (path == RECYCLE_BIN) {
+            media.addAll(getUpdatedDeletedMedia())
+        }
+
         if (config.filterMedia and TYPE_PORTRAITS != 0) {
             val foldersToAdd = ArrayList<String>()
             for (folder in foldersToScan) {
@@ -468,6 +480,13 @@ fun Context.getCachedMedia(
         }
 
         val shouldShowHidden = config.shouldShowHidden
+        foldersToScan.filter { path.isNotEmpty() || !config.isFolderProtected(it) }.forEach {
+            try {
+                val currMedia = mediaDB.getMediaFromPath(it)
+                media.addAll(currMedia)
+            } catch (ignored: Exception) {
+            }
+        }
 
         if (!shouldShowHidden) {
             media = media.filter { !it.path.contains("/.") } as ArrayList<Medium>
@@ -499,9 +518,20 @@ fun Context.getCachedMedia(
             Thread {
                 media.filter { !getDoesFilePathExist(it.path, OTGPath) }.forEach {
                     if (it.path.startsWith(recycleBinPath)) {
-//                        deleteDBPath(it.path)
+                        deleteDBPath(it.path)
                     } else {
                         mediaToDelete.add(it)
+                    }
+                }
+
+                if (mediaToDelete.isNotEmpty()) {
+                    try {
+                        mediaDB.deleteMedia(*mediaToDelete.toTypedArray())
+
+//                        mediaToDelete.filter { it.isFavorite }.forEach {
+//                            favoritesDB.deleteFavoritePath(it.path)
+//                        }
+                    } catch (ignored: Exception) {
                     }
                 }
             }.start()
@@ -607,4 +637,29 @@ fun Context.getFileDateTaken(path: String): Long {
     }
 
     return 0L
+}
+
+// remove the "recycle_bin" from the file path prefix, replace it with real bin path /data/user...
+fun Context.getUpdatedDeletedMedia(): ArrayList<Medium> {
+    val media = try {
+        mediaDB.getDeletedMedia() as ArrayList<Medium>
+    } catch (ignored: Exception) {
+        ArrayList()
+    }
+
+    media.forEach {
+        it.path = File(recycleBinPath, it.path.removePrefix(RECYCLE_BIN)).toString()
+    }
+    return media
+}
+
+fun Context.deleteDBPath(path: String) {
+    deleteMediumWithPath(path.replaceFirst(recycleBinPath, RECYCLE_BIN))
+}
+
+fun Context.deleteMediumWithPath(path: String) {
+    try {
+        mediaDB.deleteMediumPath(path)
+    } catch (ignored: Exception) {
+    }
 }

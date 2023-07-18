@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.transition.Fade
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
@@ -283,7 +284,7 @@ class PhotoFragment : ViewPagerFragment() {
             mView.onGlobalLayout {
                 if (activity != null) {
                     measureScreen()
-                    Handler().postDelayed({
+                    Handler(Looper.getMainLooper()).postDelayed({
                         mView.gif_view_frame.controller.resetState()
                         loadGif()
                     }, 50)
@@ -474,6 +475,10 @@ class PhotoFragment : ViewPagerFragment() {
                     mView.gestures_view.controller.settings.isZoomEnabled = mMedium.isRaw() || mCurrentRotationDegrees != 0 || allowZoomingImages == false
                     if (mIsFragmentVisible && addZoomableView) {
                         scheduleZoomableView()
+                    }else{
+                        if(mMedium.isVideo()){
+                            scheduleZoomableView()
+                        }
                     }
                     return false
                 }
@@ -644,6 +649,10 @@ class PhotoFragment : ViewPagerFragment() {
         mLoadZoomableViewHandler.postDelayed({
             if (mIsFragmentVisible && context?.config?.allowZoomingImages == true && (mMedium.isImage() || mMedium.isPortrait()) && !mIsSubsamplingVisible) {
                 addZoomableView()
+            }else {
+                if(mMedium.isVideo()){
+                    addZoomableView()
+                }
             }
         }, ZOOMABLE_VIEW_LOAD_DELAY)
     }

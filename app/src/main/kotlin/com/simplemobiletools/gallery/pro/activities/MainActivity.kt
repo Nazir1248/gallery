@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.MediaStore.Images
 import android.provider.MediaStore.Video
@@ -46,6 +47,7 @@ import com.simplemobiletools.commons.helpers.isRPlus
 import com.simplemobiletools.commons.helpers.isTiramisuPlus
 import com.simplemobiletools.gallery.pro.BuildConfig
 import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.databases.GalleryDatabase
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
@@ -217,6 +219,7 @@ class MainActivity : SimpleActivity() {
 
             if (!config.showAll) {
                 mLastMediaFetcher?.shouldStop = true
+                GalleryDatabase.destroyInstance()
             }
         }
     }
@@ -508,7 +511,7 @@ class MainActivity : SimpleActivity() {
     }
       private fun getAllMedia(){
         if (!config.showAll) {
-            val handler = Handler()
+            val handler = Handler(Looper.getMainLooper())
             // Create a Runnable that calls the doSomething() method
             val runnable = Runnable {
                 handlePermission(getPermissionToRequest()) { granted ->

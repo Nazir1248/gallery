@@ -1,6 +1,5 @@
 package com.simplemobiletools.gallery.pro.activities
 
-//import kotlinx.android.synthetic.main.activity_media.media_fastscroller
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -16,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.transition.platform.MaterialContainerTransformSharedElementCallback
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
+import com.simplemobiletools.commons.extensions.getDoesFilePathExist
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.getLatestMediaByDateId
 import com.simplemobiletools.commons.extensions.getLatestMediaId
@@ -38,9 +38,11 @@ import com.simplemobiletools.commons.views.MyRecyclerView
 import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.adapters.MediaAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
+import com.simplemobiletools.gallery.pro.databases.GalleryDatabase
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.getCachedMedia
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
+import com.simplemobiletools.gallery.pro.extensions.mediaDB
 import com.simplemobiletools.gallery.pro.extensions.openPath
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.helpers.DIRECTORY
@@ -57,10 +59,12 @@ import com.simplemobiletools.gallery.pro.helpers.SHOW_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_TEMP_HIDDEN_DURATION
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.interfaces.OnItemClickListener
+import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
 import kotlinx.android.synthetic.main.activity_media.media_empty_text_placeholder
 import kotlinx.android.synthetic.main.activity_media.media_grid
+import kotlinx.android.synthetic.main.activity_media.media_refresh_layout
 
 
 class MediaActivity : SimpleActivity(), OnItemClickListener {
@@ -99,10 +103,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         isMaterialActivity = true
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_media)
-//        setExitSharedElementCallback(MaterialContainerTransformSharedElementCallback())
-//        window.sharedElementsUseOverlay = false
 
-//        media_grid.setHasFixedSize(true)
         intent.apply {
             mIsGetImageIntent = getBooleanExtra(GET_IMAGE_INTENT, false)
             mIsGetVideoIntent = getBooleanExtra(GET_VIDEO_INTENT, false)
@@ -110,7 +111,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             mAllowPickingMultiple = getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         }
 
-//        media_refresh_layout.setOnRefreshListener { getMedia() }
+        media_refresh_layout.setOnRefreshListener { getMedia() }
         try {
             mPath = intent.getStringExtra(DIRECTORY) ?: ""
         } catch (e: Exception) {
@@ -144,8 +145,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             setupAdapter()
         }
 
-//        media_fastscroller.updateColors(android.R.color.transparent)
-//        media_refresh_layout.isEnabled = config.enablePullToRefresh
+        media_refresh_layout.isEnabled = config.enablePullToRefresh
         getMediaAdapter()?.apply {
             dateFormat = config.dateFormat
             timeFormat = getTimeFormat()
@@ -167,7 +167,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     override fun onPause() {
         super.onPause()
         mIsGettingMedia = false
-//        media_refresh_layout.isRefreshing = false
+        media_refresh_layout.isRefreshing = false
         storeStateVariables()
         mLastMediaHandler.removeCallbacksAndMessages(null)
 
@@ -195,6 +195,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             config.temporarilyShowHidden = false
             config.tempSkipDeleteConfirmation = false
             unregisterFileUpdateListener()
+            GalleryDatabase.destroyInstance()
         }
 
         mTempShowHiddenHandler.removeCallbacksAndMessages(null)
@@ -320,9 +321,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         } else {
             getCachedMedia(mPath, mIsGetVideoIntent, mIsGetImageIntent) {
                 if (it.isEmpty()) {
-//                    runOnUiThread {
-//                        media_refresh_layout.isRefreshing = true
-//                    }
+                    runOnUiThread {
+                        media_refresh_layout.isRefreshing = true
+                    }
                 } else {
                     gotMedia(it, true)
                 }
@@ -347,6 +348,17 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 val newMedia = it
                 try {
                     gotMedia(newMedia, false)
+
+                    // remove cached files that are no longer valid for whatever reason
+                    val newPaths = newMedia.mapNotNull { it as? Medium }.map { it.path }
+                    oldMedia.mapNotNull { it as? Medium }.filter { !newPaths.contains(it.path) }.forEach {
+                        if (mPath == FAVORITES && getDoesFilePathExist(it.path)) {
+//                            favoritesDB.deleteFavoritePath(it.path)
+                            mediaDB.updateFavorite(it.path, false)
+                        } else {
+                            mediaDB.deleteMediumPath(it.path)
+                        }
+                    }
                 } catch (e: Exception) {
                 }
             }
@@ -425,7 +437,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
     }
 
-    private fun itemClicked(view: View, path: String) {
+    private fun itemClicked(view: View, path: String, hide: Boolean) {
         hideKeyboard()
         if (mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent) {
             Intent().apply {
@@ -435,33 +447,36 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             finish()
         } else {
             mWasFullscreenViewOpen = true
-            val isVideo = path.isVideoFast()
-            if (isVideo) {
-                val extras = HashMap<String, Boolean>()
-                extras[SHOW_FAVORITES] = mPath == FAVORITES
-                if (path.startsWith(recycleBinPath)) {
-                    extras[IS_IN_RECYCLE_BIN] = true
-                }
-
-                openPath(path, false, extras)
-            } else {
-                Intent(this, ViewPagerActivity::class.java).apply {
+//            val isVideo = path.isVideoFast()
+//            if (isVideo) {
+//                val extras = HashMap<String, Boolean>()
+//                extras[SHOW_FAVORITES] = mPath == FAVORITES
+//                if (path.startsWith(recycleBinPath)) {
+//                    extras[IS_IN_RECYCLE_BIN] = true
+//                }
+//
+//                openPath(path, false, extras)
+//            } else {
+//                Intent(this, ViewPagerActivity::class.java).apply {
+////                    putExtra(SKIP_AUTHENTICATION, shouldSkipAuthentication())
+//                    putExtra(PATH, path)
+//                    putExtra(SHOW_ALL, mShowAll)
+//                    putExtra(SHOW_FAVORITES, mPath == FAVORITES)
+//                    putExtra(SHOW_RECYCLE_BIN, mPath == RECYCLE_BIN)
+//                    putExtra(IS_FROM_GALLERY, true)
+//                    startActivity(this)
+//                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+//                }
+//            }
+            Intent(this, ViewPagerActivity::class.java).apply {
 //                    putExtra(SKIP_AUTHENTICATION, shouldSkipAuthentication())
-                    putExtra(PATH, path)
-                    putExtra(SHOW_ALL, mShowAll)
-                    putExtra(SHOW_FAVORITES, mPath == FAVORITES)
-                    putExtra(SHOW_RECYCLE_BIN, mPath == RECYCLE_BIN)
-                    putExtra(IS_FROM_GALLERY, true)
-
-//                    val options = ActivityOptions.makeSceneTransitionAnimation(
-//                            this@MediaActivity,
-//                            view,
-//                            "shared_element_container" // The transition name to be matched in Activity B.
-//                    )
-//                    startActivity(this, options.toBundle())
-                        startActivity(this)
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-                }
+                putExtra(PATH, path)
+                putExtra(SHOW_ALL, mShowAll)
+                putExtra(SHOW_FAVORITES, mPath == FAVORITES)
+                putExtra(SHOW_RECYCLE_BIN, mPath == RECYCLE_BIN)
+                putExtra(IS_FROM_GALLERY, true)
+                startActivity(this)
+                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             }
         }
     }
@@ -472,7 +487,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         mMedia = media
 
         runOnUiThread {
-//            media_refresh_layout.isRefreshing = false
+            media_refresh_layout.isRefreshing = false
             media_empty_text_placeholder.beVisibleIf(media.isEmpty() && !isFromCache)
 
             if (media_empty_text_placeholder.isVisible()) {
@@ -484,33 +499,20 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         mLatestMediaId = getLatestMediaId()
         mLatestMediaDateId = getLatestMediaByDateId()
-
-    }
-
-
-    override fun onItemClick(view: View, medium: String) {
-        itemClicked(view, medium)
-//        itemClicked(medium)
-    }
-}
-
-class CustomGridLayoutManager(context: Context, spanCount: Int) :
-    GridLayoutManager(context, spanCount) {
-
-    override fun smoothScrollToPosition(
-        recyclerView: RecyclerView,
-        state: RecyclerView.State?,
-        position: Int
-    ) {
-        val smoothScroller = CustomSmoothScroller(recyclerView.context)
-        smoothScroller.targetPosition = position
-        startSmoothScroll(smoothScroller)
-    }
-
-    class CustomSmoothScroller(context: Context) : LinearSmoothScroller(context) {
-        override fun calculateSpeedPerPixel(displayMetrics: DisplayMetrics): Float {
-            // Change this value to adjust the scrolling speed
-            return 200f / displayMetrics.densityDpi
+        if (!isFromCache) {
+            val mediaToInsert = (mMedia).filter { it is Medium && it.deletedTS == 0L }.map { it as Medium }
+            Thread {
+                try {
+                    mediaDB.insertAll(mediaToInsert)
+                } catch (e: Exception) {
+                }
+            }.start()
         }
+
+    }
+
+
+    override fun onItemClick(view: View, medium: String, hide: Boolean) {
+        itemClicked(view, medium, hide)
     }
 }

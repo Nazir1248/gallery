@@ -26,11 +26,13 @@ class MyPagerAdapter(val activity: ViewPagerActivity, fm: FragmentManager, val m
         val bundle = Bundle()
         bundle.putSerializable(MEDIUM, medium)
         bundle.putBoolean(SHOULD_INIT_FRAGMENT, shouldInitFragment)
-        val fragment = if (medium.isVideo()) {
-            VideoFragment()
-        } else {
-            PhotoFragment()
-        }
+//        val fragment = if (medium.isVideo()) {
+//            VideoFragment()
+//        } else {
+//            PhotoFragment()
+//        }
+
+        val fragment = PhotoFragment()
 
         fragment.arguments = bundle
         fragment.listener = activity

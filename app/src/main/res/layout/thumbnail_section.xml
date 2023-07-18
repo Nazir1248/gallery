@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.simplemobiletools.commons.views.MyTextView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<com.simplemobiletools.gallery.pro.views.CustomFontTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/thumbnail_section"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:padding="@dimen/activity_margin"
-    android:textSize="@dimen/bigger_text_size"
-    android:focusable="false"/>
+    android:textSize="14sp"
+    android:textColor="@color/black"
+    app:fontname="@string/font_regular"
+    android:focusable="false" />
+<!--<com.simplemobiletools.commons.views.MyTextView-->
+<!--    xmlns:android="http://schemas.android.com/apk/res/android"-->
+<!--    android:id="@+id/thumbnail_section"-->
+<!--    android:layout_width="match_parent"-->
+<!--    android:layout_height="wrap_content"-->
+<!--    android:padding="@dimen/activity_margin"-->
+<!--    android:textSize="@dimen/bigger_text_size"-->
+<!--    android:focusable="false"/>-->

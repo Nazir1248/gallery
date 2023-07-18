@@ -1,36 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/media_item_holder"
+    android:id="@+id/relMain"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:focusable="true"
-    app:cardBackgroundColor="@android:color/transparent"
-    app:cardCornerRadius="0dp"
-    app:contentPadding="0dp"
-    app:cardElevation="0dp">
+    android:background="@drawable/bg_photo_video_selector"
+    android:padding="2dp"
+    android:focusable="true">
 
     <androidx.cardview.widget.CardView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:cardBackgroundColor="@color/white"
+        android:id="@+id/media_item_holder"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@android:color/transparent"
         app:cardCornerRadius="0dp"
+        app:contentPadding="0dp"
         app:cardElevation="0dp"
-        app:contentPadding="0dp">
+        android:focusable="false">
 
-        <androidx.cardview.widget.CardView
+        <com.simplemobiletools.commons.views.MySquareImageView
+            android:id="@+id/medium_thumbnail"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="0dp"
-            app:cardElevation="0dp"
-            app:contentPadding="0dp">
-
-            <com.simplemobiletools.commons.views.MySquareImageView
-                android:id="@+id/medium_thumbnail"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                app:srcCompat="@drawable/plaseholder" />
-        </androidx.cardview.widget.CardView>
+            android:focusable="false"
+            app:srcCompat="@drawable/plaseholder" />
     </androidx.cardview.widget.CardView>
-</androidx.cardview.widget.CardView>
+
+</RelativeLayout>

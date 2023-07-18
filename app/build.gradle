@@ -17,9 +17,11 @@ android {
     }
 
     buildTypes {
-        debug {
-            // we cannot change the original package name, else PhotoEditorSDK won't work
-            //applicationIdSuffix ".debug"
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.debug
         }
     }
 
@@ -29,13 +31,6 @@ android {
             main.java.srcDirs += 'src/proprietary/kotlin'
         }
     }
-
-//    flavorDimensions "licensing"
-//    productFlavors {
-//        proprietary {}
-//        foss {}
-//        prepaid {}
-//    }
 
     lintOptions {
         checkReleaseBuilds false
@@ -78,6 +73,10 @@ dependencies {
 
     implementation 'com.simplecityapps:recyclerview-fastscroll:2.0.1'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.5.0'
+
+    kapt 'androidx.room:room-compiler:2.5.2'
+    implementation 'androidx.room:room-runtime:2.5.2'
+    annotationProcessor 'androidx.room:room-compiler:2.5.2'
 
     implementation project(path: ':commons')
 

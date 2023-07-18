@@ -16,5 +16,5 @@ interface MediaOperationsListener {
 }
 
 interface OnItemClickListener {
-    fun onItemClick(view: View, medium: String)
+    fun onItemClick(view: View, medium: String, hide: Boolean)
 }

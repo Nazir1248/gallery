@@ -1,10 +1,14 @@
 package com.simplemobiletools.gallery.pro.adapters
 
+import android.content.Intent
+import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.RelativeLayout
+import androidx.cardview.widget.CardView
 import com.bumptech.glide.Glide
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import com.simplemobiletools.commons.activities.BaseSimpleActivity
@@ -15,12 +19,19 @@ import com.simplemobiletools.commons.extensions.getOTGPublicPath
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hasOTGConnected
 import com.simplemobiletools.commons.extensions.isPathOnOTG
+import com.simplemobiletools.commons.helpers.FAVORITES
+import com.simplemobiletools.commons.helpers.IS_FROM_GALLERY
 import com.simplemobiletools.commons.views.MyRecyclerView
 import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.activities.MediaActivity
+import com.simplemobiletools.gallery.pro.activities.ViewPagerActivity
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.loadImage
+import com.simplemobiletools.gallery.pro.helpers.PATH
+import com.simplemobiletools.gallery.pro.helpers.RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_ALL
+import com.simplemobiletools.gallery.pro.helpers.SHOW_FAVORITES
+import com.simplemobiletools.gallery.pro.helpers.SHOW_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.interfaces.MediaOperationsListener
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
@@ -29,6 +40,7 @@ import kotlinx.android.synthetic.main.thumbnail_section.view.thumbnail_section
 import kotlinx.android.synthetic.main.video_item_grid.view.media_item_holder
 import kotlinx.android.synthetic.main.video_item_grid.view.medium_thumbnail
 import kotlinx.android.synthetic.main.video_item_grid.view.play_portrait_outline
+import kotlinx.android.synthetic.main.video_item_grid.view.relMain
 
 
 class MediaAdapter(
@@ -206,12 +218,9 @@ class MediaAdapter(
             }
             medium_thumbnail.setOnClickListener {
                 medium_thumbnail.clearAnimation()
-                itemCLickListener.onItemClick(medium_thumbnail, path)
+                itemCLickListener.onItemClick(medium_thumbnail, path, false)
             }
 
-//            if (mIsScrolling) {
-//                Glide.with(activity).load(path).placeholder(R.drawable.plaseholder).centerCrop().onlyRetrieveFromCache(true).apply(RequestOptions().override(150, 150)).into(medium_thumbnail)
-//            } else {
             activity.loadImage(
                 medium.type,
                 path,
@@ -223,19 +232,26 @@ class MediaAdapter(
                 medium.getKey(),
                 rotatedImagePaths
             )
-//            }
 
-            view.setOnKeyListener(View.OnKeyListener { v, keyCode, event ->
-                if (event.action == KeyEvent.ACTION_DOWN) {
-                    when (keyCode) {
-                        KeyEvent.KEYCODE_DPAD_CENTER -> {
-                            itemCLickListener.onItemClick(medium_thumbnail, path)
-                            return@OnKeyListener true
-                        }
+            relMain.setOnKeyListener(View.OnKeyListener { v, keyCode, event ->
+                if(event.action == KeyEvent.ACTION_DOWN){
+                    if(keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER){
+                        itemCLickListener.onItemClick(medium_thumbnail, path, true)
+                        return@OnKeyListener true
                     }
                 }
                 false
             })
+
+//            view.setOnKeyListener(View.OnKeyListener { v, keyCode, event ->
+//                if(event.action == KeyEvent.ACTION_DOWN){
+//                    if(keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER){
+//                        itemCLickListener.onItemClick(medium_thumbnail, path)
+//                        return@OnKeyListener true
+//                    }
+//                }
+//                false
+//            })
 
 
 //            view.onFocusChangeListener = View.OnFocusChangeListener { view, b ->
@@ -258,8 +274,6 @@ class MediaAdapter(
     private fun setupSection(view: View, section: ThumbnailSection) {
         view.apply {
             thumbnail_section.text = section.title
-            thumbnail_section.setTextColor(resources.getColor(R.color.md_grey_black))
-            thumbnail_section.textSize = 18.0F
         }
     }
 
