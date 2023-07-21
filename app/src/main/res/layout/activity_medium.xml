@@ -11,103 +11,115 @@
         android:id="@+id/view_pager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@color/bg_detail"
         android:transitionName="shared_element_container" />
 
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="72dp"
-        android:layout_alignParentBottom="true"
-        android:background="@color/black_20"
-        android:gravity="center">
+        android:layout_alignParentBottom="true">
 
-        <RelativeLayout
-            android:id="@+id/relBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content">
-
-            <View
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:layout_marginStart="-36dp"
-                android:background="@drawable/bg_circle_back"/>
-
-            <ImageView
-                android:id="@+id/back"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="-10dp"
-                android:padding="10dp"
-                android:focusable="false"
-                android:layout_centerVertical="true"
-                android:src="@drawable/ic_back"/>
-
-        </RelativeLayout>
-
-        <RelativeLayout
+        <com.github.mmin18.widget.RealtimeBlurView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_toStartOf="@id/back">
+            app:realtimeDownsampleFactor="2"
+            app:realtimeBlurRadius="10dp"
+            app:realtimeOverlayColor="#33FFFFFF"/>
 
-            <LinearLayout
-                android:id="@+id/details"
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <RelativeLayout
+                android:id="@+id/relBack"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerVertical="true"
-                android:layout_marginStart="24dp"
-                android:focusable="false"
-                android:orientation="horizontal">
+                android:layout_height="wrap_content">
+
+                <View
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:layout_marginStart="-36dp"
+                    android:background="@drawable/bg_circle_back"/>
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginTop="1dp"
-                    android:src="@drawable/menu"/>
+                    android:id="@+id/back"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="-10dp"
+                    android:padding="10dp"
+                    android:focusable="false"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/ic_back"/>
 
-                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_toStartOf="@id/back">
+
+                <LinearLayout
+                    android:id="@+id/details"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:text="Details"
-                    android:layout_marginStart="8dp"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
-                    app:fontname="@string/font_regular"/>
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="24dp"
+                    android:focusable="false"
+                    android:orientation="horizontal">
 
-            </LinearLayout>
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginTop="1dp"
+                        android:src="@drawable/menu"/>
 
-            <LinearLayout
-                android:id="@+id/share"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="24dp"
-                android:layout_centerVertical="true"
-                android:layout_alignParentEnd="true"
-                android:focusable="false"
-                android:orientation="horizontal">
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="Details"
+                        android:layout_marginStart="8dp"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        app:fontname="@string/font_regular"/>
 
-                <ImageView
-                    android:id="@+id/ivTurnOn"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginTop="1dp"
-                    android:src="@drawable/share"/>
+                </LinearLayout>
 
-                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                    android:id="@+id/tvTurnOn"
+                <LinearLayout
+                    android:id="@+id/share"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:text="Share"
-                    android:layout_marginStart="8dp"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
-                    app:fontname="@string/font_regular"/>
+                    android:layout_marginEnd="24dp"
+                    android:layout_centerVertical="true"
+                    android:layout_alignParentEnd="true"
+                    android:focusable="false"
+                    android:orientation="horizontal">
 
-            </LinearLayout>
+                    <ImageView
+                        android:id="@+id/ivTurnOn"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginTop="1dp"
+                        android:src="@drawable/share"/>
 
-        </RelativeLayout>
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                        android:id="@+id/tvTurnOn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="Share"
+                        android:layout_marginStart="8dp"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        app:fontname="@string/font_regular"/>
 
-    </androidx.appcompat.widget.LinearLayoutCompat>
+                </LinearLayout>
+
+            </RelativeLayout>
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+    </RelativeLayout>
 
     <com.simplemobiletools.gallery.pro.Util.Blur.BlurView
         android:id="@+id/blur"

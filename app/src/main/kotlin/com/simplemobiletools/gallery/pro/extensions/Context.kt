@@ -2,12 +2,14 @@ package com.simplemobiletools.gallery.pro.extensions
 import android.content.Context
 import android.database.Cursor
 import android.graphics.Bitmap
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.PictureDrawable
 import android.media.AudioManager
 import android.provider.MediaStore.Files
 import android.provider.MediaStore.Images
 import android.util.Log
 import android.widget.ImageView
+import androidx.core.content.ContextCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
@@ -256,7 +258,7 @@ fun Context.loadPng(
             .asBitmap()
             .load(path)
             .apply(options)
-            .placeholder(R.drawable.plaseholder)
+            .placeholder(R.drawable.bg_placeholder)
             .listener(object : RequestListener<Bitmap> {
                 override fun onLoadFailed(e: GlideException?, model: Any?, targetBitmap: Target<Bitmap>?, isFirstResource: Boolean): Boolean {
                     tryLoadingWithPicasso(path, target, cropThumbnails, roundCorners, signature)
@@ -326,10 +328,9 @@ fun Context.loadJpg(
             .signature(signature)
             .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
-            .placeholder(R.drawable.plaseholder)
+            .placeholder(R.drawable.bg_placeholder)
             .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
-            .format(DecodeFormat.PREFER_RGB_565)
-            .dontAnimate()
+
     if (cropThumbnails) options.centerCrop() else options.fitCenter()
     var builder = Glide.with(this)
             .load(path)
@@ -377,7 +378,7 @@ fun Context.loadStaticGIF(
             .priority(Priority.LOW)
             .encodeFormat(Bitmap.CompressFormat.WEBP)
             .downsample(DownsampleStrategy.AT_MOST)
-            .placeholder(R.drawable.plaseholder)
+            .placeholder(R.drawable.bg_placeholder)
             .format(DecodeFormat.PREFER_RGB_565)
             .dontAnimate()
     if (cropThumbnails) options.centerCrop() else options.fitCenter()
@@ -408,7 +409,7 @@ fun Context.loadSVG(path: String, target: MySquareImageView, cropThumbnails: Boo
             .listener(SvgSoftwareLayerSetter())
             .load(path)
             .apply(options)
-            .placeholder(R.drawable.plaseholder)
+            .placeholder(R.drawable.bg_placeholder)
             .transition(DrawableTransitionOptions.withCrossFade())
 
     if (roundCorners != ROUNDED_CORNERS_NONE) {
@@ -429,7 +430,7 @@ fun Context.tryLoadingWithPicasso(path: String, view: MySquareImageView, cropThu
         var builder = Picasso.get()
                 .load(pathToLoad)
                 .stableKey(signature.toString())
-                .placeholder(R.drawable.plaseholder)
+                .placeholder(R.drawable.bg_placeholder)
 
         builder = if (cropThumbnails) {
             builder.centerCrop().fit()

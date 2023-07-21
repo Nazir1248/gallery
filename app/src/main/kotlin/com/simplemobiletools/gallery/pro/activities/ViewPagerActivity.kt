@@ -33,6 +33,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
+import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.print.PrintHelper
 import androidx.viewpager.widget.ViewPager
@@ -220,18 +221,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private fun updateMenuColors() {
         window.navigationBarColor = Color.TRANSPARENT
-        window.statusBarColor = Color.TRANSPARENT
+        window.statusBarColor = ContextCompat.getColor(this,R.color.bg_detail)
         window.setBackgroundDrawableResource(R.color.white)
     }
 
     private fun setupBlurView() {
-        blur.clipToOutline = true
-        blur.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) {
-                blur.background.getOutline(outline)
-                outline.alpha = 1f
-            }
-        }
+//        blur.clipToOutline = true
+//        blur.outlineProvider = object : ViewOutlineProvider() {
+//            override fun getOutline(view: View, outline: Outline) {
+//                blur.background.getOutline(outline)
+//                outline.alpha = 1f
+//            }
+//        }
 
         val radius = 5f
 

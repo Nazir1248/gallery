@@ -181,13 +181,6 @@ class MediaAdapter(
         }
     }
 
-//    private fun enableInstantLoad() {
-//        loadImageInstantly = true
-//        delayHandler.postDelayed({
-//            loadImageInstantly = false
-//        }, INSTANT_LOAD_DURATION)
-//    }
-
     private fun setupThumbnail(view: View, medium: Medium) {
         view.apply {
 
@@ -204,7 +197,7 @@ class MediaAdapter(
                     .displayMetrics
             ).toInt()
 
-            media_item_holder.setContentPadding(marginInDp, marginInDp, marginInDp, marginInDp)
+            media_item_holder.setPadding(marginInDp, marginInDp, marginInDp, marginInDp)
 
             play_portrait_outline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
             if (medium.isVideo()) {
@@ -252,22 +245,6 @@ class MediaAdapter(
 //                }
 //                false
 //            })
-
-
-//            view.onFocusChangeListener = View.OnFocusChangeListener { view, b ->
-//                val v = view as CardView
-////                v.strokeWidth = 5
-//                if (b) {
-////                    media_item_holder.setPadding(7, 7, 7, 7)
-////                    v.strokeColor = context.resources.getColor(R.color.md_grey_black)
-//                    v.setCardBackgroundColor(resources.getColor(R.color.md_grey_black))
-////                    v.requestFocus()
-//                } else {
-////                    media_item_holder.setPadding(0, 0, 0, 0)
-////                    v.strokeColor = context.resources.getColor(android.R.color.transparent)
-//                    v.setCardBackgroundColor(resources.getColor(android.R.color.transparent))
-//                }
-//            }
         }
     }
 
