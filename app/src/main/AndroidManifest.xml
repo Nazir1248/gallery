@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="com.simplemobiletools.gallery.pro"
     android:installLocation="auto">
 
     <!-- override the android:maxSdkVersion="28" from PhotoEditorSDK with some higher number -->
@@ -33,11 +32,6 @@
         tools:node="remove" />
 
     <uses-sdk tools:overrideLibrary="com.google.vr.widgets.common, com.google.vr.sdk.widgets.pano" />
-
-    <queries>
-        <package android:name="com.simplemobiletools.gallery.debug" />
-        <package android:name="com.simplemobiletools.gallery" />
-    </queries>
 
     <uses-feature
         android:name="android.hardware.faketouch"
@@ -111,7 +105,6 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:screenOrientation="portrait"
             android:exported="true"
-            android:parentActivityName=".activities.MediaActivity"
             android:theme="@style/SplashTheme">
 
             <intent-filter>

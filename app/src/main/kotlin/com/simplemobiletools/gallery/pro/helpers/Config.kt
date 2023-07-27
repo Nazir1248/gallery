@@ -315,7 +315,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(lastBinCheck) = prefs.edit().putLong(LAST_BIN_CHECK, lastBinCheck).apply()
 
     var showHighestQuality: Boolean
-        get() = prefs.getBoolean(SHOW_HIGHEST_QUALITY, false)
+        get() = prefs.getBoolean(SHOW_HIGHEST_QUALITY, true)
         set(showHighestQuality) = prefs.edit().putBoolean(SHOW_HIGHEST_QUALITY, showHighestQuality).apply()
 
     var showRecycleBinLast: Boolean

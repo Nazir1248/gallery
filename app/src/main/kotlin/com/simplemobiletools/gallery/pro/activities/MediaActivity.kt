@@ -64,7 +64,6 @@ import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
 import kotlinx.android.synthetic.main.activity_media.media_empty_text_placeholder
 import kotlinx.android.synthetic.main.activity_media.media_grid
-import kotlinx.android.synthetic.main.activity_media.media_refresh_layout
 
 
 class MediaActivity : SimpleActivity(), OnItemClickListener {
@@ -104,6 +103,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_media)
 
+        Log.e("MediaActivity : ", currentFocus.toString() + " 0")
+
         intent.apply {
             mIsGetImageIntent = getBooleanExtra(GET_IMAGE_INTENT, false)
             mIsGetVideoIntent = getBooleanExtra(GET_VIDEO_INTENT, false)
@@ -111,7 +112,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             mAllowPickingMultiple = getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         }
 
-        media_refresh_layout.setOnRefreshListener { getMedia() }
+//        media_refresh_layout.setOnRefreshListener { getMedia() }
         try {
             mPath = intent.getStringExtra(DIRECTORY) ?: ""
         } catch (e: Exception) {
@@ -145,7 +146,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             setupAdapter()
         }
 
-        media_refresh_layout.isEnabled = config.enablePullToRefresh
+//        media_refresh_layout.isEnabled = config.enablePullToRefresh
         getMediaAdapter()?.apply {
             dateFormat = config.dateFormat
             timeFormat = getTimeFormat()
@@ -167,7 +168,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     override fun onPause() {
         super.onPause()
         mIsGettingMedia = false
-        media_refresh_layout.isRefreshing = false
+//        media_refresh_layout.isRefreshing = false
         storeStateVariables()
         mLastMediaHandler.removeCallbacksAndMessages(null)
 
@@ -321,9 +322,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         } else {
             getCachedMedia(mPath, mIsGetVideoIntent, mIsGetImageIntent) {
                 if (it.isEmpty()) {
-                    runOnUiThread {
-                        media_refresh_layout.isRefreshing = true
-                    }
+//                    runOnUiThread {
+//                        media_refresh_layout.isRefreshing = true
+//                    }
                 } else {
                     gotMedia(it, true)
                 }
@@ -487,7 +488,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         mMedia = media
 
         runOnUiThread {
-            media_refresh_layout.isRefreshing = false
+//            media_refresh_layout.isRefreshing = false
             media_empty_text_placeholder.beVisibleIf(media.isEmpty() && !isFromCache)
 
             if (media_empty_text_placeholder.isVisible()) {

@@ -16,10 +16,13 @@ import android.os.Handler
 import android.os.Looper
 import android.transition.Fade
 import android.util.DisplayMetrics
+import android.util.Log
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
+import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface.*
 import com.alexvasilkov.gestures.GestureController
 import com.alexvasilkov.gestures.State
@@ -206,8 +209,11 @@ class PhotoFragment : ViewPagerFragment() {
         loadImage()
 //        initExtendedDetails()
         mWasInit = true
-        checkIfPanorama()
         updateInstantSwitchWidths()
+
+        ensureBackgroundThread {
+            checkIfPanorama()
+        }
 
         return mView
     }
@@ -363,9 +369,9 @@ class PhotoFragment : ViewPagerFragment() {
     private fun loadImage() {
         checkScreenDimensions()
 
-        if (mMedium.isPortrait() && context != null) {
-            showPortraitStripe()
-        }
+//        if (mMedium.isPortrait() && context != null) {
+//            showPortraitStripe()
+//        }
 
         ensureBackgroundThread {
             mImageOrientation = getImageOrientation()
@@ -696,7 +702,7 @@ class PhotoFragment : ViewPagerFragment() {
                         if (config.blackBackground) {
                             Color.BLACK
                         } else {
-                            Color.TRANSPARENT
+                            ContextCompat.getColor(context,R.color.bg_detail)
                         }
                     )
 

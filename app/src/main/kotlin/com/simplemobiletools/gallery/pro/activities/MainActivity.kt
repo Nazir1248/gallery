@@ -10,6 +10,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.provider.MediaStore.Images
 import android.provider.MediaStore.Video
+import android.util.Log
 import android.view.View
 import android.widget.Toast
 import com.simplemobiletools.commons.extensions.appLaunched
@@ -101,6 +102,8 @@ class MainActivity : SimpleActivity() {
         isMaterialActivity = true
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        Log.e("MainActivity : ", currentFocus.toString() + " 0")
 
         if (savedInstanceState == null) {
             config.temporarilyShowHidden = false

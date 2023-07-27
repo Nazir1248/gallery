@@ -145,11 +145,13 @@ class AboutActivity : BaseSimpleActivity() {
         val separator = "------------------------------"
         val body = "$appVersion$newline$deviceOS$newline$separator$newline$newline"
 
-        val address = if (packageName.startsWith("com.simplemobiletools")) {
-            getString(R.string.my_email)
-        } else {
-            getString(R.string.my_fake_email)
-        }
+        val address = getString(R.string.my_email)
+
+//        val address = if (packageName.startsWith("com.simplemobiletools")) {
+//            getString(R.string.my_email)
+//        } else {
+//            getString(R.string.my_fake_email)
+//        }
 
         val selectorIntent = Intent(ACTION_SENDTO)
             .setData("mailto:$address".toUri())

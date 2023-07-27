@@ -3,17 +3,16 @@ package com.simplemobiletools.gallery.pro.activities
 import android.animation.Animator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.database.Cursor
-import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Outline
 import android.graphics.drawable.ColorDrawable
-import android.net.Uri
+import android.location.Address
+import android.location.Geocoder
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,43 +20,32 @@ import android.provider.MediaStore
 import android.provider.MediaStore.Images
 import android.text.format.DateFormat
 import android.util.Log
-import android.view.LayoutInflater
-import android.view.View
-import android.view.View.GONE
-import android.view.View.VISIBLE
-import android.view.ViewOutlineProvider
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
-import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
-import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.exifinterface.media.ExifInterface
-import androidx.print.PrintHelper
 import androidx.viewpager.widget.ViewPager
 import com.bumptech.glide.Glide
-import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.RequestOptions
-import com.bumptech.glide.request.target.Target
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.simplemobiletools.commons.extensions.beGone
 import com.simplemobiletools.commons.extensions.beVisible
+import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.formatAsResolution
 import com.simplemobiletools.commons.extensions.formatSize
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.getFinalUriFromPath
-import com.simplemobiletools.commons.extensions.getImageResolution
 import com.simplemobiletools.commons.extensions.getIsPathDirectory
 import com.simplemobiletools.commons.extensions.getLongValue
 import com.simplemobiletools.commons.extensions.getParentPath
-import com.simplemobiletools.commons.extensions.getProperBackgroundColor
 import com.simplemobiletools.commons.extensions.getResolution
 import com.simplemobiletools.commons.extensions.getStringValue
 import com.simplemobiletools.commons.extensions.getTimeFormat
@@ -71,6 +59,8 @@ import com.simplemobiletools.commons.extensions.isRawFast
 import com.simplemobiletools.commons.extensions.isSvg
 import com.simplemobiletools.commons.extensions.isVideoFast
 import com.simplemobiletools.commons.extensions.isVideoSlow
+import com.simplemobiletools.commons.extensions.isVisible
+import com.simplemobiletools.commons.extensions.navigationBarHeight
 import com.simplemobiletools.commons.extensions.onGlobalLayout
 import com.simplemobiletools.commons.extensions.recycleBinPath
 import com.simplemobiletools.commons.extensions.scanPathRecursively
@@ -82,7 +72,6 @@ import com.simplemobiletools.commons.helpers.FAVORITES
 import com.simplemobiletools.commons.helpers.IS_FROM_GALLERY
 import com.simplemobiletools.commons.helpers.NOMEDIA
 import com.simplemobiletools.commons.helpers.REAL_FILE_PATH
-import com.simplemobiletools.commons.helpers.REQUEST_EDIT_IMAGE
 import com.simplemobiletools.commons.helpers.SORT_BY_RANDOM
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.commons.models.FileDirItem
@@ -92,19 +81,15 @@ import com.simplemobiletools.gallery.pro.Util.Blur.RenderEffectBlur
 import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
-import com.simplemobiletools.gallery.pro.databinding.BottomDetailsDialogBinding
 import com.simplemobiletools.gallery.pro.extensions.config
-import com.simplemobiletools.gallery.pro.extensions.hideSystemUI
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
-import com.simplemobiletools.gallery.pro.extensions.showSystemUI
 import com.simplemobiletools.gallery.pro.fragments.VideoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
 import com.simplemobiletools.gallery.pro.helpers.GO_TO_NEXT_ITEM
 import com.simplemobiletools.gallery.pro.helpers.GO_TO_PREV_ITEM
 import com.simplemobiletools.gallery.pro.helpers.IS_VIEW_INTENT
-import com.simplemobiletools.gallery.pro.helpers.MAX_PRINT_SIDE_SIZE
 import com.simplemobiletools.gallery.pro.helpers.PATH
 import com.simplemobiletools.gallery.pro.helpers.PORTRAIT_PATH
 import com.simplemobiletools.gallery.pro.helpers.RECYCLE_BIN
@@ -135,12 +120,15 @@ import kotlinx.android.synthetic.main.activity_medium.blur
 import kotlinx.android.synthetic.main.activity_medium.details
 import kotlinx.android.synthetic.main.activity_medium.fragment_holder
 import kotlinx.android.synthetic.main.activity_medium.llDuration
+import kotlinx.android.synthetic.main.activity_medium.llLocation
 import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
 import kotlinx.android.synthetic.main.activity_medium.relBack
+import kotlinx.android.synthetic.main.activity_medium.relBottomBar
 import kotlinx.android.synthetic.main.activity_medium.share
 import kotlinx.android.synthetic.main.activity_medium.tvDuration
 import kotlinx.android.synthetic.main.activity_medium.tvIvName
 import kotlinx.android.synthetic.main.activity_medium.tvLastModified
+import kotlinx.android.synthetic.main.activity_medium.tvLocation
 import kotlinx.android.synthetic.main.activity_medium.tvPath
 import kotlinx.android.synthetic.main.activity_medium.tvResolution
 import kotlinx.android.synthetic.main.activity_medium.tvSize
@@ -148,7 +136,6 @@ import kotlinx.android.synthetic.main.activity_medium.view_pager
 import java.io.File
 import java.util.Calendar
 import java.util.Locale
-import java.util.Objects
 import kotlin.math.min
 
 
@@ -184,8 +171,16 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //    }
 
     private fun onBackPress(){
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        finish()
+        if(blur.isVisible()){
+            blur.beGone()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                view_pager.isFocusable = true
+                view_pager.requestFocus()
+            }
+        }else{
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            finish()
+        }
     }
 
     private val onBackPressedCallback: OnBackPressedCallback = object : OnBackPressedCallback(true) {
@@ -200,7 +195,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
-        window.decorView.setBackgroundColor(getProperBackgroundColor())
         checkNotchSupport()
         (MediaActivity.mMedia.clone() as ArrayList<ThumbnailItem>).filterIsInstanceTo(
                 mMediaFiles,
@@ -221,8 +215,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private fun updateMenuColors() {
         window.navigationBarColor = Color.TRANSPARENT
-        window.statusBarColor = ContextCompat.getColor(this,R.color.bg_detail)
-        window.setBackgroundDrawableResource(R.color.white)
+        window.statusBarColor = Color.TRANSPARENT
+    }
+
+    private fun initBottomActionsLayout() {
+        relBottomBar.layoutParams.height = resources.getDimension(R.dimen.bottom_actions_height).toInt() + navigationBarHeight
     }
 
     private fun setupBlurView() {
@@ -257,6 +254,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun setDetailsData(context: Context?, path: String){
         blur.beVisible()
         llDuration.beGone()
+        llLocation.beGone()
         if (context != null) {
             Glide.with(context).load(path).diskCacheStrategy(DiskCacheStrategy.ALL)
                 .skipMemoryCache(false).into(medium_thumbnail)
@@ -288,11 +286,122 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             tvPath.text = path
 
+            if(getAddressFromLatLong(path).isNotEmpty()){
+                llLocation.beVisible()
+                tvLocation.text = getAddressFromLatLong(path)
+            }
+
             if(fileDirItem.path.isVideoSlow()){
                 llDuration.beVisible()
                 tvDuration.text = fileDirItem.getDuration(this)
             }
         }
+    }
+
+//    private fun getLatLonAltitude(path: String): String {
+//        var result = ""
+//        val exif = try {
+//            ExifInterface(path)
+//        } catch (e: Exception) {
+//            return ""
+//        }
+//
+//        val latLon = exif.latLong
+//
+//        latLon?.let {
+//            if (it.isNotEmpty()){
+//                result = "${it[0]},  ${it[1]}"
+//            }
+//        }
+//
+//        return result.trimStart(',').trim()
+//    }
+
+    @Suppress("DEPRECATION")
+    private fun getAddressFromLatLong(path: String): String {
+        var latitude : Double? = null
+        var longitude :Double? = null
+
+        val exif = try {
+            ExifInterface(path)
+        } catch (e: Exception) {
+            return ""
+        }
+
+        val latLon = exif.latLong
+
+        latLon?.let {
+            if (it.isNotEmpty()){
+                latitude = it[0]
+                longitude = it[1]
+            }
+        }
+
+        if (latitude == null){
+            return ""
+        }
+
+        val geocoder = Geocoder(this, Locale.getDefault())
+        val addresses: List<Address>?
+        var fullAddress = ""
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            geocoder.getFromLocation(latitude!!,
+                longitude!!,1, Geocoder.GeocodeListener { addressList ->
+                if(addressList.isNotEmpty()){
+                    val address = addressList[0]
+//                    val addressLine = address.getAddressLine(0)
+                    val name = address.featureName
+                    val city = address.locality
+                    val state = address.adminArea
+                    val country = address.countryName
+
+                    if (name.isNotEmpty()){
+                        fullAddress = name
+                    }
+                    if (city.isNotEmpty()){
+                        fullAddress += if (fullAddress.isEmpty())  city else ", $city"
+                    }
+                    if (state.isNotEmpty()){
+                        fullAddress += if (fullAddress.isEmpty())  state else ", $state"
+                    }
+                    if (country.isNotEmpty()){
+                        fullAddress += if (fullAddress.isEmpty())  country else ", $country"
+                    }
+                }
+            })
+        }else{
+            addresses = geocoder.getFromLocation(
+                latitude!!,
+                longitude!!,
+                1
+            )
+            addresses?.let { addressList ->
+                if (addressList.isNotEmpty()) {
+                    val address = addressList[0]
+//                    val addressLine = address.getAddressLine(0)
+                    val name = address.featureName
+                    val city = address.locality
+                    val state = address.adminArea
+                    val country = address.countryName
+
+                    if (name.isNotEmpty()){
+                        fullAddress = name
+                    }
+                    if (city.isNotEmpty()){
+                        fullAddress += if (fullAddress.isEmpty())  city else ", $city"
+                    }
+                    if (state.isNotEmpty()){
+                        fullAddress += if (fullAddress.isEmpty())  state else ", $state"
+                    }
+                    if (country.isNotEmpty()){
+                        fullAddress += if (fullAddress.isEmpty())  country else ", $country"
+                    }
+
+                }
+            }
+        }
+        return fullAddress
     }
 
     private fun initNewUi() {
@@ -306,9 +415,26 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             setupBlurView()
 
             setDetailsData(this,getCurrentPath())
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                view_pager.isFocusable = false
+            }
         }
         blur.setOnClickListener {
             blur.beGone()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                view_pager.isFocusable = true
+                view_pager.requestFocus()
+            }
+        }
+        view_pager.setOnKeyListener { v, keyCode, event ->
+//            Log.e("ViewPager : ", "$keyCode  $event")
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
+                if (event.action == MotionEvent.ACTION_DOWN) {
+                    fragmentClicked()
+                }
+            }
+            return@setOnKeyListener false
         }
     }
 
@@ -321,6 +447,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return
         }
         setupOrientation()
+
+        initBottomActionsLayout()
     }
 
     override fun onPause() {
@@ -398,7 +526,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return
         }
 
-//        hideSystemUI(true)
+        showSystemUI()
 
         if (intent.getBooleanExtra(SKIP_AUTHENTICATION, false)) {
             initContinue()
@@ -514,6 +642,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 pagerAdapter.shouldInitFragment = true
                 addOnPageChangeListener(this@ViewPagerActivity)
                 currentItem = mPos
+//                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+//                    focusable = View.NOT_FOCUSABLE
+//                }
             }
         }
     }
@@ -600,7 +731,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         if (mIsSlideshowActive) {
             view_pager.setPageTransformer(false, DefaultPageTransformer())
             mIsSlideshowActive = false
-            showSystemUI(true)
+            showSystemUI()
             mSlideshowHandler.removeCallbacksAndMessages(null)
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             mAreSlideShowMediaVisible = false
@@ -661,75 +792,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun getCurrentFragment() =
             (view_pager.adapter as? MyPagerAdapter)?.getCurrentFragment(view_pager.currentItem)
 
-    private fun showProperties() {
-        if (getCurrentMedium() != null) {
-//            PropertiesDialog(this, getCurrentPath(), false)
-            showDetailsDialog(this, getCurrentPath())
-        }
-    }
-
-    private fun showDetailsDialog(context: Context?, path: String) {
-        if (context != null) {
-            val dialog = BottomSheetDialog(context, R.style.BottomSheetDialog)
-            if (!dialog.isShowing) {
-                val dialogBinding = BottomDetailsDialogBinding.inflate(LayoutInflater.from(context))
-                dialog.setContentView(dialogBinding.root)
-                val window = dialog.window
-
-                val flags =
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                window?.decorView?.systemUiVisibility = flags
-                dialog.window?.setFlags(
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                )
-
-                dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-
-                window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                window?.setBackgroundDrawableResource(android.R.color.transparent)
-                Objects.requireNonNull(window)?.setLayout(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-
-                Glide.with(context).load(path).diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .skipMemoryCache(false).into(dialogBinding.mediumThumbnail)
-
-                val fileDirItem =
-                        FileDirItem(path, path.getFilenameFromPath(), context.getIsPathDirectory(path))
-                dialogBinding.tvIvName.text = fileDirItem.name.toString()
-                dialogBinding.tvSize.text = fileDirItem.getProperSize(this, true).formatSize()
-                dialogBinding.tvResolution.text =
-                        fileDirItem.getResolution(this)?.formatAsResolution().toString()
-                if (!fileDirItem.isDirectory) {
-                    val projection = arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
-                    val uri = MediaStore.Files.getContentUri("external")
-                    val selection = "${MediaStore.MediaColumns.DATA} = ?"
-                    val selectionArgs = arrayOf(path)
-                    val cursor =
-                            this.contentResolver.query(uri, projection, selection, selectionArgs, null)
-                    cursor?.use {
-                        if (cursor.moveToFirst()) {
-                            val dateModified =
-                                    cursor.getLongValue(MediaStore.Images.Media.DATE_MODIFIED) * 1000L
-                            updateLastModified(path, dateModified)
-                        } else {
-                            updateLastModified(path, fileDirItem.getLastModified(this))
-                        }
-                    }
-                    dialogBinding.tvLastModified.text =
-                            fileDirItem.getLastModified(this).formatDate(this)
-                }
-                dialogBinding.tvPath.text = path
-                dialogBinding.btnOk.setOnClickListener {
-                    dialog.dismiss()
-                }
-                dialog.show()
-//                dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-            }
-        }
-    }
-
     fun Long.formatDate(
             context: Context, dateFormat: String? = null, timeFormat: String? = null
     ): String {
@@ -741,70 +803,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         cal.timeInMillis = this
         return DateFormat.format("$useDateFormat • $useTimeFormat", cal).toString()
     }
-
-
-    private fun printFile() {
-        sendPrintIntent(getCurrentPath())
-    }
-
-    private fun sendPrintIntent(path: String) {
-        val printHelper = PrintHelper(this)
-        printHelper.scaleMode = PrintHelper.SCALE_MODE_FIT
-        printHelper.orientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-
-        try {
-            val resolution = path.getImageResolution(this)
-            if (resolution == null) {
-                toast(R.string.unknown_error_occurred)
-                return
-            }
-
-            var requestedWidth = resolution.x
-            var requestedHeight = resolution.y
-
-            if (requestedWidth >= MAX_PRINT_SIDE_SIZE) {
-                requestedHeight =
-                        (requestedHeight / (requestedWidth / MAX_PRINT_SIDE_SIZE.toFloat())).toInt()
-                requestedWidth = MAX_PRINT_SIDE_SIZE
-            } else if (requestedHeight >= MAX_PRINT_SIDE_SIZE) {
-                requestedWidth =
-                        (requestedWidth / (requestedHeight / MAX_PRINT_SIDE_SIZE.toFloat())).toInt()
-                requestedHeight = MAX_PRINT_SIDE_SIZE
-            }
-
-            val options =
-                    RequestOptions().skipMemoryCache(true).diskCacheStrategy(DiskCacheStrategy.NONE)
-
-            Glide.with(this).asBitmap().load(path).apply(options)
-                    .listener(object : RequestListener<Bitmap> {
-                        override fun onLoadFailed(
-                                e: GlideException?,
-                                model: Any?,
-                                target: Target<Bitmap>?,
-                                isFirstResource: Boolean
-                        ): Boolean {
-                            showErrorToast(e?.localizedMessage ?: "")
-                            return false
-                        }
-
-                        override fun onResourceReady(
-                                bitmap: Bitmap?,
-                                model: Any?,
-                                target: Target<Bitmap>?,
-                                dataSource: DataSource?,
-                                isFirstResource: Boolean
-                        ): Boolean {
-                            if (bitmap != null) {
-                                printHelper.printBitmap(path.getFilenameFromPath(), bitmap)
-                            }
-
-                            return false
-                        }
-                    }).submit(requestedWidth, requestedHeight)
-        } catch (e: Exception) {
-        }
-    }
-
 
     private fun isDirEmpty(media: ArrayList<Medium>): Boolean {
         return if (media.isEmpty()) {
@@ -866,6 +864,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
         updatePagerItems(mMediaFiles.toMutableList())
 
+        initBottomActionsLayout()
+
     }
 
     private fun getPositionInList(items: MutableList<Medium>): Int {
@@ -905,7 +905,19 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     override fun fragmentClicked() {
         mIsFullScreen = !mIsFullScreen
-//        checkSystemUI()
+        checkSystemUI()
+        fullscreenToggled()
+    }
+
+    private fun fullscreenToggled() {
+        view_pager.adapter?.let {
+            val newAlpha = if (mIsFullScreen) 0f else 1f
+            relBottomBar.animate().alpha(newAlpha).withStartAction {
+                relBottomBar.beVisible()
+            }.withEndAction {
+                relBottomBar.beVisibleIf(newAlpha == 1f)
+            }.start()
+        }
     }
 
     override fun videoEnded(): Boolean {
@@ -969,28 +981,31 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
-//    override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
-//        if (requestCode == REQUEST_EDIT_IMAGE && resultCode == Activity.RESULT_OK && resultData != null) {
-//            mPos = -1
-//            mPrevHashcode = 0
-//            refreshViewPager()
-//        } else if (requestCode == REQUEST_VIEW_VIDEO && resultCode == Activity.RESULT_OK && resultData != null) {
-//            if (resultData.getBooleanExtra(GO_TO_NEXT_ITEM, false)) {
-//                goToNextItem()
-//            } else if (resultData.getBooleanExtra(GO_TO_PREV_ITEM, false)) {
-//                goToPrevItem()
-//            }
-//        }
-//        super.onActivityResult(requestCode, resultCode, resultData)
-//    }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        initBottomActionsLayout()
+    }
 
     private fun checkSystemUI() {
         if (mIsFullScreen) {
-            hideSystemUI(true)
+            hideSystemUI()
         } else {
             stopSlideshow()
-            showSystemUI(true)
+            showSystemUI()
         }
+    }
+
+    private fun hideSystemUI() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).let { controller ->
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
+    private fun showSystemUI() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
     }
 
 

@@ -4,14 +4,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/photo_holder"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:backgroundTint="@color/white"
-   >
+    android:layout_height="match_parent">
 
     <com.alexvasilkov.gestures.GestureImageView
         android:id="@+id/gestures_view"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:focusable="false"/>
 
     <com.alexvasilkov.gestures.GestureFrameLayout
         android:id="@+id/gif_view_frame"
@@ -32,6 +31,7 @@
         android:id="@+id/subsampling_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:focusable="false"
         android:visibility="gone" />
 
     <ImageView

@@ -6,6 +6,7 @@ apply plugin: 'kotlin-kapt'
 
 android {
     compileSdkVersion 33
+    namespace "com.simplemobiletools.gallery.pro"
 
     defaultConfig {
         applicationId "com.lighko.gallery"
@@ -58,8 +59,8 @@ dependencies {
     implementation 'com.google.android.exoplayer:exoplayer-core:2.9.6'
     implementation 'org.apache.sanselan:sanselan:0.97-incubator'
     implementation 'com.caverock:androidsvg-aar:1.4'
-    implementation 'com.github.tibbi:gestureviews:a8e8fa8d27'
-    implementation 'com.github.tibbi:subsampling-scale-image-view:80efdaa570'
+//    implementation 'com.github.tibbi:gestureviews:a8e8fa8d27'
+//    implementation 'com.github.tibbi:subsampling-scale-image-view:80efdaa570'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     implementation 'com.github.penfeizhou.android.animation:awebp:2.17.0'
     implementation 'com.github.penfeizhou.android.animation:apng:2.17.0'

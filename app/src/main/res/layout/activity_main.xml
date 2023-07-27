@@ -3,6 +3,6 @@
     android:id="@+id/directories_coordinator"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:focusable="false">
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
