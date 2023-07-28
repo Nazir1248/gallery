@@ -2,6 +2,7 @@ package com.simplemobiletools.commons.views
 
 import android.content.Context
 import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -17,7 +18,7 @@ open class MyRecyclerView : RecyclerView {
     private var isDragSelectionEnabled = false
     private var zoomListener: MyZoomListener? = null
     private var dragListener: MyDragListener? = null
-    private var autoScrollHandler = Handler()
+    private var autoScrollHandler = Handler(Looper.getMainLooper())
 
     private var scaleDetector: ScaleGestureDetector
 
@@ -109,6 +110,9 @@ open class MyRecyclerView : RecyclerView {
         totalItemCount = 0
     }
 
+//    override fun onInterceptTouchEvent(e: MotionEvent?): Boolean {
+//        return false
+//    }
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (!dragSelectActive) {
             try {

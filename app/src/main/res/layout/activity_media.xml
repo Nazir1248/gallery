@@ -12,11 +12,9 @@
     <com.simplemobiletools.commons.views.MyRecyclerView
         android:id="@+id/media_grid"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
+        android:layout_height="match_parent"
         android:animateLayoutChanges="false"
         android:descendantFocusability="afterDescendants"
-        android:focusable="false"
         android:scrollbars="none"
         app:layoutManager="com.simplemobiletools.commons.views.MyGridLayoutManager"
         app:spanCount="@integer/media_columns_vertical_scroll" />

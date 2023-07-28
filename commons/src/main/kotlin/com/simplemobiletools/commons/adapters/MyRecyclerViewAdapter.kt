@@ -1,6 +1,7 @@
 package com.simplemobiletools.commons.adapters
 
 import android.graphics.Color
+import android.util.Log
 import android.view.*
 import android.widget.ImageView
 import android.widget.TextView
@@ -312,7 +313,8 @@ abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyc
     open inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         fun bindView(any: Any, allowSingleClick: Boolean, allowLongClick: Boolean, callback: (itemView: View, adapterPosition: Int) -> Unit): View {
             return itemView.apply {
-                callback(this, adapterPosition)
+//                Log.e("MyRecycler : ", "$adapterPosition  $absoluteAdapterPosition  $bindingAdapterPosition")
+                callback(this, absoluteAdapterPosition)
 
                 if (allowSingleClick) {
                     setOnClickListener { viewClicked(any) }
@@ -326,7 +328,7 @@ abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyc
 
         fun viewClicked(any: Any) {
             if (actModeCallback.isSelectable) {
-                val currentPosition = adapterPosition - positionOffset
+                val currentPosition = absoluteAdapterPosition - positionOffset
                 val isSelected = selectedKeys.contains(getItemSelectionKey(currentPosition))
                 toggleItemSelection(!isSelected, currentPosition, true)
             } else {
@@ -336,7 +338,7 @@ abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyc
         }
 
         fun viewLongClicked() {
-            val currentPosition = adapterPosition - positionOffset
+            val currentPosition = absoluteAdapterPosition - positionOffset
             if (!actModeCallback.isSelectable) {
                 activity.startActionMode(actModeCallback)
             }

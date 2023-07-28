@@ -1,18 +1,16 @@
 package com.simplemobiletools.gallery.pro.activities
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
-import android.util.DisplayMetrics
+import android.os.Looper
 import android.util.Log
+import android.view.KeyEvent
 import android.view.View
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.transition.platform.MaterialContainerTransformSharedElementCallback
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
@@ -22,9 +20,7 @@ import com.simplemobiletools.commons.extensions.getLatestMediaId
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.handleLockedFolderOpening
 import com.simplemobiletools.commons.extensions.hideKeyboard
-import com.simplemobiletools.commons.extensions.isVideoFast
 import com.simplemobiletools.commons.extensions.isVisible
-import com.simplemobiletools.commons.extensions.recycleBinPath
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.toast
 import com.simplemobiletools.commons.helpers.FAVORITES
@@ -43,14 +39,12 @@ import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.getCachedMedia
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
 import com.simplemobiletools.gallery.pro.extensions.mediaDB
-import com.simplemobiletools.gallery.pro.extensions.openPath
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.helpers.DIRECTORY
 import com.simplemobiletools.gallery.pro.helpers.GET_ANY_INTENT
 import com.simplemobiletools.gallery.pro.helpers.GET_IMAGE_INTENT
 import com.simplemobiletools.gallery.pro.helpers.GET_VIDEO_INTENT
 import com.simplemobiletools.gallery.pro.helpers.GridSpacingItemDecoration
-import com.simplemobiletools.gallery.pro.helpers.IS_IN_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.PATH
 import com.simplemobiletools.gallery.pro.helpers.RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_ALL
@@ -80,8 +74,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var mWasFullscreenViewOpen = false
     private var mLatestMediaId = 0L
     private var mLatestMediaDateId = 0L
-    private var mLastMediaHandler = Handler()
-    private var mTempShowHiddenHandler = Handler()
+    private var mLastMediaHandler = Handler(Looper.getMainLooper())
+    private var mTempShowHiddenHandler = Handler(Looper.getMainLooper())
     private var mCurrAsyncTask: GetMediaAsynctask? = null
     private var mZoomListener: MyRecyclerView.MyZoomListener? = null
 
@@ -259,6 +253,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             }.apply {
                 setupZoomListener(mZoomListener)
                 media_grid.adapter = this
+//                media_grid.isFocusable = false
             }
             setupGridLayoutManager()
             handleGridSpacing()
@@ -405,6 +400,11 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 }
             }
         }
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) {
+            media_grid.isFocusable = false
+        } else {
+            media_grid.focusable = View.NOT_FOCUSABLE
+        }
     }
 
     private fun handleGridSpacing(media: ArrayList<ThumbnailItem> = mMedia) {
@@ -448,29 +448,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             finish()
         } else {
             mWasFullscreenViewOpen = true
-//            val isVideo = path.isVideoFast()
-//            if (isVideo) {
-//                val extras = HashMap<String, Boolean>()
-//                extras[SHOW_FAVORITES] = mPath == FAVORITES
-//                if (path.startsWith(recycleBinPath)) {
-//                    extras[IS_IN_RECYCLE_BIN] = true
-//                }
-//
-//                openPath(path, false, extras)
-//            } else {
-//                Intent(this, ViewPagerActivity::class.java).apply {
-////                    putExtra(SKIP_AUTHENTICATION, shouldSkipAuthentication())
-//                    putExtra(PATH, path)
-//                    putExtra(SHOW_ALL, mShowAll)
-//                    putExtra(SHOW_FAVORITES, mPath == FAVORITES)
-//                    putExtra(SHOW_RECYCLE_BIN, mPath == RECYCLE_BIN)
-//                    putExtra(IS_FROM_GALLERY, true)
-//                    startActivity(this)
-//                    overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-//                }
-//            }
             Intent(this, ViewPagerActivity::class.java).apply {
-//                    putExtra(SKIP_AUTHENTICATION, shouldSkipAuthentication())
                 putExtra(PATH, path)
                 putExtra(SHOW_ALL, mShowAll)
                 putExtra(SHOW_FAVORITES, mPath == FAVORITES)
@@ -515,5 +493,16 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
     override fun onItemClick(view: View, medium: String, hide: Boolean) {
         itemClicked(view, medium, hide)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        Log.e("MediaActivity : ", currentFocus.toString() + " 00")
+        Log.e("debug", "keyCode " + keyCode + " KeyEvent " + event.toString())
+        val keyEvent = event as KeyEvent
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
+            onBackPressedDispatcher.onBackPressed()
+            return false
+        }
+        return false
     }
 }

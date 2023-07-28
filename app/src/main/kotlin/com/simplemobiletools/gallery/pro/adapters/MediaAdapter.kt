@@ -1,41 +1,33 @@
 package com.simplemobiletools.gallery.pro.adapters
 
-import android.content.Intent
 import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
-import android.widget.RelativeLayout
-import androidx.cardview.widget.CardView
 import com.bumptech.glide.Glide
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import com.simplemobiletools.commons.activities.BaseSimpleActivity
 import com.simplemobiletools.commons.adapters.MyRecyclerViewAdapter
+import com.simplemobiletools.commons.extensions.applyColorFilter
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getOTGPublicPath
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hasOTGConnected
 import com.simplemobiletools.commons.extensions.isPathOnOTG
-import com.simplemobiletools.commons.helpers.FAVORITES
-import com.simplemobiletools.commons.helpers.IS_FROM_GALLERY
 import com.simplemobiletools.commons.views.MyRecyclerView
 import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.activities.MediaActivity
-import com.simplemobiletools.gallery.pro.activities.ViewPagerActivity
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.loadImage
-import com.simplemobiletools.gallery.pro.helpers.PATH
-import com.simplemobiletools.gallery.pro.helpers.RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_ALL
-import com.simplemobiletools.gallery.pro.helpers.SHOW_FAVORITES
-import com.simplemobiletools.gallery.pro.helpers.SHOW_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.interfaces.MediaOperationsListener
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
+import kotlinx.android.synthetic.main.photo_item_grid.view.medium_check
 import kotlinx.android.synthetic.main.thumbnail_section.view.thumbnail_section
 import kotlinx.android.synthetic.main.video_item_grid.view.media_item_holder
 import kotlinx.android.synthetic.main.video_item_grid.view.medium_thumbnail
@@ -182,6 +174,7 @@ class MediaAdapter(
     }
 
     private fun setupThumbnail(view: View, medium: Medium) {
+        val isSelected = selectedKeys.contains(medium.path.hashCode())
         view.apply {
 
 //            val padding = if (config.thumbnailSpacing <= 1) {
@@ -189,7 +182,7 @@ class MediaAdapter(
 //            } else {
 //                0
 //            }
-//
+
             val sizeInDP = 4
 
             val marginInDp = TypedValue.applyDimension(
@@ -203,6 +196,12 @@ class MediaAdapter(
             if (medium.isVideo()) {
                 play_portrait_outline?.setImageResource(R.drawable.ic_play_outline_vector)
                 play_portrait_outline?.beVisible()
+            }
+
+            medium_check?.beVisibleIf(isSelected)
+            if (isSelected) {
+                medium_check?.background?.applyColorFilter(properPrimaryColor)
+                medium_check.applyColorFilter(contrastColor)
             }
 
             var path = medium.path
@@ -235,16 +234,6 @@ class MediaAdapter(
                 }
                 false
             })
-
-//            view.setOnKeyListener(View.OnKeyListener { v, keyCode, event ->
-//                if(event.action == KeyEvent.ACTION_DOWN){
-//                    if(keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER){
-//                        itemCLickListener.onItemClick(medium_thumbnail, path)
-//                        return@OnKeyListener true
-//                    }
-//                }
-//                false
-//            })
         }
     }
 

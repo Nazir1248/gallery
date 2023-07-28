@@ -298,25 +298,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
-//    private fun getLatLonAltitude(path: String): String {
-//        var result = ""
-//        val exif = try {
-//            ExifInterface(path)
-//        } catch (e: Exception) {
-//            return ""
-//        }
-//
-//        val latLon = exif.latLong
-//
-//        latLon?.let {
-//            if (it.isNotEmpty()){
-//                result = "${it[0]},  ${it[1]}"
-//            }
-//        }
-//
-//        return result.trimStart(',').trim()
-//    }
-
     @Suppress("DEPRECATION")
     private fun getAddressFromLatLong(path: String): String {
         var latitude : Double? = null

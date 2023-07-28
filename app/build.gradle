@@ -9,7 +9,7 @@ android {
     namespace "com.simplemobiletools.gallery.pro"
 
     defaultConfig {
-        applicationId "com.lighko.gallery"
+        applicationId "com.lighko.photos"
         minSdkVersion 23
         targetSdkVersion 33
         versionCode 1
