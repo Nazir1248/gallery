@@ -247,9 +247,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 media_grid,
                 this
             ) {
-//                if (it is Medium && !isFinishing) {
-//                    itemClicked(it.path)
-//                }
+                if (it is Medium && !isFinishing) {
+                    itemClicked(it.path)
+                }
             }.apply {
                 setupZoomListener(mZoomListener)
                 media_grid.adapter = this
@@ -434,6 +434,28 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                     media_grid.removeItemDecoration(currentGridDecoration)
                 }
                 media_grid.addItemDecoration(newGridDecoration)
+            }
+        }
+    }
+
+    private fun itemClicked(path: String) {
+        hideKeyboard()
+        if (mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent) {
+            Intent().apply {
+                data = Uri.parse(path)
+                setResult(Activity.RESULT_OK, this)
+            }
+            finish()
+        } else {
+            mWasFullscreenViewOpen = true
+            Intent(this, ViewPagerActivity::class.java).apply {
+                putExtra(PATH, path)
+                putExtra(SHOW_ALL, mShowAll)
+                putExtra(SHOW_FAVORITES, mPath == FAVORITES)
+                putExtra(SHOW_RECYCLE_BIN, mPath == RECYCLE_BIN)
+                putExtra(IS_FROM_GALLERY, true)
+                startActivity(this)
+                overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             }
         }
     }

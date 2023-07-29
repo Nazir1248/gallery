@@ -7,7 +7,8 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_photo_video_selector"
     android:padding="2dp"
-    android:focusable="true">
+    android:focusable="true"
+    android:clickable="true">
 
     <RelativeLayout
         android:id="@+id/media_item_holder"
@@ -29,8 +30,8 @@
 
             <ImageView
                 android:id="@+id/play_portrait_outline"
-                android:layout_width="@dimen/selection_check_size"
-                android:layout_height="@dimen/selection_check_size"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:layout_marginStart="10dp"
                 android:layout_marginBottom="7dp"
                 android:src="@drawable/ic_play_outline_vector"
@@ -40,19 +41,21 @@
                 app:layout_constraintStart_toStartOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <ImageView
-            android:id="@+id/medium_check"
-            android:layout_width="@dimen/selection_check_size"
-            android:layout_height="@dimen/selection_check_size"
-            android:layout_alignParentTop="true"
-            android:layout_alignParentEnd="true"
-            android:layout_margin="@dimen/medium_margin"
-            android:background="@drawable/circle_background"
-            android:contentDescription="@null"
-            android:padding="@dimen/tiny_margin"
-            android:src="@drawable/ic_check_vector"
-            android:visibility="gone" />
+    </RelativeLayout>
 
+    <RelativeLayout
+        android:id="@+id/relSelected"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_image_selection"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="27dp"
+            android:layout_height="27dp"
+            android:layout_centerInParent="true"
+            android:src="@drawable/ic_select"/>
     </RelativeLayout>
 
 </RelativeLayout>

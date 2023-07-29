@@ -22,6 +22,7 @@ import android.text.format.DateFormat
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import androidx.activity.OnBackPressedCallback
@@ -1042,5 +1043,17 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if(blur.isVisible()){
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
+                if (event.action == MotionEvent.ACTION_UP) {
+                    blur.beGone()
+                }
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 }

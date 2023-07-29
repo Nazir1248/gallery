@@ -50,79 +50,118 @@
                         android:layout_marginStart="-36dp"
                         android:background="@drawable/bg_circle_back"/>
 
-                    <ImageView
-                        android:id="@+id/back"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
+                    <net.orandja.shadowlayout.ShadowLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
                         android:layout_marginStart="-10dp"
                         android:padding="10dp"
-                        android:focusable="false"
-                        android:layout_centerVertical="true"
-                        android:src="@drawable/ic_back"/>
+                        app:shadow_color="#80000000"
+                        app:shadow_downscale="1"
+                        app:shadow_radius="4"
+                        app:shadow_with_color="false"
+                        app:shadow_with_content="true"
+                        app:shadow_with_css_scale="false"
+                        app:shadow_with_dpi_scale="true">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:focusable="false"
+                            android:src="@drawable/ic_back" />
+
+                    </net.orandja.shadowlayout.ShadowLayout>
 
                 </RelativeLayout>
 
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_toStartOf="@id/back">
+                    android:layout_toStartOf="@id/relBack">
 
-                    <LinearLayout
-                        android:id="@+id/details"
+                    <net.orandja.shadowlayout.ShadowLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_centerVertical="true"
-                        android:layout_marginStart="24dp"
-                        android:focusable="false"
-                        android:orientation="horizontal">
+                        android:layout_marginStart="14dp"
+                        android:padding="10dp"
+                        app:shadow_color="#80000000"
+                        app:shadow_downscale="1"
+                        app:shadow_radius="4"
+                        app:shadow_with_color="false"
+                        app:shadow_with_content="true"
+                        app:shadow_with_css_scale="false"
+                        app:shadow_with_dpi_scale="true">
 
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:layout_marginTop="1dp"
-                            android:src="@drawable/menu"/>
-
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                        <LinearLayout
+                            android:id="@+id/details"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:text="Details"
-                            android:layout_marginStart="8dp"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            app:fontname="@string/font_regular"/>
+                            android:focusable="false"
+                            android:orientation="horizontal">
 
-                    </LinearLayout>
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginTop="1dp"
+                                android:src="@drawable/menu" />
 
-                    <LinearLayout
-                        android:id="@+id/share"
+                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:layout_marginStart="8dp"
+                                android:text="Details"
+                                android:textColor="@color/white"
+                                android:textSize="16sp"
+                                app:fontname="@string/font_regular" />
+
+                        </LinearLayout>
+                    </net.orandja.shadowlayout.ShadowLayout>
+
+                    <net.orandja.shadowlayout.ShadowLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="24dp"
-                        android:layout_centerVertical="true"
                         android:layout_alignParentEnd="true"
-                        android:focusable="false"
-                        android:orientation="horizontal">
+                        android:layout_centerVertical="true"
+                        android:layout_marginEnd="14dp"
+                        android:padding="10dp"
+                        app:shadow_color="#80000000"
+                        app:shadow_downscale="1"
+                        app:shadow_radius="4"
+                        app:shadow_with_color="false"
+                        app:shadow_with_content="true"
+                        app:shadow_with_css_scale="false"
+                        app:shadow_with_dpi_scale="true">
 
-                        <ImageView
-                            android:id="@+id/ivTurnOn"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:layout_marginTop="1dp"
-                            android:src="@drawable/share"/>
-
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:id="@+id/tvTurnOn"
+                        <LinearLayout
+                            android:id="@+id/share"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:text="Share"
-                            android:layout_marginStart="8dp"
-                            android:textColor="@color/white"
-                            android:textSize="16sp"
-                            app:fontname="@string/font_regular"/>
+                            android:focusable="false"
+                            android:orientation="horizontal">
 
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/ivTurnOn"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginTop="1dp"
+                                android:src="@drawable/share" />
+
+                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                android:id="@+id/tvTurnOn"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:layout_marginStart="8dp"
+                                android:text="Share"
+                                android:textColor="@color/white"
+                                android:textSize="16sp"
+                                app:fontname="@string/font_regular" />
+
+                        </LinearLayout>
+
+                    </net.orandja.shadowlayout.ShadowLayout>
 
                 </RelativeLayout>
 

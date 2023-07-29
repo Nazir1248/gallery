@@ -27,7 +27,7 @@ import com.simplemobiletools.gallery.pro.interfaces.MediaOperationsListener
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
-import kotlinx.android.synthetic.main.photo_item_grid.view.medium_check
+import kotlinx.android.synthetic.main.photo_item_grid.view.relSelected
 import kotlinx.android.synthetic.main.thumbnail_section.view.thumbnail_section
 import kotlinx.android.synthetic.main.video_item_grid.view.media_item_holder
 import kotlinx.android.synthetic.main.video_item_grid.view.medium_thumbnail
@@ -198,20 +198,16 @@ class MediaAdapter(
                 play_portrait_outline?.beVisible()
             }
 
-            medium_check?.beVisibleIf(isSelected)
-            if (isSelected) {
-                medium_check?.background?.applyColorFilter(properPrimaryColor)
-                medium_check.applyColorFilter(contrastColor)
-            }
+            relSelected?.beVisibleIf(isSelected)
 
             var path = medium.path
             if (hasOTGConnected && context.isPathOnOTG(path)) {
                 path = path.getOTGPublicPath(context)
             }
-            medium_thumbnail.setOnClickListener {
-                medium_thumbnail.clearAnimation()
-                itemCLickListener.onItemClick(medium_thumbnail, path, false)
-            }
+//            medium_thumbnail.setOnClickListener {
+//                medium_thumbnail.clearAnimation()
+//                itemCLickListener.onItemClick(medium_thumbnail, path, false)
+//            }
 
             activity.loadImage(
                 medium.type,

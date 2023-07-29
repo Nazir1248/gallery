@@ -16,6 +16,7 @@ buildscript {
     repositories {
         google()
         jcenter()
+        mavenCentral()
         if (is_proprietary) {
             maven { url 'https://artifactory.img.ly/artifactory/imgly' }
         }
@@ -37,6 +38,7 @@ allprojects {
     repositories {
         google()
         jcenter()
+        mavenCentral()
         maven { url "https://jitpack.io" }
         if (is_proprietary) {
             maven { url 'https://artifactory.img.ly/artifactory/imgly' }
