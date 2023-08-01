@@ -187,7 +187,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(hideSystemUI) = prefs.edit().putBoolean(HIDE_SYSTEM_UI, hideSystemUI).apply()
 
     var deleteEmptyFolders: Boolean
-        get() = prefs.getBoolean(DELETE_EMPTY_FOLDERS, false)
+        get() = prefs.getBoolean(DELETE_EMPTY_FOLDERS, true)
         set(deleteEmptyFolders) = prefs.edit().putBoolean(DELETE_EMPTY_FOLDERS, deleteEmptyFolders).apply()
 
     var allowPhotoGestures: Boolean

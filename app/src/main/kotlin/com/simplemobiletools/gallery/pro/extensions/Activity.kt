@@ -3,13 +3,16 @@ package com.simplemobiletools.gallery.pro.extensions
 import android.annotation.TargetApi
 import android.app.Activity
 import android.content.ContentProviderOperation
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.MediaStore.Images
+import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +23,8 @@ import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.*
 import com.simplemobiletools.commons.models.FileDirItem
 import com.simplemobiletools.gallery.pro.*
+import com.simplemobiletools.gallery.pro.dialogs.AllFilesPermissionDialog
+import com.simplemobiletools.gallery.pro.helpers.RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.models.DateTaken
 import com.squareup.picasso.BuildConfig
 import com.squareup.picasso.Picasso
@@ -68,7 +73,7 @@ fun BaseSimpleActivity.tryDeleteFileDirItem(
     deleteFile(fileDirItem, allowDeleteFolder, isDeletingMultipleFiles = false) {
         if (deleteFromDatabase) {
             ensureBackgroundThread {
-//                deleteDBPath(fileDirItem.path)
+                deleteDBPath(fileDirItem.path)
                 runOnUiThread {
                     callback?.invoke(it)
                 }
@@ -322,30 +327,87 @@ fun BaseSimpleActivity.handleMediaManagementPrompt(callback: () -> Unit) {
         if (Environment.isExternalStorageManager()) {
             callback()
         } else {
-            var messagePrompt = getString(R.string.access_storage_prompt)
-            messagePrompt += if (isSPlus()) {
-                "\n\n${getString(R.string.media_management_alternative)}"
-            } else {
-                "\n\n${getString(R.string.alternative_media_access)}"
-            }
-            config.avoidShowingAllFilesPrompt = true
+
+            launchGrantAllFilesIntent()
         }
     } else {
         callback()
     }
 }
 
-fun handelImageAnimation(activity: Activity){
-//    val fade = Fade()
-//    val decor: View = activity.window.decorView
-//    fade.excludeTarget(android.R.id.statusBarBackground, true)
-//    fade.excludeTarget(android.R.id.navigationBarBackground, true)
-//    activity.window.enterTransition = fade
-//    activity.window.exitTransition = fade
-//    val transition: Transition = AutoTransition()
-//    transition.duration=5000
-//    transition.excludeTarget(android.R.id.statusBarBackground, true)
-//    transition.excludeTarget(android.R.id.navigationBarBackground, true)
-//    activity.window.exitTransition = transition
-//    activity.window.enterTransition = transition
+fun BaseSimpleActivity.launchGrantAllFilesIntent() {
+    try {
+        val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+        intent.addCategory("android.intent.category.DEFAULT")
+        intent.data = Uri.parse("package:$packageName")
+        startActivity(intent)
+    } catch (e: Exception) {
+        val intent = Intent()
+        intent.action = Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            showErrorToast(e)
+        }
+    }
+}
+
+fun BaseSimpleActivity.movePathsInRecycleBin(paths: ArrayList<String>, callback: ((wasSuccess: Boolean) -> Unit)?) {
+    ensureBackgroundThread {
+        var pathsCnt = paths.size
+        val OTGPath = config.OTGPath
+
+        for (source in paths) {
+            if (OTGPath.isNotEmpty() && source.startsWith(OTGPath)) {
+                var inputStream: InputStream? = null
+                var out: OutputStream? = null
+                try {
+                    val destination = "$recycleBinPath/$source"
+                    val fileDocument = getSomeDocumentFile(source)
+                    inputStream = applicationContext.contentResolver.openInputStream(fileDocument?.uri!!)
+                    out = getFileOutputStreamSync(destination, source.getMimeType())
+
+                    var copiedSize = 0L
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var bytes = inputStream!!.read(buffer)
+                    while (bytes >= 0) {
+                        out!!.write(buffer, 0, bytes)
+                        copiedSize += bytes
+                        bytes = inputStream.read(buffer)
+                    }
+
+                    out?.flush()
+
+                    if (fileDocument.getItemSize(true) == copiedSize && getDoesFilePathExist(destination)) {
+                        mediaDB.updateDeleted("$RECYCLE_BIN$source", System.currentTimeMillis(), source)
+                        pathsCnt--
+                    }
+                } catch (e: Exception) {
+                    showErrorToast(e)
+                    return@ensureBackgroundThread
+                } finally {
+                    inputStream?.close()
+                    out?.close()
+                }
+            } else {
+                val file = File(source)
+                val internalFile = File(recycleBinPath, source)
+                val lastModified = file.lastModified()
+                try {
+                    if (file.copyRecursively(internalFile, true)) {
+                        mediaDB.updateDeleted("$RECYCLE_BIN$source", System.currentTimeMillis(), source)
+                        pathsCnt--
+
+                        if (config.keepLastModified && lastModified != 0L) {
+                            internalFile.setLastModified(lastModified)
+                        }
+                    }
+                } catch (e: Exception) {
+                    showErrorToast(e)
+                    return@ensureBackgroundThread
+                }
+            }
+        }
+        callback?.invoke(pathsCnt == 0)
+    }
 }

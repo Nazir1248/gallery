@@ -169,10 +169,10 @@ class MainActivity : SimpleActivity() {
                     handlePermission(PERMISSION_READ_MEDIA_VIDEO) {}
                 }
 
-                if (!mWasMediaManagementPromptShown) {
-                    mWasMediaManagementPromptShown = true
-                    handleMediaManagementPrompt { }
-                }
+//                if (!mWasMediaManagementPromptShown) {
+//                    mWasMediaManagementPromptShown = true
+//                    handleMediaManagementPrompt { }
+//                }
             }
         }
     }

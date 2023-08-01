@@ -710,13 +710,15 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
 
     fun handleSAFDialogSdk30(path: String, callback: (success: Boolean) -> Unit): Boolean {
         hideKeyboard()
-        return if (isShowingSAFDialogSdk30(path)) {
-            funAfterSdk30Action = callback
-            true
-        } else {
-            callback(true)
-            false
-        }
+        callback(true)
+        return false
+//        return if (isShowingSAFDialogSdk30(path)) {
+//            funAfterSdk30Action = callback
+//            true
+//        } else {
+//            callback(true)
+//            false
+//        }
 //        return if (!packageName.startsWith("com.simplemobiletools")) {
 //            callback(true)
 //            false

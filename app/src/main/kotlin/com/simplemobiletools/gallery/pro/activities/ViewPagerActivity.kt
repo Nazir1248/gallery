@@ -1,5 +1,7 @@
 package com.simplemobiletools.gallery.pro.activities
 
+import android.R.attr.bottom
+import android.R.attr.top
 import android.animation.Animator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -19,12 +21,12 @@ import android.os.Handler
 import android.provider.MediaStore
 import android.provider.MediaStore.Images
 import android.text.format.DateFormat
-import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.widget.LinearLayout
+import android.widget.RelativeLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,6 +57,7 @@ import com.simplemobiletools.commons.extensions.handleLockedFolderOpening
 import com.simplemobiletools.commons.extensions.hasPermission
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.isGif
+import com.simplemobiletools.commons.extensions.isMediaFile
 import com.simplemobiletools.commons.extensions.isPortrait
 import com.simplemobiletools.commons.extensions.isRawFast
 import com.simplemobiletools.commons.extensions.isSvg
@@ -66,6 +69,7 @@ import com.simplemobiletools.commons.extensions.onGlobalLayout
 import com.simplemobiletools.commons.extensions.recycleBinPath
 import com.simplemobiletools.commons.extensions.scanPathRecursively
 import com.simplemobiletools.commons.extensions.showErrorToast
+import com.simplemobiletools.commons.extensions.statusBarHeight
 import com.simplemobiletools.commons.extensions.toast
 import com.simplemobiletools.commons.extensions.tryGenericMimeType
 import com.simplemobiletools.commons.extensions.updateLastModified
@@ -83,8 +87,11 @@ import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.extensions.config
+import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
+import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
+import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.fragments.VideoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
@@ -118,14 +125,25 @@ import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.squareup.picasso.BuildConfig
 import kotlinx.android.synthetic.main.activity_medium.blur
-import kotlinx.android.synthetic.main.activity_medium.details
+import kotlinx.android.synthetic.main.activity_medium.blurDelete
 import kotlinx.android.synthetic.main.activity_medium.fragment_holder
+import kotlinx.android.synthetic.main.activity_medium.llBackMenu
+import kotlinx.android.synthetic.main.activity_medium.llDelete
+import kotlinx.android.synthetic.main.activity_medium.llDetails
 import kotlinx.android.synthetic.main.activity_medium.llDuration
 import kotlinx.android.synthetic.main.activity_medium.llLocation
+import kotlinx.android.synthetic.main.activity_medium.llMenu
+import kotlinx.android.synthetic.main.activity_medium.llMenuSet
+import kotlinx.android.synthetic.main.activity_medium.llMorePopup
 import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
+import kotlinx.android.synthetic.main.activity_medium.menuFocusTop
 import kotlinx.android.synthetic.main.activity_medium.relBack
 import kotlinx.android.synthetic.main.activity_medium.relBottomBar
+import kotlinx.android.synthetic.main.activity_medium.relMore
 import kotlinx.android.synthetic.main.activity_medium.share
+import kotlinx.android.synthetic.main.activity_medium.top_shadow
+import kotlinx.android.synthetic.main.activity_medium.tvCancel
+import kotlinx.android.synthetic.main.activity_medium.tvDelete
 import kotlinx.android.synthetic.main.activity_medium.tvDuration
 import kotlinx.android.synthetic.main.activity_medium.tvIvName
 import kotlinx.android.synthetic.main.activity_medium.tvLastModified
@@ -178,6 +196,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 view_pager.isFocusable = true
                 view_pager.requestFocus()
             }
+        }else if(llMorePopup.isVisible()){
+            closeMorePopup()
         }else{
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
@@ -195,6 +215,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         setContentView(R.layout.activity_medium)
 
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+
+        top_shadow.layoutParams.height = statusBarHeight
+        llMorePopup.beGone()
 
         checkNotchSupport()
         (MediaActivity.mMedia.clone() as ArrayList<ThumbnailItem>).filterIsInstanceTo(
@@ -221,6 +244,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private fun initBottomActionsLayout() {
         relBottomBar.layoutParams.height = resources.getDimension(R.dimen.bottom_actions_height).toInt() + navigationBarHeight
+
+        val rightMargin = resources.getDimension(R.dimen.more_bottom_padding).toInt()
+        val bottomMargin = resources.getDimension(R.dimen.bottom_actions_height).toInt() + resources.getDimension(R.dimen.more_bottom_padding).toInt() + navigationBarHeight
+
+        llMenuSet.setPadding(0,0,rightMargin,bottomMargin)
     }
 
     private fun setupBlurView() {
@@ -238,6 +266,17 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         val windowBackground = window.decorView.background
         val algorithm = getBlurAlgorithm()
         blur.setupWith(fragment_holder, algorithm)
+            .setFrameClearDrawable(windowBackground)
+            .setBlurRadius(radius)
+    }
+
+    private fun setupDeleteBlur() {
+
+        val radius = 5f
+
+        val windowBackground = window.decorView.background
+        val algorithm = getBlurAlgorithm()
+        blurDelete.setupWith(fragment_holder, algorithm)
             .setFrameClearDrawable(windowBackground)
             .setBlurRadius(radius)
     }
@@ -391,17 +430,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             onBackPress()
         }
         share.setOnClickListener { shareMediumPath(getCurrentPath()) }
-        details.setOnClickListener {
-//            showProperties()
-
-            setupBlurView()
-
-            setDetailsData(this,getCurrentPath())
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                view_pager.isFocusable = false
-            }
-        }
         blur.setOnClickListener {
             blur.beGone()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -418,8 +446,59 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             return@setOnKeyListener false
         }
+        llDelete.setOnClickListener {
+            hideSystemUI()
+            setupDeleteBlur()
+
+            blurDelete.beVisible()
+        }
+        tvCancel.setOnClickListener {
+            showSystemUI()
+            blurDelete.beGone()
+        }
+        tvDelete.setOnClickListener {
+            checkDeleteConfirmation()
+        }
+
+        relMore.setOnClickListener {
+            if (llMorePopup.isVisible()) {
+                llMorePopup.beGone()
+            } else {
+                llMorePopup.beVisible()
+                llDetails.isFocusable = true
+                menuFocusTop.isFocusableInTouchMode = true
+                menuFocusTop.isFocusable = true
+                menuFocusTop.requestFocus()
+                menuFocusTop.isFocusableInTouchMode = false
+            }
+        }
+
+        llDetails.setOnClickListener {
+//            showProperties()
+            llMorePopup.beGone()
+
+            setupBlurView()
+
+            setDetailsData(this,getCurrentPath())
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                view_pager.isFocusable = false
+            }
+        }
+
+        llBackMenu.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                closeMorePopup()
+            }
+            return@setOnTouchListener false
+        }
+
     }
 
+    private fun closeMorePopup() {
+        llMorePopup.beGone()
+    }
 
     override fun onResume() {
         super.onResume()
@@ -846,7 +925,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
         updatePagerItems(mMediaFiles.toMutableList())
 
-        initBottomActionsLayout()
+//        initBottomActionsLayout()
 
     }
 
@@ -894,6 +973,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun fullscreenToggled() {
         view_pager.adapter?.let {
             val newAlpha = if (mIsFullScreen) 0f else 1f
+            top_shadow.animate().alpha(newAlpha).start()
             relBottomBar.animate().alpha(newAlpha).withStartAction {
                 relBottomBar.beVisible()
             }.withEndAction {
@@ -1041,6 +1121,160 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             } else if (width < height) {
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+        }
+    }
+
+    private fun checkDeleteConfirmation() {
+        if (getCurrentMedium() == null) {
+            return
+        }
+
+        handleMediaManagementPrompt {
+            deleteConfirmed(true)
+        }
+    }
+
+//    private fun deleteConfirmed() {
+//        val currentMedium = getCurrentMedium()
+//        val path = currentMedium?.path ?: return
+//        if (getIsPathDirectory(path) || !path.isMediaFile()) {
+//            return
+//        }
+//
+//        val fileDirItem = currentMedium.toFileDirItem()
+//        handleDeletion(fileDirItem)
+//    }
+//
+//    private fun handleDeletion(fileDirItem: FileDirItem) {
+//        mIgnoredPaths.add(fileDirItem.path)
+//        val media = mMediaFiles.filter { !mIgnoredPaths.contains(it.path) } as ArrayList<Medium>
+//        if (media.isNotEmpty()) {
+//            runOnUiThread {
+//                refreshUI(media, false)
+//            }
+//        }
+//
+//        if (media.size == 1) {
+//            onPageSelected(0)
+//        }
+//
+//        val file = File(fileDirItem.path)
+//        file.delete()
+//
+//        val fileDeleted = ((!file.exists() && file.length() == 0L) || file.delete())
+//
+////        var fileDeleted = tryFastDocumentDelete(fileDirItem.path, true)
+////        if (!fileDeleted) {
+////            val document = getDocumentFile(fileDirItem.path)
+////            if (document != null && (fileDirItem.isDirectory == document.isDirectory)) {
+////                try {
+////                    fileDeleted = (document.isFile) && DocumentsContract.deleteDocument(applicationContext.contentResolver, document.uri)
+////                } catch (ignored: Exception) {
+////                }
+////            }
+////        }
+//
+//        if (fileDeleted) {
+//            deleteFromMediaStore(fileDirItem.path) { needsRescan ->
+//                if (needsRescan) {
+//                    rescanAndDeletePath(fileDirItem.path) {
+//                        runOnUiThread {
+//                            mIgnoredPaths.remove(fileDirItem.path)
+//                            blurDelete.beGone()
+//                        }
+//                    }
+//                } else {
+//                    runOnUiThread {
+//                        mIgnoredPaths.remove(fileDirItem.path)
+//                        blurDelete.beGone()
+//                    }
+//                }
+//            }
+//        }
+//
+////        tryDeleteFileDirItem(fileDirItem, false, true) {
+////            mIgnoredPaths.remove(fileDirItem.path)
+////            if (media.isEmpty()) {
+////                deleteDirectoryIfEmpty()
+////                finish()
+////            }
+////        }
+//    }
+
+    private fun deleteConfirmed(skipRecycleBin: Boolean) {
+        val currentMedium = getCurrentMedium()
+        val path = currentMedium?.path ?: return
+        if (getIsPathDirectory(path) || !path.isMediaFile()) {
+            return
+        }
+
+        val fileDirItem = currentMedium.toFileDirItem()
+        if (config.useRecycleBin && !skipRecycleBin && !getCurrentMedium()!!.getIsInRecycleBin()) {
+            checkManageMediaOrHandleSAFDialogSdk30(fileDirItem.path) {
+                if (!it) {
+                    return@checkManageMediaOrHandleSAFDialogSdk30
+                }
+
+                mIgnoredPaths.add(fileDirItem.path)
+                val media = mMediaFiles.filter { !mIgnoredPaths.contains(it.path) } as ArrayList<Medium>
+                if (media.isNotEmpty()) {
+                    runOnUiThread {
+                        refreshUI(media, false)
+                    }
+                }
+
+                if (media.size == 1) {
+                    onPageSelected(0)
+                }
+
+                movePathsInRecycleBin(arrayListOf(path)) {
+                    if (it) {
+                        tryDeleteFileDirItem(fileDirItem, false, false) {
+                            showSystemUI()
+                            blurDelete.beGone()
+                            mIgnoredPaths.remove(fileDirItem.path)
+                            if (media.isEmpty()) {
+                                deleteDirectoryIfEmpty()
+                                finish()
+                            }
+                        }
+                    } else {
+                        toast(R.string.unknown_error_occurred)
+                    }
+                }
+            }
+        } else {
+            handleDeletion(fileDirItem)
+        }
+    }
+
+    private fun handleDeletion(fileDirItem: FileDirItem) {
+        checkManageMediaOrHandleSAFDialogSdk30(fileDirItem.path) {
+            if (!it) {
+                return@checkManageMediaOrHandleSAFDialogSdk30
+            }
+
+            mIgnoredPaths.add(fileDirItem.path)
+            val media = mMediaFiles.filter { !mIgnoredPaths.contains(it.path) } as ArrayList<Medium>
+            if (media.isNotEmpty()) {
+                runOnUiThread {
+                    refreshUI(media, false)
+                }
+            }
+
+            if (media.size == 1) {
+                onPageSelected(0)
+            }
+
+            tryDeleteFileDirItem(fileDirItem, false, true) {
+                showSystemUI()
+                blurDelete.beGone()
+                mIgnoredPaths.remove(fileDirItem.path)
+                if (media.isEmpty()) {
+                    deleteDirectoryIfEmpty()
+                    finish()
+                }
             }
         }
     }
