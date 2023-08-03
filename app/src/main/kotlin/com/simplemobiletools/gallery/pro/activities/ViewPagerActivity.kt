@@ -1,7 +1,5 @@
 package com.simplemobiletools.gallery.pro.activities
 
-import android.R.attr.bottom
-import android.R.attr.top
 import android.animation.Animator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -21,12 +19,11 @@ import android.os.Handler
 import android.provider.MediaStore
 import android.provider.MediaStore.Images
 import android.text.format.DateFormat
+import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
-import android.widget.LinearLayout
-import android.widget.RelativeLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,6 +81,7 @@ import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.Util.Blur.BlurAlgorithm
 import com.simplemobiletools.gallery.pro.Util.Blur.RenderEffectBlur
 import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
+import com.simplemobiletools.gallery.pro.Util.MyGeocoder
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.extensions.config
@@ -126,19 +124,18 @@ import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.squareup.picasso.BuildConfig
 import kotlinx.android.synthetic.main.activity_medium.blur
 import kotlinx.android.synthetic.main.activity_medium.blurDelete
-import kotlinx.android.synthetic.main.activity_medium.fragment_holder
 import kotlinx.android.synthetic.main.activity_medium.llBackMenu
 import kotlinx.android.synthetic.main.activity_medium.llDelete
 import kotlinx.android.synthetic.main.activity_medium.llDetails
 import kotlinx.android.synthetic.main.activity_medium.llDuration
 import kotlinx.android.synthetic.main.activity_medium.llLocation
-import kotlinx.android.synthetic.main.activity_medium.llMenu
 import kotlinx.android.synthetic.main.activity_medium.llMenuSet
 import kotlinx.android.synthetic.main.activity_medium.llMorePopup
 import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
 import kotlinx.android.synthetic.main.activity_medium.menuFocusTop
 import kotlinx.android.synthetic.main.activity_medium.relBack
 import kotlinx.android.synthetic.main.activity_medium.relBottomBar
+import kotlinx.android.synthetic.main.activity_medium.relDeleteBack
 import kotlinx.android.synthetic.main.activity_medium.relMore
 import kotlinx.android.synthetic.main.activity_medium.share
 import kotlinx.android.synthetic.main.activity_medium.top_shadow
@@ -153,6 +150,7 @@ import kotlinx.android.synthetic.main.activity_medium.tvResolution
 import kotlinx.android.synthetic.main.activity_medium.tvSize
 import kotlinx.android.synthetic.main.activity_medium.view_pager
 import java.io.File
+import java.io.IOException
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.min
@@ -198,6 +196,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         }else if(llMorePopup.isVisible()){
             closeMorePopup()
+        }else if(blurDelete.isVisible()){
+            closeDeletePopup()
         }else{
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
@@ -260,25 +260,25 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //            }
 //        }
 
-        val radius = 5f
-
-        //set background, if your root layout doesn't have one
-        val windowBackground = window.decorView.background
-        val algorithm = getBlurAlgorithm()
-        blur.setupWith(fragment_holder, algorithm)
-            .setFrameClearDrawable(windowBackground)
-            .setBlurRadius(radius)
+//        val radius = 5f
+//
+//        //set background, if your root layout doesn't have one
+//        val windowBackground = window.decorView.background
+//        val algorithm = getBlurAlgorithm()
+//        blur.setupWith(fragment_holder, algorithm)
+//            .setFrameClearDrawable(windowBackground)
+//            .setBlurRadius(radius)
     }
 
     private fun setupDeleteBlur() {
 
-        val radius = 5f
-
-        val windowBackground = window.decorView.background
-        val algorithm = getBlurAlgorithm()
-        blurDelete.setupWith(fragment_holder, algorithm)
-            .setFrameClearDrawable(windowBackground)
-            .setBlurRadius(radius)
+//        val radius = 5f
+//
+//        val windowBackground = window.decorView.background
+//        val algorithm = getBlurAlgorithm()
+//        blurDelete.setupWith(fragment_holder, algorithm)
+//            .setFrameClearDrawable(windowBackground)
+//            .setBlurRadius(radius)
     }
 
     @NonNull
@@ -326,9 +326,13 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             tvPath.text = path
 
-            if(getAddressFromLatLong(path).isNotEmpty()){
+//            Log.e("Location : ", getAddressFromLatLong(path))
+
+            val address = getAddressFromLatLong(path)
+
+            if(address.isNotEmpty()){
                 llLocation.beVisible()
-                tvLocation.text = getAddressFromLatLong(path)
+                tvLocation.text = address
             }
 
             if(fileDirItem.path.isVideoSlow()){
@@ -358,69 +362,109 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         }
 
+        Log.e("Location : ", "$latitude $longitude")
         if (latitude == null){
             return ""
         }
+//        Log.e("Location : ", "${MyGeocoder.getFromLocation(latitude!!, longitude!!,1)}")
 
-        val geocoder = Geocoder(this, Locale.getDefault())
-        val addresses: List<Address>?
+//        val geocoder = Geocoder(this, Locale.getDefault())
+//        val addresses: List<Address>?
         var fullAddress = ""
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            geocoder.getFromLocation(latitude!!,
-                longitude!!,1, Geocoder.GeocodeListener { addressList ->
-                if(addressList.isNotEmpty()){
-                    val address = addressList[0]
-//                    val addressLine = address.getAddressLine(0)
-                    val name = address.featureName
-                    val city = address.locality
-                    val state = address.adminArea
-                    val country = address.countryName
+            val thread: Thread = object : Thread() {
+                override fun run() {
+                    val geocoder = Geocoder(this@ViewPagerActivity, Locale.getDefault())
+                    try {
+                        geocoder.getFromLocation(latitude!!,
+                            longitude!!,1, Geocoder.GeocodeListener { addressList ->
+                                if(addressList.isNotEmpty()){
+                                    val address = addressList[0]
+//                                  val addressLine = address.getAddressLine(0)
+                                    val name = address.featureName
+                                    val city = address.locality
+                                    val state = address.adminArea
+                                    val country = address.countryName
 
-                    if (name.isNotEmpty()){
-                        fullAddress = name
+                                    if (name.isNotEmpty()){
+                                        fullAddress = name
+                                    }
+                                    if (city.isNotEmpty()){
+                                        fullAddress += if (fullAddress.isEmpty())  city else ", $city"
+                                    }
+                                    if (state.isNotEmpty()){
+                                        fullAddress += if (fullAddress.isEmpty())  state else ", $state"
+                                    }
+                                    if (country.isNotEmpty()){
+                                        fullAddress += if (fullAddress.isEmpty())  country else ", $country"
+                                    }
+                                }
+                            })
+                    } catch (e: IOException) {
+                        Log.e("Location Address Loader", "Unable connect to Geocoder", e)
+                    } finally {
+                        runOnUiThread {
+                            if(blur.isVisible()){
+                                if(fullAddress.isNotEmpty()){
+                                    llLocation.beVisible()
+                                    tvLocation.text = fullAddress
+                                }
+                            }
+                        }
                     }
-                    if (city.isNotEmpty()){
-                        fullAddress += if (fullAddress.isEmpty())  city else ", $city"
-                    }
-                    if (state.isNotEmpty()){
-                        fullAddress += if (fullAddress.isEmpty())  state else ", $state"
-                    }
-                    if (country.isNotEmpty()){
-                        fullAddress += if (fullAddress.isEmpty())  country else ", $country"
-                    }
-                }
-            })
-        }else{
-            addresses = geocoder.getFromLocation(
-                latitude!!,
-                longitude!!,
-                1
-            )
-            addresses?.let { addressList ->
-                if (addressList.isNotEmpty()) {
-                    val address = addressList[0]
-//                    val addressLine = address.getAddressLine(0)
-                    val name = address.featureName
-                    val city = address.locality
-                    val state = address.adminArea
-                    val country = address.countryName
-
-                    if (name.isNotEmpty()){
-                        fullAddress = name
-                    }
-                    if (city.isNotEmpty()){
-                        fullAddress += if (fullAddress.isEmpty())  city else ", $city"
-                    }
-                    if (state.isNotEmpty()){
-                        fullAddress += if (fullAddress.isEmpty())  state else ", $state"
-                    }
-                    if (country.isNotEmpty()){
-                        fullAddress += if (fullAddress.isEmpty())  country else ", $country"
-                    }
-
                 }
             }
+            thread.start()
+        }else{
+            val thread: Thread = object : Thread() {
+                override fun run() {
+                    val geocoder = Geocoder(this@ViewPagerActivity, Locale.getDefault())
+                    try {
+                        val addresses: List<Address>? = geocoder.getFromLocation(
+                            latitude!!,
+                            longitude!!,
+                            1
+                        )
+                        addresses?.let { addressList ->
+                            if (addressList.isNotEmpty()) {
+                                val address = addressList[0]
+//                              val addressLine = address.getAddressLine(0)
+                                val name = address.featureName
+                                val city = address.locality
+                                val state = address.adminArea
+                                val country = address.countryName
+
+                                if (name.isNotEmpty()){
+                                    fullAddress = name
+                                }
+                                if (city.isNotEmpty()){
+                                    fullAddress += if (fullAddress.isEmpty())  city else ", $city"
+                                }
+                                if (state.isNotEmpty()){
+                                    fullAddress += if (fullAddress.isEmpty())  state else ", $state"
+                                }
+                                if (country.isNotEmpty()){
+                                    fullAddress += if (fullAddress.isEmpty())  country else ", $country"
+                                }
+
+                            }
+                        }
+                    } catch (e: IOException) {
+                        Log.e("Location Address Loader", "Unable connect to Geocoder", e)
+                    } finally {
+                        runOnUiThread {
+                            if(blur.isVisible()){
+                                if(fullAddress.isNotEmpty()){
+                                    llLocation.beVisible()
+                                    tvLocation.text = fullAddress
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            thread.start()
         }
         return fullAddress
     }
@@ -447,14 +491,14 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return@setOnKeyListener false
         }
         llDelete.setOnClickListener {
-            hideSystemUI()
+//            hideSystemUI()
+            WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
             setupDeleteBlur()
 
             blurDelete.beVisible()
         }
         tvCancel.setOnClickListener {
-            showSystemUI()
-            blurDelete.beGone()
+            closeDeletePopup()
         }
         tvDelete.setOnClickListener {
             checkDeleteConfirmation()
@@ -494,10 +538,33 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return@setOnTouchListener false
         }
 
+        relDeleteBack.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                closeDeletePopup()
+            }
+            return@setOnTouchListener false
+        }
+
+        // when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
+        val windowInsetsController =
+            WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        window.decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
+            view.onApplyWindowInsets(windowInsets)
+        }
+
     }
 
     private fun closeMorePopup() {
         llMorePopup.beGone()
+    }
+
+    private fun closeDeletePopup() {
+//        showSystemUI()
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        blurDelete.beGone()
     }
 
     override fun onResume() {
@@ -1231,8 +1298,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 movePathsInRecycleBin(arrayListOf(path)) {
                     if (it) {
                         tryDeleteFileDirItem(fileDirItem, false, false) {
-                            showSystemUI()
-                            blurDelete.beGone()
+                            closeDeletePopup()
                             mIgnoredPaths.remove(fileDirItem.path)
                             if (media.isEmpty()) {
                                 deleteDirectoryIfEmpty()
@@ -1268,8 +1334,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
 
             tryDeleteFileDirItem(fileDirItem, false, true) {
-                showSystemUI()
-                blurDelete.beGone()
+                closeDeletePopup()
                 mIgnoredPaths.remove(fileDirItem.path)
                 if (media.isEmpty()) {
                     deleteDirectoryIfEmpty()

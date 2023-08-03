@@ -1,6 +1,8 @@
 package com.simplemobiletools.gallery.pro
 
 import android.app.Application
+import android.content.Context
+import androidx.multidex.MultiDex
 import com.github.ajalt.reprint.core.Reprint
 import com.simplemobiletools.commons.extensions.checkUseEnglish
 import com.squareup.picasso.Downloader
@@ -9,6 +11,11 @@ import okhttp3.Request
 import okhttp3.Response
 
 class App : Application() {
+
+    override fun attachBaseContext(base: Context?) {
+        super.attachBaseContext(base)
+        MultiDex.install(this)
+    }
     override fun onCreate() {
         super.onCreate()
         checkUseEnglish()

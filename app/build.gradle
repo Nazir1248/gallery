@@ -15,6 +15,7 @@ android {
         versionCode 1
         versionName "1.0"
         vectorDrawables.useSupportLibrary = true
+        multiDexEnabled = true
     }
 
     buildTypes {
@@ -79,10 +80,13 @@ dependencies {
     implementation 'androidx.room:room-runtime:2.5.2'
     annotationProcessor 'androidx.room:room-compiler:2.5.2'
 
+    implementation("androidx.multidex:multidex:2.0.1")
+
     implementation project(path: ':commons')
 
     implementation 'com.github.mmin18:realtimeblurview:1.2.1'
     implementation("net.orandja.shadowlayout:shadowlayout:1.0.1")
+//    implementation 'com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0'
 
 }
 
