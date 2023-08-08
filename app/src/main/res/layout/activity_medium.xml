@@ -27,12 +27,10 @@
             android:clickable="true"
             android:focusable="false">
 
-            <com.github.mmin18.widget.RealtimeBlurView
+            <View
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:realtimeDownsampleFactor="1"
-                app:realtimeBlurRadius="40dp"
-                app:realtimeOverlayColor="#0D000000"/>
+                android:background="#0D000000"/>
 
             <com.github.mmin18.widget.RealtimeBlurView
                 android:layout_width="match_parent"
@@ -123,7 +121,8 @@
 
                             <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                                 android:layout_width="wrap_content"
-                                android:layout_height="24dp"
+                                android:layout_height="wrap_content"
+                                android:includeFontPadding="false"
                                 android:layout_gravity="center"
                                 android:layout_marginStart="8dp"
                                 android:text="Delete"
@@ -164,7 +163,8 @@
 
                             <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                                 android:layout_width="wrap_content"
-                                android:layout_height="24dp"
+                                android:layout_height="wrap_content"
+                                android:includeFontPadding="false"
                                 android:layout_gravity="center"
                                 android:layout_marginStart="8dp"
                                 android:text="Share"
@@ -242,12 +242,10 @@
         android:focusable="false"
         android:layout_centerInParent="true">
 
-        <com.github.mmin18.widget.RealtimeBlurView
+        <View
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:realtimeDownsampleFactor="1"
-            app:realtimeBlurRadius="40dp"
-            app:realtimeOverlayColor="#0D000000"/>
+            android:background="#0D000000"/>
 
         <com.github.mmin18.widget.RealtimeBlurView
             android:layout_width="match_parent"
@@ -294,6 +292,7 @@
                     <com.simplemobiletools.gallery.pro.Util.NonFocusingScrollView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
+                        android:scrollbars="none"
                         android:focusable="false">
 
                         <androidx.appcompat.widget.LinearLayoutCompat
@@ -516,12 +515,10 @@
         android:focusable="false"
         android:layout_centerInParent="true">
 
-        <com.github.mmin18.widget.RealtimeBlurView
+        <View
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:realtimeDownsampleFactor="1"
-            app:realtimeBlurRadius="40dp"
-            app:realtimeOverlayColor="#0D000000"/>
+            android:background="#0D000000"/>
 
         <com.github.mmin18.widget.RealtimeBlurView
             android:layout_width="match_parent"
@@ -664,7 +661,8 @@
 
                     <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                         android:layout_width="wrap_content"
-                        android:layout_height="24dp"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
                         android:text="Details"
                         android:layout_gravity="center"
                         android:layout_marginStart="8dp"

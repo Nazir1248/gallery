@@ -103,7 +103,7 @@ class MainActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        Log.e("MainActivity : ", currentFocus.toString() + " 0")
+//        Log.e("MainActivity : ", currentFocus.toString() + " 0")
 
         if (savedInstanceState == null) {
             config.temporarilyShowHidden = false

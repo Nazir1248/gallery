@@ -1,6 +1,5 @@
 package com.simplemobiletools.gallery.pro.fragments
 
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -14,11 +13,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.transition.Fade
 import android.util.DisplayMetrics
-import android.util.Log
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
@@ -46,8 +42,8 @@ import com.simplemobiletools.commons.activities.BaseSimpleActivity
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.commons.helpers.isRPlus
-import com.simplemobiletools.gallery.pro.activities.PhotoActivity
 import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.activities.PhotoActivity
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.saveRotatedImageToFile
 import com.simplemobiletools.gallery.pro.extensions.sendFakeClick
@@ -340,6 +336,7 @@ class PhotoFragment : ViewPagerFragment() {
     }
 
     private fun photoFragmentVisibilityChanged(isVisible: Boolean) {
+        mView.ivZoomImage.currentZoom = 1.0f
         if (isVisible) {
             scheduleZoomableView()
         } else {
@@ -652,14 +649,66 @@ class PhotoFragment : ViewPagerFragment() {
     private fun scheduleZoomableView() {
         mLoadZoomableViewHandler.removeCallbacksAndMessages(null)
         mLoadZoomableViewHandler.postDelayed({
+//            mView.ivZoomImage.beVisible()
             if (mIsFragmentVisible && context?.config?.allowZoomingImages == true && (mMedium.isImage() || mMedium.isPortrait()) && !mIsSubsamplingVisible) {
-                addZoomableView()
+                addZoomImage()
             }else {
                 if(mMedium.isVideo()){
-                    addZoomableView()
+                    addZoomImage()
                 }
             }
         }, ZOOMABLE_VIEW_LOAD_DELAY)
+    }
+
+    private fun addZoomImage(){
+//        mView.ivZoomImage.disallowPagingWhenZoomed = true
+//        mView.ivZoomImage.background = ColorDrawable(Color.TRANSPARENT)
+////        Glide.with(requireContext()).load(getFilePathToShow()).into(mView.ivZoomImage)
+//        Glide.with(requireContext())
+//            .load(getFilePathToShow())
+//            .listener(object : RequestListener<Drawable> {
+//                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
+//                    mView.ivZoomImage.beGone()
+//                    return false
+//                }
+//
+//                override fun onResourceReady(
+//                    resource: Drawable?,
+//                    model: Any?,
+//                    target: Target<Drawable>?,
+//                    dataSource: DataSource?,
+//                    isFirstResource: Boolean
+//                ): Boolean {
+//                    mView.ivZoomImage.beVisible()
+//                    mView.ivZoomImage.background = ColorDrawable(
+//                        ContextCompat.getColor(requireContext(),R.color.bg_detail)
+//                    )
+//                    return false
+//                }
+//            }).into(mView.ivZoomImage)
+        mView.ivZoomImage.beVisible()
+        mView.ivZoomImage.background = ColorDrawable(Color.TRANSPARENT)
+        Glide.with(requireContext()).load(getFilePathToShow()).listener(object : RequestListener<Drawable> {
+            override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
+                //TODO: something on exception
+                mView.ivZoomImage.beGone()
+                return false
+            }
+            override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
+                //do something when picture already loaded
+                mView.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(requireContext(),R.color.bg_detail))
+                return false
+            }
+        }).into(mView.ivZoomImage)
+//        mView.ivZoomImage.apply {
+//            background = ColorDrawable(Color.TRANSPARENT)
+//            onDrawableLoaded = {
+//                beVisible()
+//                background = ColorDrawable(
+//                    ContextCompat.getColor(context,R.color.bg_detail)
+//                )
+//            }
+//        }
     }
 
     private fun addZoomableView() {

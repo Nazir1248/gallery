@@ -81,7 +81,7 @@ import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.Util.Blur.BlurAlgorithm
 import com.simplemobiletools.gallery.pro.Util.Blur.RenderEffectBlur
 import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
-import com.simplemobiletools.gallery.pro.Util.MyGeocoder
+import com.simplemobiletools.gallery.pro.Util.CountryLocator
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.extensions.config
@@ -179,6 +179,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private var mMediaFiles = ArrayList<Medium>()
     private var mIgnoredPaths = ArrayList<String>()
+
+    private var addressInfo = ""
 
 //    @MainThread
 //    override fun onBackPressed() {
@@ -342,6 +344,57 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
+    private fun getAddressOffline(path: String) : String {
+        var latitude : Double? = null
+        var longitude :Double? = null
+
+        val exif = try {
+            ExifInterface(path)
+        } catch (e: Exception) {
+            return ""
+        }
+
+        val latLon = exif.latLong
+
+        latLon?.let {
+            if (it.isNotEmpty()){
+                latitude = it[0]
+                longitude = it[1]
+            }
+        }
+
+        if (latitude == null){
+            return ""
+        }
+
+        val thread: Thread = object : Thread() {
+            override fun run() {
+                try {
+                    val countryLocator = CountryLocator(this@ViewPagerActivity)
+                    val country = countryLocator.getCountryFromLatLon(
+                        latitude!!,
+                        longitude!!
+                    )
+                    addressInfo = country
+                }catch (e: IOException){
+                    e.printStackTrace()
+                }finally {
+                    runOnUiThread {
+                        if (blur.isVisible()) {
+                            if (addressInfo.isNotEmpty()) {
+                                llLocation.beVisible()
+                                tvLocation.text = addressInfo
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        thread.start()
+
+        return ""
+    }
+
     @Suppress("DEPRECATION")
     private fun getAddressFromLatLong(path: String): String {
         var latitude : Double? = null
@@ -362,23 +415,24 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         }
 
+//        latitude = 41.11
+//        longitude = -74.05
+
         Log.e("Location : ", "$latitude $longitude")
         if (latitude == null){
             return ""
         }
-//        Log.e("Location : ", "${MyGeocoder.getFromLocation(latitude!!, longitude!!,1)}")
 
-//        val geocoder = Geocoder(this, Locale.getDefault())
-//        val addresses: List<Address>?
         var fullAddress = ""
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val thread: Thread = object : Thread() {
                 override fun run() {
-                    val geocoder = Geocoder(this@ViewPagerActivity, Locale.getDefault())
+                    val geocoder = Geocoder(this@ViewPagerActivity)
                     try {
                         geocoder.getFromLocation(latitude!!,
                             longitude!!,1, Geocoder.GeocodeListener { addressList ->
+//                                Log.e("Location1 : ", "$addressList")
                                 if(addressList.isNotEmpty()){
                                     val address = addressList[0]
 //                                  val addressLine = address.getAddressLine(0)
@@ -409,6 +463,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                 if(fullAddress.isNotEmpty()){
                                     llLocation.beVisible()
                                     tvLocation.text = fullAddress
+                                }else{
+                                    if(addressInfo.isEmpty()){
+                                        val countryLocator = CountryLocator(this@ViewPagerActivity)
+                                        val country = countryLocator.getCountryFromLatLon(
+                                            latitude!!,
+                                            longitude!!
+                                        )
+                                        if(country.isNotEmpty()){
+                                            llLocation.beVisible()
+                                            tvLocation.text = country
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -419,13 +485,14 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }else{
             val thread: Thread = object : Thread() {
                 override fun run() {
-                    val geocoder = Geocoder(this@ViewPagerActivity, Locale.getDefault())
+                    val geocoder = Geocoder(this@ViewPagerActivity)
                     try {
                         val addresses: List<Address>? = geocoder.getFromLocation(
                             latitude!!,
                             longitude!!,
                             1
                         )
+//                        Log.e("Location1 : ", "$addresses")
                         addresses?.let { addressList ->
                             if (addressList.isNotEmpty()) {
                                 val address = addressList[0]
@@ -458,6 +525,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                 if(fullAddress.isNotEmpty()){
                                     llLocation.beVisible()
                                     tvLocation.text = fullAddress
+                                }else{
+                                    if(addressInfo.isEmpty()){
+                                        val countryLocator = CountryLocator(this@ViewPagerActivity)
+                                        val country = countryLocator.getCountryFromLatLon(
+                                            latitude!!,
+                                            longitude!!
+                                        )
+                                        if(country.isNotEmpty()){
+                                            llLocation.beVisible()
+                                            tvLocation.text = country
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -514,6 +593,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 menuFocusTop.isFocusable = true
                 menuFocusTop.requestFocus()
                 menuFocusTop.isFocusableInTouchMode = false
+
+                getAddressOffline(getCurrentPath())
             }
         }
 

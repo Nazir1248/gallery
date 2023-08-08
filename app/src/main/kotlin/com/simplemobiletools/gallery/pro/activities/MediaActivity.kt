@@ -518,8 +518,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        Log.e("MediaActivity : ", currentFocus.toString() + " 00")
-        Log.e("debug", "keyCode " + keyCode + " KeyEvent " + event.toString())
+//        Log.e("MediaActivity : ", currentFocus.toString() + " 00")
+//        Log.e("debug", "keyCode " + keyCode + " KeyEvent " + event.toString())
         val keyEvent = event as KeyEvent
         if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
             onBackPressedDispatcher.onBackPressed()
