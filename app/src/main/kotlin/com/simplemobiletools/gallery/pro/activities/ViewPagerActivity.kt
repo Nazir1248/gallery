@@ -328,13 +328,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             tvPath.text = path
 
-//            Log.e("Location : ", getAddressFromLatLong(path))
+//            val address = getAddressFromLatLong(path)
+//
+//            if(address.isNotEmpty()){
+//                llLocation.beVisible()
+//                tvLocation.text = address
+//            }
 
-            val address = getAddressFromLatLong(path)
-
-            if(address.isNotEmpty()){
+            if (addressInfo.isNotEmpty()) {
                 llLocation.beVisible()
-                tvLocation.text = address
+                tvLocation.text = addressInfo
+            }else{
+                getAddressOffline(path)
             }
 
             if(fileDirItem.path.isVideoSlow()){
@@ -415,13 +420,14 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         }
 
-//        latitude = 41.11
-//        longitude = -74.05
-
-        Log.e("Location : ", "$latitude $longitude")
         if (latitude == null){
             return ""
         }
+
+        if(!Geocoder.isPresent()){
+            return ""
+        }
+        Log.e("Location : ", "$latitude $longitude")
 
         var fullAddress = ""
 
@@ -435,7 +441,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //                                Log.e("Location1 : ", "$addressList")
                                 if(addressList.isNotEmpty()){
                                     val address = addressList[0]
-//                                  val addressLine = address.getAddressLine(0)
                                     val name = address.featureName
                                     val city = address.locality
                                     val state = address.adminArea
@@ -456,7 +461,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                 }
                             })
                     } catch (e: IOException) {
-                        Log.e("Location Address Loader", "Unable connect to Geocoder", e)
+                        e.printStackTrace()
                     } finally {
                         runOnUiThread {
                             if(blur.isVisible()){
@@ -496,7 +501,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         addresses?.let { addressList ->
                             if (addressList.isNotEmpty()) {
                                 val address = addressList[0]
-//                              val addressLine = address.getAddressLine(0)
                                 val name = address.featureName
                                 val city = address.locality
                                 val state = address.adminArea
@@ -518,7 +522,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                             }
                         }
                     } catch (e: IOException) {
-                        Log.e("Location Address Loader", "Unable connect to Geocoder", e)
+                        e.printStackTrace()
                     } finally {
                         runOnUiThread {
                             if(blur.isVisible()){

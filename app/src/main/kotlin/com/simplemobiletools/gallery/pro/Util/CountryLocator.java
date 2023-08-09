@@ -23,8 +23,6 @@ public class CountryLocator {
 
     public String getCountryFromLatLon(double latitude, double longitude) {
         try {
-//            AssetManager assetManager = context.getAssets();
-//            InputStream inputStream = assetManager.open("cities15000.txt");
 
             InputStream inputStream = context.getResources().openRawResource(R.raw.cities15000);
 
