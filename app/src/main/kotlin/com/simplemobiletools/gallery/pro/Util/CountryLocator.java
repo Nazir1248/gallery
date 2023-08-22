@@ -30,22 +30,40 @@ public class CountryLocator {
 
             List<Double> distanceList = new ArrayList<>();
             List<String> codeList = new ArrayList<>();
+            List<String> cityList = new ArrayList<>();
+            List<String> adminCodeList = new ArrayList<>();
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] countryData = line.split("\t");
                 String countryCode = countryData[8];
+                String cityName = countryData[1];
+                String adminCode = countryData[10];
                 double lat = Double.parseDouble(countryData[4]);
                 double lon = Double.parseDouble(countryData[5]);
 
                 double distance = distance(latitude,longitude,lat,lon);
                 distanceList.add(distance);
                 codeList.add(countryCode);
+                cityList.add(cityName);
+                adminCodeList.add(adminCode);
             }
             reader.close();
 
             double min = Collections.min(distanceList);
             int index = distanceList.indexOf(min);
-            return getCountryFromCode(codeList.get(index));
+//            return getCountryFromCode(codeList.get(index),cityList.get(index),adminCodeList.get(index));
+
+            String cn = cityList.get(index);
+            String ac = adminCodeList.get(index);
+            String co = codeList.get(index);
+
+//            getStateFromCity(co,ac);
+
+            if(!ac.isEmpty() && !ac.matches("\\d+(?:\\.\\d+)?")){
+                return cn + ", " + ac + ", " + co;
+            }else{
+                return cn + ", " + co;
+            }
 
         } catch (IOException e) {
             e.printStackTrace();
@@ -54,7 +72,7 @@ public class CountryLocator {
         return "";
     }
 
-    public String getCountryFromCode(String code) {
+    public String getCountryFromCode(String code, String cityName, String adminCode) {
         try {
 
             InputStream inputStream = context.getResources().openRawResource(R.raw.country_info);
@@ -69,7 +87,36 @@ public class CountryLocator {
 
                 if(countryCode.equals(code)){
                     Log.e("Country Name :", countryName);
-                    return countryName;
+                    return cityName + ", " + adminCode + " ," + countryName;
+                }
+            }
+
+            reader.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return "";
+    }
+
+    public String getStateFromCity(String code, String adminCode) {
+        try {
+
+            InputStream inputStream = context.getResources().openRawResource(R.raw.state);
+
+            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+
+            String countryAdmin = code + "." + adminCode;
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] countryData = line.split("\t");
+                String ic = countryData[0];
+                String stateName = countryData[1];
+
+                if(countryAdmin.equals(ic)){
+                    Log.e("State Name :", stateName);
+                    return stateName;
                 }
             }
 

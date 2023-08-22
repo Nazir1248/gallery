@@ -112,6 +112,7 @@ class PhotoFragment : ViewPagerFragment() {
 
         mView.apply {
             subsampling_view.setOnClickListener { photoClicked() }
+            ivZoomImage.setOnClickListener { photoClicked() }
             gestures_view.setOnClickListener { photoClicked() }
             gif_view.setOnClickListener { photoClicked() }
             instant_prev_item.setOnClickListener { listener?.goToPrevItem() }
@@ -696,7 +697,7 @@ class PhotoFragment : ViewPagerFragment() {
             }
             override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
                 //do something when picture already loaded
-                mView.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(requireContext(),R.color.bg_detail))
+                mView.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(mView.context,R.color.bg_detail))
                 return false
             }
         }).into(mView.ivZoomImage)

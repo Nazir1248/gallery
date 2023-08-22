@@ -16,6 +16,7 @@ import android.location.Geocoder
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.MediaStore.Images
 import android.text.format.DateFormat
@@ -181,6 +182,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private var mIgnoredPaths = ArrayList<String>()
 
     private var addressInfo = ""
+
+    private var isFocusViewPager = false
 
 //    @MainThread
 //    override fun onBackPressed() {
@@ -564,11 +567,29 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 view_pager.requestFocus()
             }
         }
+        view_pager.setOnFocusChangeListener { v, hasFocus ->
+            Handler(Looper.getMainLooper()).postDelayed({
+                Log.e("ViewPager : ", "$hasFocus")
+                isFocusViewPager = hasFocus
+            },200)
+        }
         view_pager.setOnKeyListener { v, keyCode, event ->
 //            Log.e("ViewPager : ", "$keyCode  $event")
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
                 if (event.action == MotionEvent.ACTION_DOWN) {
                     fragmentClicked()
+                }
+            }
+            if(!isFocusViewPager){
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (event.action == MotionEvent.ACTION_UP) {
+                        view_pager.setCurrentItem(view_pager.currentItem - 1, true)
+                    }
+                }
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    if (event.action == MotionEvent.ACTION_UP) {
+                        view_pager.setCurrentItem(view_pager.currentItem + 1, true)
+                    }
                 }
             }
             return@setOnKeyListener false
@@ -630,6 +651,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             return@setOnTouchListener false
         }
+//
+//        view_pager.isFocusableInTouchMode = true
+//        view_pager.isFocusable = true
+//        view_pager.requestFocus()
 
         // when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
         val windowInsetsController =
@@ -1236,7 +1261,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private fun getCurrentPath() = getCurrentMedium()?.path ?: ""
 
-    override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
+    override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+        addressInfo = ""
+    }
 
     override fun onPageSelected(position: Int) {
         if (mPos != position) {
@@ -1430,6 +1457,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+//        Log.e("OnKey : ", currentFocus.toString() + " 0")
+//        Log.e("OnKey", "$event")
         if(blur.isVisible()){
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
                 if (event.action == MotionEvent.ACTION_UP) {
