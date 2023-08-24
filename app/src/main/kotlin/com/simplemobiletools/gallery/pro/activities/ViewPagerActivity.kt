@@ -91,6 +91,7 @@ import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
 import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
+import com.simplemobiletools.gallery.pro.fragments.PhotoFragment
 import com.simplemobiletools.gallery.pro.fragments.VideoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
@@ -150,6 +151,7 @@ import kotlinx.android.synthetic.main.activity_medium.tvPath
 import kotlinx.android.synthetic.main.activity_medium.tvResolution
 import kotlinx.android.synthetic.main.activity_medium.tvSize
 import kotlinx.android.synthetic.main.activity_medium.view_pager
+import kotlinx.android.synthetic.main.pager_photo_item.ivZoomImage
 import java.io.File
 import java.io.IOException
 import java.util.Calendar
@@ -184,6 +186,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private var addressInfo = ""
 
     private var isFocusViewPager = false
+    private var isLoadPage = false
 
 //    @MainThread
 //    override fun onBackPressed() {
@@ -218,6 +221,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_medium)
+
+        //Some times when open this screen to automatically call dpad center action up event so prevent this call first time only
+        Handler(Looper.getMainLooper()).postDelayed({
+            isLoadPage = true
+        },500)
 
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
@@ -555,6 +563,13 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         return fullAddress
     }
 
+    private val DOUBLE_CLICK_TIME_DELTA: Long = 300 //milliseconds
+    var lastClickTime: Long = 0
+    var handler = Handler(Looper.getMainLooper())
+    var r = Runnable {
+        fragmentClicked()
+    }
+
     private fun initNewUi() {
         relBack.setOnClickListener {
             onBackPress()
@@ -577,7 +592,15 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //            Log.e("ViewPager : ", "$keyCode  $event")
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
                 if (event.action == MotionEvent.ACTION_DOWN) {
-                    fragmentClicked()
+//                    fragmentClicked()
+                    val clickTime = System.currentTimeMillis()
+                    if (clickTime - lastClickTime < DOUBLE_CLICK_TIME_DELTA) {
+                        handler.removeCallbacks(r)
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.doubleTap()
+                    } else {
+                        handler.postDelayed(r,DOUBLE_CLICK_TIME_DELTA)
+                    }
+                    lastClickTime = clickTime
                 }
             }
             if(!isFocusViewPager){
@@ -589,6 +612,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     if (event.action == MotionEvent.ACTION_UP) {
                         view_pager.setCurrentItem(view_pager.currentItem + 1, true)
+                    }
+                }
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
+                    if (event.action == MotionEvent.ACTION_UP && isLoadPage) {
+                        val clickTime = System.currentTimeMillis()
+                        if (clickTime - lastClickTime < DOUBLE_CLICK_TIME_DELTA) {
+                            handler.removeCallbacks(r)
+                            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.doubleTap()
+                        } else {
+                            handler.postDelayed(r,DOUBLE_CLICK_TIME_DELTA)
+                        }
+                        lastClickTime = clickTime
                     }
                 }
             }

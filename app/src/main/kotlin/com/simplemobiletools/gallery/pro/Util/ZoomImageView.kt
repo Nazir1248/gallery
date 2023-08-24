@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.*
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
+import android.util.Log
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -16,6 +17,8 @@ import android.widget.OverScroller
 import androidx.core.animation.doOnCancel
 import androidx.core.animation.doOnEnd
 import androidx.core.view.ViewCompat
+import java.math.BigDecimal
+import java.text.DecimalFormat
 import kotlin.math.absoluteValue
 
 
@@ -61,6 +64,21 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
         initView()
     }
 
+    fun doubleTap(){
+        val df = DecimalFormat("0.0")
+        val currentScale1 = df.format(currentScale).toFloat()
+        oldScale = currentScale1
+        val scaleFactor: Float
+        if(currentScale1 == MIN_SCALE){
+            scaleFactor = MID_SCALE
+        }else if(currentScale1 >= MID_SCALE && currentScale1 < MID_SCALE1){
+            scaleFactor = MID_SCALE1
+        }else{
+            scaleFactor = MIN_SCALE
+        }
+        setScaleAbsolute(scaleFactor, viewWidth / 2F, viewHeight / 2F)
+    }
+
     private fun initView() {
         touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
         initTextPaint()
@@ -69,8 +87,19 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
         scroller = OverScroller(context, DecelerateInterpolator())
         tapDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                oldScale = currentScale
-                val scaleFactor = if (currentScale != MIN_SCALE) MIN_SCALE else MID_SCALE
+                val df = DecimalFormat("0.0")
+//                oldScale = currentScale
+//                val scaleFactor = if (currentScale != MIN_SCALE) MIN_SCALE else MID_SCALE
+                val currentScale1 = df.format(currentScale).toFloat()
+                oldScale = currentScale1
+                val scaleFactor: Float
+                if(currentScale1 == MIN_SCALE){
+                    scaleFactor = MID_SCALE
+                }else if(currentScale1 >= MID_SCALE && currentScale1 < MID_SCALE1){
+                    scaleFactor = MID_SCALE1
+                }else{
+                    scaleFactor = MIN_SCALE
+                }
                 setScaleAbsolute(scaleFactor, e.x, e.y)
                 return true
             }
@@ -418,9 +447,10 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
         }
 
     companion object {
-        const val MAX_SCALE = 3F
+        const val MAX_SCALE = 5F
         const val MIN_SCALE = 1F
-        const val MID_SCALE = 1.75F
+        const val MID_SCALE = 3F
+        const val MID_SCALE1 = 5F
         private const val VALUE_ANIMATOR_DURATION = 300L
     }
 
