@@ -233,6 +233,74 @@
         android:background="@drawable/gradient_background_flipped"
         android:contentDescription="@null" />
 
+    <com.jcminarro.roundkornerlayout.RoundKornerRelativeLayout
+        android:id="@+id/relVideoDuration"
+        android:layout_width="90dp"
+        android:layout_height="40dp"
+        android:layout_above="@id/relBottomBar"
+        android:layout_marginBottom="10dp"
+        android:layout_marginStart="16dp"
+        android:visibility="gone"
+        app:corner_radius="20dp"
+        android:clickable="true"
+        android:focusable="false">
+
+        <View
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="#0D000000"/>
+
+        <com.github.mmin18.widget.RealtimeBlurView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:realtimeDownsampleFactor="1"
+            app:realtimeBlurRadius="40dp"
+            app:realtimeOverlayColor="#33FFFFFF"/>
+
+        <net.orandja.shadowlayout.ShadowLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="5dp"
+            android:layout_centerInParent="true"
+            app:shadow_color="#80000000"
+            app:shadow_downscale="1"
+            app:shadow_radius="4"
+            app:shadow_with_color="false"
+            app:shadow_with_content="true"
+            app:shadow_with_css_scale="false"
+            app:shadow_with_dpi_scale="true">
+
+            <LinearLayout
+                android:id="@+id/llVideoDuration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:layout_marginStart="-7dp"
+                    android:src="@drawable/ic_play" />
+
+                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                    android:id="@+id/tvVideoDuration"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:layout_gravity="center"
+                    android:text="00:00"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    app:fontname="@string/font_regular" />
+
+            </LinearLayout>
+
+        </net.orandja.shadowlayout.ShadowLayout>
+
+    </com.jcminarro.roundkornerlayout.RoundKornerRelativeLayout>
+
     <RelativeLayout
         android:id="@+id/blur"
         android:layout_width="match_parent"

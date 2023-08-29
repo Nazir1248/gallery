@@ -88,5 +88,7 @@ dependencies {
     implementation("net.orandja.shadowlayout:shadowlayout:1.0.1")
 //    implementation 'com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0'
 
+    implementation 'com.jcminarro:RoundKornerLayouts:0.4.0'
+
 }
 

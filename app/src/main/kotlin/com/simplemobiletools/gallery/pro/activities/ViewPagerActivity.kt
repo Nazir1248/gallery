@@ -139,6 +139,7 @@ import kotlinx.android.synthetic.main.activity_medium.relBack
 import kotlinx.android.synthetic.main.activity_medium.relBottomBar
 import kotlinx.android.synthetic.main.activity_medium.relDeleteBack
 import kotlinx.android.synthetic.main.activity_medium.relMore
+import kotlinx.android.synthetic.main.activity_medium.relVideoDuration
 import kotlinx.android.synthetic.main.activity_medium.share
 import kotlinx.android.synthetic.main.activity_medium.top_shadow
 import kotlinx.android.synthetic.main.activity_medium.tvCancel
@@ -150,10 +151,12 @@ import kotlinx.android.synthetic.main.activity_medium.tvLocation
 import kotlinx.android.synthetic.main.activity_medium.tvPath
 import kotlinx.android.synthetic.main.activity_medium.tvResolution
 import kotlinx.android.synthetic.main.activity_medium.tvSize
+import kotlinx.android.synthetic.main.activity_medium.tvVideoDuration
 import kotlinx.android.synthetic.main.activity_medium.view_pager
 import kotlinx.android.synthetic.main.pager_photo_item.ivZoomImage
 import java.io.File
 import java.io.IOException
+import java.text.DecimalFormat
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.min
@@ -187,6 +190,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private var isFocusViewPager = false
     private var isLoadPage = false
+    private var isVideo = false
 
 //    @MainThread
 //    override fun onBackPressed() {
@@ -196,6 +200,12 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //    }
 
     private fun onBackPress(){
+        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+        var currentScale = 1F
+        if(zoom != null){
+            val df = DecimalFormat("0.0")
+            currentScale = df.format(zoom).toFloat()
+        }
         if(blur.isVisible()){
             blur.beGone()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -206,6 +216,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             closeMorePopup()
         }else if(blurDelete.isVisible()){
             closeDeletePopup()
+        }else if(currentScale != 1F){
+            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.resetZoom()
         }else{
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
@@ -603,15 +615,46 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     lastClickTime = clickTime
                 }
             }
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                if (event.action == MotionEvent.ACTION_UP) {
+                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveTop()
+                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.rotation()
+//                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.animate()?.rotation(270f)
+//                        ?.start()
+                }
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (event.action == MotionEvent.ACTION_UP) {
+                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveBottom()
+                    val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                    if (zoom != null) {
+                        if(zoom <= 1F){
+                            llDetails.performClick()
+                        }
+                    }
+                }
+            }
             if(!isFocusViewPager){
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
                     if (event.action == MotionEvent.ACTION_UP) {
-                        view_pager.setCurrentItem(view_pager.currentItem - 1, true)
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
+                        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                        if (zoom != null) {
+                            if(zoom <= 1F){
+                                view_pager.setCurrentItem(view_pager.currentItem - 1, true)
+                            }
+                        }
                     }
                 }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     if (event.action == MotionEvent.ACTION_UP) {
-                        view_pager.setCurrentItem(view_pager.currentItem + 1, true)
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
+                        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                        if (zoom != null) {
+                            if(zoom <= 1F){
+                                view_pager.setCurrentItem(view_pager.currentItem + 1, true)
+                            }
+                        }
                     }
                 }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
@@ -690,6 +733,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //        view_pager.isFocusableInTouchMode = true
 //        view_pager.isFocusable = true
 //        view_pager.requestFocus()
+
+        Handler(Looper.getMainLooper()).postDelayed({
+            val fileDirItem =
+                FileDirItem(getCurrentPath(), getCurrentPath().getFilenameFromPath(), getIsPathDirectory(getCurrentPath()))
+            isVideo = fileDirItem.path.isVideoSlow()
+            if(fileDirItem.path.isVideoSlow()){
+                relVideoDuration.beVisible()
+                tvVideoDuration.text = fileDirItem.getDuration(this)
+            }else{
+                relVideoDuration.beGone()
+            }
+        },500)
 
         // when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
         val windowInsetsController =
@@ -1191,6 +1246,13 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }.withEndAction {
                 relBottomBar.beVisibleIf(newAlpha == 1f)
             }.start()
+            if(isVideo){
+                relVideoDuration.animate().alpha(newAlpha).withStartAction {
+                    relVideoDuration.beVisible()
+                }.withEndAction {
+                    relVideoDuration.beVisibleIf(newAlpha == 1f)
+                }.start()
+            }
         }
     }
 
@@ -1298,6 +1360,17 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
         addressInfo = ""
+        Handler(Looper.getMainLooper()).postDelayed({
+            val fileDirItem =
+                FileDirItem(getCurrentPath(), getCurrentPath().getFilenameFromPath(), getIsPathDirectory(getCurrentPath()))
+            isVideo = fileDirItem.path.isVideoSlow()
+            if(fileDirItem.path.isVideoSlow()){
+                relVideoDuration.beVisible()
+                tvVideoDuration.text = fileDirItem.getDuration(this)
+            }else{
+                relVideoDuration.beGone()
+            }
+        },200)
     }
 
     override fun onPageSelected(position: Int) {
@@ -1502,6 +1575,24 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 return true
             }
         }
+//        if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+//            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+//            if (zoom != null) {
+//                if(zoom > 1F){
+//                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
+//                    return false
+//                }
+//            }
+//        }
+//        if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+//            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+//            if (zoom != null) {
+//                if(zoom > 1F){
+//                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
+//                    return false
+//                }
+//            }
+//        }
         return super.dispatchKeyEvent(event)
     }
 }

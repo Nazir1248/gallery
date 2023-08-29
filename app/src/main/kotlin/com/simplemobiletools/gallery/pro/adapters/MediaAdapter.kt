@@ -56,7 +56,6 @@ class MediaAdapter(
     private val config = activity.config
     private var visibleItemPaths = ArrayList<String>()
     private var rotatedImagePaths = ArrayList<String>()
-    private var loadImageInstantly = true
     private var currentMediaHash = media.hashCode()
     private val hasOTGConnected = activity.hasOTGConnected()
 
@@ -167,7 +166,6 @@ class MediaAdapter(
         if (thumbnailItems.hashCode() != currentMediaHash) {
             currentMediaHash = thumbnailItems.hashCode()
             media = thumbnailItems
-//            enableInstantLoad()
             notifyDataSetChanged()
             finishActMode()
         }

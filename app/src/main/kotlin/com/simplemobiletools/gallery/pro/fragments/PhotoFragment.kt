@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
+import android.util.Log
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -96,6 +97,8 @@ class PhotoFragment : ViewPagerFragment() {
     private var mStoredShowHighestQuality = false
     private var mStoredExtendedDetails = 0
 
+    private var mDuration = 0
+
     private lateinit var mView: ViewGroup
     private lateinit var mMedium: Medium
 
@@ -165,6 +168,7 @@ class PhotoFragment : ViewPagerFragment() {
             }
         }
 
+        setupVideoDuration()
         checkScreenDimensions()
         storeStateVariables()
         if (!mIsFragmentVisible && activity is PhotoActivity) {
@@ -323,6 +327,16 @@ class PhotoFragment : ViewPagerFragment() {
             mStoredAllowDeepZoomableImages = allowZoomingImages
             mStoredShowHighestQuality = showHighestQuality
             mStoredExtendedDetails = extendedDetails
+        }
+    }
+
+    private fun setupVideoDuration() {
+        ensureBackgroundThread {
+            mDuration = context?.getDuration(mMedium.path) ?: 0
+
+            activity?.runOnUiThread {
+                Log.e("Duration : ", mDuration.getFormattedDuration())
+            }
         }
     }
 

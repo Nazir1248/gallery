@@ -13,6 +13,7 @@ import android.view.ScaleGestureDetector
 import android.view.ViewConfiguration
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.widget.ImageView
 import android.widget.OverScroller
 import androidx.core.animation.doOnCancel
 import androidx.core.animation.doOnEnd
@@ -49,6 +50,7 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
     var onDismiss: () -> Unit = {}
     var onDrawableLoaded: () -> Unit = {}
     var dismissProgressListener: (progress: Float) -> Unit = {}
+    private var currentRotation: Float = 0F
 
     constructor(context: Context) : super(context) {
         initView()
@@ -77,6 +79,50 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
             scaleFactor = MIN_SCALE
         }
         setScaleAbsolute(scaleFactor, viewWidth / 2F, viewHeight / 2F)
+    }
+
+    fun moveTop(){
+        if(currentScale > MIN_SCALE){
+            val distanceX = 0F
+            val distanceY = viewHeight / 4F
+
+            zoomMatrix.postTranslate(distanceX, distanceY)
+            setBounds()
+            updateMatrix(drawMatrix)
+        }
+    }
+
+    fun moveBottom(){
+        if(currentScale > MIN_SCALE){
+            val distanceX = 0F
+            val distanceY = viewHeight / 4F
+
+            zoomMatrix.postTranslate(-distanceX, -distanceY)
+            setBounds()
+            updateMatrix(drawMatrix)
+        }
+    }
+
+    fun moveLeft(){
+        if(currentScale > MIN_SCALE){
+            val distanceX = viewWidth / 4F
+            val distanceY = 0F
+
+            zoomMatrix.postTranslate(distanceX, distanceY)
+            setBounds()
+            updateMatrix(drawMatrix)
+        }
+    }
+
+    fun moveRight(){
+        if(currentScale > MIN_SCALE){
+            val distanceX = viewWidth / 4F
+            val distanceY = 0F
+
+            zoomMatrix.postTranslate(-distanceX, -distanceY)
+            setBounds()
+            updateMatrix(drawMatrix)
+        }
     }
 
     private fun initView() {
@@ -119,6 +165,7 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
                 if (scaleDetector.isInProgress) return false
                 val xAbs = distanceX.absoluteValue
                 val yAbs = distanceY.absoluteValue
+//                Log.e("Zoom : ", "$xAbs $yAbs")
                 if (currentScale <= MIN_SCALE) {
                     if (swipeToDismissEnabled && yAbs > xAbs) {
                         handlingDismiss = true
@@ -209,6 +256,36 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
         }
         parent?.requestDisallowInterceptTouchEvent(disallowIntercept)
         return tapDetector.onTouchEvent(event!!) || return scaleDetector.onTouchEvent(event) || return true
+    }
+
+    fun rotation(){
+//        baseMatrix.postScale(1.0f, 1.0f, viewWidth.toFloat(), viewHeight.toFloat())
+//        baseMatrix.postTranslate(viewHeight.toFloat(), viewWidth.toFloat());
+        if(currentScale <= MIN_SCALE){
+            currentRotation = if(currentRotation == 0F || currentRotation == -270F){
+                270F
+            }else{
+                -270F
+            }
+            baseMatrix.postRotate(currentRotation, viewWidth / 2F, viewHeight / 2F)
+            updateMatrix(baseMatrix)
+        }
+
+//        animateRotate(0f,270f)
+    }
+
+    private fun getClosestRightAngle(degrees: Double) = Math.round(degrees / 90f) * 90.0
+
+    private fun animateRotate(startZoom: Float, endZoom: Float) {
+        zoomAnimator = ValueAnimator.ofFloat(startZoom, endZoom).apply {
+            duration = VALUE_ANIMATOR_DURATION
+            addUpdateListener {
+                baseMatrix.postRotate(it.animatedValue as Float, viewWidth / 2F, viewHeight / 2F)
+                updateMatrix(baseMatrix)
+            }
+            interpolator = zoomInterpolator
+            start()
+        }
     }
 
     private fun setZoom(scale: Float, x: Float, y: Float) {
@@ -447,10 +524,10 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
         }
 
     companion object {
-        const val MAX_SCALE = 5F
+        const val MAX_SCALE = 6F
         const val MIN_SCALE = 1F
         const val MID_SCALE = 3F
-        const val MID_SCALE1 = 5F
+        const val MID_SCALE1 = 6F
         private const val VALUE_ANIMATOR_DURATION = 300L
     }
 
