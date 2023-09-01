@@ -15,9 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.util.Log
-import android.view.KeyEvent
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
@@ -46,7 +44,6 @@ import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.commons.helpers.isRPlus
 import com.simplemobiletools.gallery.pro.R
-import com.simplemobiletools.gallery.pro.activities.PhotoActivity
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.saveRotatedImageToFile
 import com.simplemobiletools.gallery.pro.extensions.sendFakeClick
@@ -56,7 +53,7 @@ import com.simplemobiletools.gallery.pro.svg.SvgSoftwareLayerSetter
 import com.squareup.picasso.Callback
 import com.squareup.picasso.Picasso
 import it.sephiroth.android.library.exif2.ExifInterface
-import kotlinx.android.synthetic.main.activity_medium.blur
+import kotlinx.android.synthetic.main.pager_photo_item.ivZoomImage
 import kotlinx.android.synthetic.main.pager_photo_item.view.*
 import org.apache.sanselan.common.byteSources.ByteSourceInputStream
 import org.apache.sanselan.formats.jpeg.JpegImageParser
@@ -101,6 +98,7 @@ class PhotoFragment : ViewPagerFragment() {
 
     private lateinit var mView: ViewGroup
     private lateinit var mMedium: Medium
+    private var rotation = 0
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val context = requireContext()
@@ -171,9 +169,9 @@ class PhotoFragment : ViewPagerFragment() {
         setupVideoDuration()
         checkScreenDimensions()
         storeStateVariables()
-        if (!mIsFragmentVisible && activity is PhotoActivity) {
-            mIsFragmentVisible = true
-        }
+//        if (!mIsFragmentVisible && activity is PhotoActivity) {
+//            mIsFragmentVisible = true
+//        }
 
         if (mMedium.path.startsWith("content://") && !mMedium.path.startsWith("content://mms/")) {
             mMedium.path = requireContext().getRealPathFromURI(Uri.parse(mOriginalPath)) ?: mMedium.path
@@ -727,6 +725,42 @@ class PhotoFragment : ViewPagerFragment() {
 //                )
 //            }
 //        }
+    }
+
+    fun rotateImage(){
+
+        if(ivZoomImage.currentZoom <= 1F){
+            mView.ivZoomImage.currentZoom = 1.0f
+            rotation = if(rotation == 0){
+                270
+            }else{
+                0
+            }
+            val priority = if (mIsFragmentVisible) Priority.IMMEDIATE else Priority.NORMAL
+            val options = RequestOptions()
+                .signature(mMedium.getKey())
+                .format(DecodeFormat.PREFER_ARGB_8888)
+                .priority(priority)
+                .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+                .fitCenter()
+
+            options.transform(Rotate(rotation))
+            options.diskCacheStrategy(DiskCacheStrategy.NONE)
+
+            mView.ivZoomImage.background = ColorDrawable(Color.TRANSPARENT)
+            Glide.with(requireContext()).load(getFilePathToShow()).apply(options).listener(object : RequestListener<Drawable> {
+                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
+                    //TODO: something on exception
+                    mView.ivZoomImage.beGone()
+                    return false
+                }
+                override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
+                    //do something when picture already loaded
+                    mView.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(mView.context,R.color.bg_detail))
+                    return false
+                }
+            }).into(mView.ivZoomImage)
+        }
     }
 
     private fun addZoomableView() {

@@ -358,8 +358,4 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(AVOID_SHOWING_ALL_FILES_PROMPT, false)
         set(avoidShowingAllFilesPrompt) = prefs.edit().putBoolean(AVOID_SHOWING_ALL_FILES_PROMPT, avoidShowingAllFilesPrompt).apply()
 
-    var displayFileNames: Boolean
-        get() = prefs.getBoolean(DISPLAY_FILE_NAMES, false)
-        set(display) = prefs.edit().putBoolean(DISPLAY_FILE_NAMES, display).apply()
-
 }

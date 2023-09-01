@@ -92,12 +92,12 @@ import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.fragments.PhotoFragment
-import com.simplemobiletools.gallery.pro.fragments.VideoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
 import com.simplemobiletools.gallery.pro.helpers.GO_TO_NEXT_ITEM
 import com.simplemobiletools.gallery.pro.helpers.GO_TO_PREV_ITEM
 import com.simplemobiletools.gallery.pro.helpers.IS_VIEW_INTENT
+import com.simplemobiletools.gallery.pro.helpers.MEDIUM
 import com.simplemobiletools.gallery.pro.helpers.PATH
 import com.simplemobiletools.gallery.pro.helpers.PORTRAIT_PATH
 import com.simplemobiletools.gallery.pro.helpers.RECYCLE_BIN
@@ -191,6 +191,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private var isFocusViewPager = false
     private var isLoadPage = false
     private var isVideo = false
+    private var action = false
+
+    private lateinit var mMedium: Medium
 
 //    @MainThread
 //    override fun onBackPressed() {
@@ -618,9 +621,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                 if (event.action == MotionEvent.ACTION_UP) {
                     (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveTop()
-                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.rotation()
-//                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.animate()?.rotation(270f)
-//                        ?.start()
+//                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.rotation()
+                    (getCurrentFragment() as? PhotoFragment)?.rotateImage()
                 }
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
@@ -799,30 +801,51 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun initViewPager() {
-        val uri = intent.data
-        if (uri != null) {
-            var cursor: Cursor? = null
+        action = intent.getBooleanExtra("action", false)
+        Log.e("Media3 : ", action.toString())
+        if(action){
             try {
-                val proj = arrayOf(Images.Media.DATA)
-                cursor = contentResolver.query(uri, proj, null, null, null)
-                if (cursor?.moveToFirst() == true) {
-                    mPath = cursor.getStringValue(Images.Media.DATA)
-                }
-            } finally {
-                cursor?.close()
-            }
-        } else {
-            try {
+                mMedium = intent.getSerializableExtra(MEDIUM) as Medium
+                mMediaFiles.add(mMedium)
                 mPath = intent.getStringExtra(PATH) ?: ""
+                Log.e("Media4 : ", "$mMediaFiles")
+                Log.e("Media41 : ", "${mPath.getFilenameFromPath()}")
 
                 // make sure "Open Recycle Bin" works well with "Show all folders content"
                 mShowAll =
-                        config.showAll && (mPath.isNotEmpty() && !mPath.startsWith(recycleBinPath))
+                    config.showAll && (mPath.isNotEmpty() && !mPath.startsWith(recycleBinPath))
             } catch (e: Exception) {
                 showErrorToast(e)
                 finish()
                 return
+            }
+        }else{
+            val uri = intent.data
+            if (uri != null) {
+                var cursor: Cursor? = null
+                try {
+                    val proj = arrayOf(Images.Media.DATA)
+                    cursor = contentResolver.query(uri, proj, null, null, null)
+                    if (cursor?.moveToFirst() == true) {
+                        mPath = cursor.getStringValue(Images.Media.DATA)
+                    }
+                } finally {
+                    cursor?.close()
+                }
+            } else {
+                try {
+                    mPath = intent.getStringExtra(PATH) ?: ""
+
+                    // make sure "Open Recycle Bin" works well with "Show all folders content"
+                    mShowAll =
+                        config.showAll && (mPath.isNotEmpty() && !mPath.startsWith(recycleBinPath))
+                } catch (e: Exception) {
+                    showErrorToast(e)
+                    finish()
+                    return
+                }
             }
         }
 
@@ -849,7 +872,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return
         }
 
-        if (!getDoesFilePathExist(mPath) && getPortraitPath() == "") {
+        if (!getDoesFilePathExist(mPath) && getPortraitPath() == "" && !action) {
+            Log.e("Media5 : ", "${!getDoesFilePathExist(mPath)}")
             finish()
             return
         }
@@ -1079,9 +1103,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         swipeToNextMedium()
                     }
                 }, mSlideshowInterval * 1000L)
-            } else {
-                (getCurrentFragment() as? VideoFragment)!!.playVideo()
             }
+//            else {
+//                (getCurrentFragment() as? VideoFragment)!!.playVideo()
+//            }
         }
     }
 
@@ -1171,10 +1196,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return
         }
 
-        val isPlaying = (getCurrentFragment() as? VideoFragment)?.mIsPlaying == true
-        if (!ignorePlayingVideos && isPlaying && !isExternalIntent()) {
-            return
-        }
+//        val isPlaying = (getCurrentFragment() as? VideoFragment)?.mIsPlaying == true
+//        if (!ignorePlayingVideos && isPlaying && !isExternalIntent()) {
+//            return
+//        }
 
         refreshUI(media, refetchViewPagerPosition)
     }
@@ -1184,16 +1209,31 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         mMediaFiles = media
 
         if (refetchViewPagerPosition || mPos == -1) {
-            mPos = getPositionInList(media)
+            mPos = if(action){
+                getPositionInNameList(media)
+            }else{
+                getPositionInList(media)
+            }
             if (mPos == -1) {
                 min(mPos, media.lastIndex)
             }
         }
 
+        Log.e("Media6 : ", "${mMediaFiles.toMutableList()}")
         updatePagerItems(mMediaFiles.toMutableList())
 
 //        initBottomActionsLayout()
 
+    }
+
+    private fun getPositionInNameList(items: MutableList<Medium>): Int {
+        mPos = 0
+        for ((i, medium) in items.withIndex()) {
+            if (medium.name == mPath.getFilenameFromPath()) {
+                return i
+            }
+        }
+        return mPos
     }
 
     private fun getPositionInList(items: MutableList<Medium>): Int {
@@ -1575,24 +1615,24 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 return true
             }
         }
-//        if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-//            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
-//            if (zoom != null) {
-//                if(zoom > 1F){
-//                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
-//                    return false
-//                }
-//            }
-//        }
-//        if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-//            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
-//            if (zoom != null) {
-//                if(zoom > 1F){
-//                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
-//                    return false
-//                }
-//            }
-//        }
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+            if (zoom != null) {
+                if(zoom > 1F){
+                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
+                    return false
+                }
+            }
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+            if (zoom != null) {
+                if(zoom > 1F){
+                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
+                    return false
+                }
+            }
+        }
         return super.dispatchKeyEvent(event)
     }
 }

@@ -1,6 +1,5 @@
 package com.simplemobiletools.gallery.pro.adapters
 
-import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.Menu
@@ -10,7 +9,6 @@ import com.bumptech.glide.Glide
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import com.simplemobiletools.commons.activities.BaseSimpleActivity
 import com.simplemobiletools.commons.adapters.MyRecyclerViewAdapter
-import com.simplemobiletools.commons.extensions.applyColorFilter
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getOTGPublicPath
@@ -181,7 +179,7 @@ class MediaAdapter(
 //                0
 //            }
 
-            val sizeInDP = 4
+            val sizeInDP = 2.5
 
             val marginInDp = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, sizeInDP.toFloat(), resources

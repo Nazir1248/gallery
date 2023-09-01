@@ -13,12 +13,10 @@ import android.view.ScaleGestureDetector
 import android.view.ViewConfiguration
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.widget.ImageView
 import android.widget.OverScroller
 import androidx.core.animation.doOnCancel
 import androidx.core.animation.doOnEnd
 import androidx.core.view.ViewCompat
-import java.math.BigDecimal
 import java.text.DecimalFormat
 import kotlin.math.absoluteValue
 
@@ -165,7 +163,6 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
                 if (scaleDetector.isInProgress) return false
                 val xAbs = distanceX.absoluteValue
                 val yAbs = distanceY.absoluteValue
-//                Log.e("Zoom : ", "$xAbs $yAbs")
                 if (currentScale <= MIN_SCALE) {
                     if (swipeToDismissEnabled && yAbs > xAbs) {
                         handlingDismiss = true
@@ -259,8 +256,7 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
     }
 
     fun rotation(){
-//        baseMatrix.postScale(1.0f, 1.0f, viewWidth.toFloat(), viewHeight.toFloat())
-//        baseMatrix.postTranslate(viewHeight.toFloat(), viewWidth.toFloat());
+//        Log.e("Zoom : ", "$viewWidth $viewHeight")
         if(currentScale <= MIN_SCALE){
             currentRotation = if(currentRotation == 0F || currentRotation == -270F){
                 270F
@@ -269,22 +265,6 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
             }
             baseMatrix.postRotate(currentRotation, viewWidth / 2F, viewHeight / 2F)
             updateMatrix(baseMatrix)
-        }
-
-//        animateRotate(0f,270f)
-    }
-
-    private fun getClosestRightAngle(degrees: Double) = Math.round(degrees / 90f) * 90.0
-
-    private fun animateRotate(startZoom: Float, endZoom: Float) {
-        zoomAnimator = ValueAnimator.ofFloat(startZoom, endZoom).apply {
-            duration = VALUE_ANIMATOR_DURATION
-            addUpdateListener {
-                baseMatrix.postRotate(it.animatedValue as Float, viewWidth / 2F, viewHeight / 2F)
-                updateMatrix(baseMatrix)
-            }
-            interpolator = zoomInterpolator
-            start()
         }
     }
 

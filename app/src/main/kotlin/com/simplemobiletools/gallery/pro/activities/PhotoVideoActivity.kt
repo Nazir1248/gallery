@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.text.Html
+import android.util.Log
 import android.widget.RelativeLayout
 import com.simplemobiletools.commons.dialogs.PropertiesDialog
 import com.simplemobiletools.commons.extensions.*
@@ -14,7 +15,6 @@ import com.simplemobiletools.commons.helpers.*
 import com.simplemobiletools.gallery.pro.*
 import com.simplemobiletools.gallery.pro.extensions.*
 import com.simplemobiletools.gallery.pro.fragments.PhotoFragment
-import com.simplemobiletools.gallery.pro.fragments.VideoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.*
 import com.simplemobiletools.gallery.pro.models.Medium
@@ -70,10 +70,10 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
 
         var filename = getFilenameFromUri(mUri!!)
         mIsFromGallery = intent.getBooleanExtra(IS_FROM_GALLERY, false)
-        if (mIsFromGallery && filename.isVideoFast() && config.openVideosOnSeparateScreen) {
-            launchVideoPlayer()
-            return
-        }
+//        if (mIsFromGallery && filename.isVideoFast() && config.openVideosOnSeparateScreen) {
+//            launchVideoPlayer()
+//            return
+//        }
 
         if (intent.extras?.containsKey(REAL_FILE_PATH) == true) {
             val realPath = intent.extras!!.getString(REAL_FILE_PATH)
@@ -138,45 +138,13 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
         bundle.putSerializable(MEDIUM, mMedium)
 
         if (savedInstanceState == null) {
-            mFragment = if (mIsVideo) VideoFragment() else PhotoFragment()
-            mFragment!!.listener = this
-            mFragment!!.arguments = bundle
-            supportFragmentManager.beginTransaction().replace(R.id.fragment_placeholder, mFragment!!).commit()
+            Log.e("Media1 : ", "${mUri}")
+            sendViewPagerIntent(mUri.toString())
+//            mFragment = PhotoFragment()
+//            mFragment!!.listener = this
+//            mFragment!!.arguments = bundle
+//            supportFragmentManager.beginTransaction().replace(R.id.fragment_placeholder, mFragment!!).commit()
         }
-    }
-
-    private fun launchVideoPlayer() {
-        val newUri = getFinalUriFromPath(mUri.toString(), BuildConfig.APPLICATION_ID)
-        if (newUri == null) {
-            toast(R.string.unknown_error_occurred)
-            return
-        }
-
-        var isPanorama = false
-        val realPath = intent?.extras?.getString(REAL_FILE_PATH) ?: ""
-        try {
-            if (realPath.isNotEmpty()) {
-                val fis = FileInputStream(File(realPath))
-                parseFileChannel(realPath, fis.channel, 0, 0, 0) {
-                    isPanorama = true
-                }
-            }
-        } catch (ignored: Exception) {
-        } catch (ignored: OutOfMemoryError) {
-        }
-
-        hideKeyboard()
-            val mimeType = getUriMimeType(mUri.toString(), newUri)
-            Intent(applicationContext, VideoPlayerActivity::class.java).apply {
-                setDataAndType(newUri, mimeType)
-                addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT)
-                if (intent.extras != null) {
-                    putExtras(intent.extras!!)
-                }
-
-                startActivity(this)
-            }
-        finish()
     }
 
     private fun sendViewPagerIntent(path: String) {
@@ -192,10 +160,8 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
     }
 
     private fun openViewPager(path: String) {
-        if (!intent.getBooleanExtra(IS_FROM_GALLERY, false)) {
-            MediaActivity.mMedia.clear()
-        }
         runOnUiThread {
+            Log.e("Media2 : ", "${path}")
             hideKeyboard()
             Intent(this, ViewPagerActivity::class.java).apply {
                 putExtra(SKIP_AUTHENTICATION, intent.getBooleanExtra(SKIP_AUTHENTICATION, false))
@@ -203,9 +169,26 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
                 putExtra(IS_VIEW_INTENT, true)
                 putExtra(IS_FROM_GALLERY, mIsFromGallery)
                 putExtra(PATH, path)
+                putExtra(MEDIUM, mMedium)
+                putExtra("action", true)
                 startActivity(this)
+                finish()
             }
         }
+//        if (!intent.getBooleanExtra(IS_FROM_GALLERY, false)) {
+//            MediaActivity.mMedia.clear()
+//        }
+//        runOnUiThread {
+//            hideKeyboard()
+//            Intent(this, ViewPagerActivity::class.java).apply {
+//                putExtra(SKIP_AUTHENTICATION, intent.getBooleanExtra(SKIP_AUTHENTICATION, false))
+//                putExtra(SHOW_FAVORITES, intent.getBooleanExtra(SHOW_FAVORITES, false))
+//                putExtra(IS_VIEW_INTENT, true)
+//                putExtra(IS_FROM_GALLERY, mIsFromGallery)
+//                putExtra(PATH, path)
+//                startActivity(this)
+//            }
+//        }
     }
 
     private fun isPathPresentInMediaStore(path: String): Boolean {
@@ -222,10 +205,6 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
         }
 
         return false
-    }
-
-    private fun showProperties() {
-        PropertiesDialog(this, mUri!!.path!!)
     }
 
     private fun isFileTypeVisible(path: String): Boolean {
