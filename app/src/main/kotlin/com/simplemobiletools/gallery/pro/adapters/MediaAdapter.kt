@@ -179,7 +179,7 @@ class MediaAdapter(
 //                0
 //            }
 
-            val sizeInDP = 2.5
+            val sizeInDP = 5.5
 
             val marginInDp = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, sizeInDP.toFloat(), resources

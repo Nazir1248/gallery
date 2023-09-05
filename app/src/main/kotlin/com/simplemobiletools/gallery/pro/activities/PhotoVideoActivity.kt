@@ -9,7 +9,6 @@ import android.provider.MediaStore
 import android.text.Html
 import android.util.Log
 import android.widget.RelativeLayout
-import com.simplemobiletools.commons.dialogs.PropertiesDialog
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.*
 import com.simplemobiletools.gallery.pro.*
@@ -19,7 +18,6 @@ import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.*
 import com.simplemobiletools.gallery.pro.models.Medium
 import java.io.File
-import java.io.FileInputStream
 
 open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentListener {
     private var mMedium: Medium? = null
@@ -48,25 +46,25 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
     }
 
     private fun checkIntent(savedInstanceState: Bundle? = null) {
-        if (intent.data == null && intent.action == Intent.ACTION_VIEW) {
-            hideKeyboard()
-            startActivity(Intent(this, MediaActivity::class.java))
-            finish()
-            return
-        }
+//        if (intent.data == null && intent.action == Intent.ACTION_VIEW) {
+//            hideKeyboard()
+//            startActivity(Intent(this, MediaActivity::class.java))
+//            finish()
+//            return
+//        }
 
         mUri = intent.data ?: return
-        val uri = mUri.toString()
-        if (uri.startsWith("content:/") && uri.contains("/storage/") && !intent.getBooleanExtra(IS_IN_RECYCLE_BIN, false)) {
-            val guessedPath = uri.substring(uri.indexOf("/storage/"))
-            if (getDoesFilePathExist(guessedPath)) {
-                val extras = intent.extras ?: Bundle()
-                extras.apply {
-                    putString(REAL_FILE_PATH, guessedPath)
-                    intent.putExtras(this)
-                }
-            }
-        }
+//        val uri = mUri.toString()
+//        if (uri.startsWith("content:/") && uri.contains("/storage/") && !intent.getBooleanExtra(IS_IN_RECYCLE_BIN, false)) {
+//            val guessedPath = uri.substring(uri.indexOf("/storage/"))
+//            if (getDoesFilePathExist(guessedPath)) {
+//                val extras = intent.extras ?: Bundle()
+//                extras.apply {
+//                    putString(REAL_FILE_PATH, guessedPath)
+//                    intent.putExtras(this)
+//                }
+//            }
+//        }
 
         var filename = getFilenameFromUri(mUri!!)
         mIsFromGallery = intent.getBooleanExtra(IS_FROM_GALLERY, false)
@@ -75,48 +73,48 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
 //            return
 //        }
 
-        if (intent.extras?.containsKey(REAL_FILE_PATH) == true) {
-            val realPath = intent.extras!!.getString(REAL_FILE_PATH)
-            if (realPath != null && getDoesFilePathExist(realPath)) {
-                val isFileFolderHidden = (File(realPath).isHidden || File(realPath.getParentPath(), NOMEDIA).exists() || realPath.contains("/."))
-                val preventShowingHiddenFile = (isRPlus() && !isExternalStorageManager()) && isFileFolderHidden
-                if (!preventShowingHiddenFile) {
-                    if (realPath.getFilenameFromPath().contains('.') || filename.contains('.')) {
-                        if (isFileTypeVisible(realPath)) {
-
-                            sendViewPagerIntent(realPath)
-                            finish()
-                            return
-                        }
-                    } else {
-                        filename = realPath.getFilenameFromPath()
-                    }
-                }
-            }
-        }
-
-        if (mUri!!.scheme == "file") {
-            if (filename.contains('.')) {
-                rescanPaths(arrayListOf(mUri!!.path!!))
-                sendViewPagerIntent(mUri!!.path!!)
-                finish()
-            }
-            return
-        } else {
-            val realPath = applicationContext.getRealPathFromURI(mUri!!) ?: ""
-            val isFileFolderHidden = (File(realPath).isHidden || File(realPath.getParentPath(), NOMEDIA).exists() || realPath.contains("/."))
-            val preventShowingHiddenFile = (isRPlus() && !isExternalStorageManager()) && isFileFolderHidden
-            if (!preventShowingHiddenFile) {
-                if (realPath != mUri.toString() && realPath.isNotEmpty() && mUri!!.authority != "mms" && filename.contains('.') && getDoesFilePathExist(realPath)) {
-                    if (isFileTypeVisible(realPath)) {
-                        rescanPaths(arrayListOf(mUri!!.path!!))
-                        sendViewPagerIntent(realPath)
-                        finish()
-                        return
-                    }
-                }
-            }
-        }
+//        if (intent.extras?.containsKey(REAL_FILE_PATH) == true) {
+//            val realPath = intent.extras!!.getString(REAL_FILE_PATH)
+//            if (realPath != null && getDoesFilePathExist(realPath)) {
+//                val isFileFolderHidden = (File(realPath).isHidden || File(realPath.getParentPath(), NOMEDIA).exists() || realPath.contains("/."))
+//                val preventShowingHiddenFile = (isRPlus() && !isExternalStorageManager()) && isFileFolderHidden
+//                if (!preventShowingHiddenFile) {
+//                    if (realPath.getFilenameFromPath().contains('.') || filename.contains('.')) {
+//                        if (isFileTypeVisible(realPath)) {
+//
+//                            sendViewPagerIntent(realPath)
+//                            finish()
+//                            return
+//                        }
+//                    } else {
+//                        filename = realPath.getFilenameFromPath()
+//                    }
+//                }
+//            }
+//        }
+//
+//        if (mUri!!.scheme == "file") {
+//            if (filename.contains('.')) {
+//                rescanPaths(arrayListOf(mUri!!.path!!))
+//                sendViewPagerIntent(mUri!!.path!!)
+//                finish()
+//            }
+//            return
+//        } else {
+//            val realPath = applicationContext.getRealPathFromURI(mUri!!) ?: ""
+//            val isFileFolderHidden = (File(realPath).isHidden || File(realPath.getParentPath(), NOMEDIA).exists() || realPath.contains("/."))
+//            val preventShowingHiddenFile = (isRPlus() && !isExternalStorageManager()) && isFileFolderHidden
+//            if (!preventShowingHiddenFile) {
+//                if (realPath != mUri.toString() && realPath.isNotEmpty() && mUri!!.authority != "mms" && filename.contains('.') && getDoesFilePathExist(realPath)) {
+//                    if (isFileTypeVisible(realPath)) {
+//                        rescanPaths(arrayListOf(mUri!!.path!!))
+//                        sendViewPagerIntent(realPath)
+//                        finish()
+//                        return
+//                    }
+//                }
+//            }
+//        }
 
 
         checkNotchSupport()
@@ -148,15 +146,16 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
     }
 
     private fun sendViewPagerIntent(path: String) {
-        ensureBackgroundThread {
-            if (isPathPresentInMediaStore(path)) {
-                openViewPager(path)
-            } else {
-                rescanPath(path) {
-                    openViewPager(path)
-                }
-            }
-        }
+        openViewPager(path)
+//        ensureBackgroundThread {
+//            if (isPathPresentInMediaStore(path)) {
+//                openViewPager(path)
+//            } else {
+//                rescanPath(path) {
+//                    openViewPager(path)
+//                }
+//            }
+//        }
     }
 
     private fun openViewPager(path: String) {

@@ -732,7 +732,7 @@ class PhotoFragment : ViewPagerFragment() {
         if(ivZoomImage.currentZoom <= 1F){
             mView.ivZoomImage.currentZoom = 1.0f
             rotation = if(rotation == 0){
-                270
+                90
             }else{
                 0
             }

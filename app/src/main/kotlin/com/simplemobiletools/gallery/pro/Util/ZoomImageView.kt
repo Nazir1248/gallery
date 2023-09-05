@@ -258,10 +258,10 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
     fun rotation(){
 //        Log.e("Zoom : ", "$viewWidth $viewHeight")
         if(currentScale <= MIN_SCALE){
-            currentRotation = if(currentRotation == 0F || currentRotation == -270F){
-                270F
+            currentRotation = if(currentRotation == 0F || currentRotation == -90F){
+                90F
             }else{
-                -270F
+                -90F
             }
             baseMatrix.postRotate(currentRotation, viewWidth / 2F, viewHeight / 2F)
             updateMatrix(baseMatrix)
@@ -504,10 +504,10 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
         }
 
     companion object {
-        const val MAX_SCALE = 6F
+        const val MAX_SCALE = 9F
         const val MIN_SCALE = 1F
         const val MID_SCALE = 3F
-        const val MID_SCALE1 = 6F
+        const val MID_SCALE1 = 9F
         private const val VALUE_ANIMATOR_DURATION = 300L
     }
 
