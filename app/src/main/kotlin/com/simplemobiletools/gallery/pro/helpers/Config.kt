@@ -23,12 +23,12 @@ class Config(context: Context) : BaseConfig(context) {
         if (path.isEmpty()) {
             groupBy = value
         } else {
-            prefs.edit().putInt(GROUP_FOLDER_PREFIX + path.toLowerCase(), value).apply()
+            prefs.edit().putInt(GROUP_FOLDER_PREFIX + path.lowercase(Locale.ROOT), value).apply()
         }
     }
 
     fun getFolderGrouping(path: String): Int {
-        var groupBy = prefs.getInt(GROUP_FOLDER_PREFIX + path.toLowerCase(), groupBy)
+        var groupBy = prefs.getInt(GROUP_FOLDER_PREFIX + path.lowercase(Locale.ROOT), groupBy)
         if (path != SHOW_ALL && groupBy and GROUP_BY_FOLDER != 0) {
             groupBy -= GROUP_BY_FOLDER + 1
         }
@@ -36,7 +36,7 @@ class Config(context: Context) : BaseConfig(context) {
     }
 
 
-    fun getFolderViewType(path: String) = prefs.getInt(VIEW_TYPE_PREFIX + path.toLowerCase(), viewTypeFiles)
+    fun getFolderViewType(path: String) = prefs.getInt(VIEW_TYPE_PREFIX + path.lowercase(Locale.ROOT), viewTypeFiles)
 
     var shouldShowHidden = showHiddenMedia || temporarilyShowHidden
 
@@ -255,16 +255,18 @@ class Config(context: Context) : BaseConfig(context) {
         set(bottomActions) = prefs.edit().putBoolean(BOTTOM_ACTIONS, bottomActions).apply()
 
     fun removeLastVideoPosition(path: String) {
-        prefs.edit().remove("$LAST_VIDEO_POSITION_PREFIX${path.toLowerCase()}").apply()
+        prefs.edit().remove("$LAST_VIDEO_POSITION_PREFIX${path.lowercase(Locale.ROOT)}").apply()
     }
 
     fun saveLastVideoPosition(path: String, value: Int) {
         if (path.isNotEmpty()) {
-            prefs.edit().putInt("$LAST_VIDEO_POSITION_PREFIX${path.toLowerCase()}", value).apply()
+            prefs.edit().putInt("$LAST_VIDEO_POSITION_PREFIX${path.lowercase(Locale.ROOT)}", value).apply()
         }
     }
 
-    fun getLastVideoPosition(path: String) = prefs.getInt("$LAST_VIDEO_POSITION_PREFIX${path.toLowerCase()}", 0)
+    fun getLastVideoPosition(path: String) = prefs.getInt("$LAST_VIDEO_POSITION_PREFIX${path.lowercase(
+        Locale.ROOT
+    )}", 0)
 
     fun getAllLastVideoPositions() = prefs.all.filterKeys {
         it.startsWith(LAST_VIDEO_POSITION_PREFIX)

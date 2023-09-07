@@ -584,10 +584,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     var r = Runnable {
         fragmentClicked()
     }
-    private var dPadUpKeyPress = false
-    private var dPadDownKeyPress = false
-    private var dPadLeftKeyPress = false
-    private var dPadRightKeyPress = false
 
     private fun initNewUi() {
         relBack.setOnClickListener {
@@ -625,20 +621,52 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                 if (event.action == MotionEvent.ACTION_DOWN) {
-                    if(!dPadUpKeyPress){
-                        dPadUpKeyPress = true
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveTop()
-                        (getCurrentFragment() as? PhotoFragment)?.rotateImage()
-                    }
-                }
-                if(event.action == MotionEvent.ACTION_UP){
-                    dPadUpKeyPress = false
+                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveTop()
+                    (getCurrentFragment() as? PhotoFragment)?.rotateImage()
                 }
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 if (event.action == MotionEvent.ACTION_DOWN) {
-                    if(!dPadDownKeyPress){
-                        dPadDownKeyPress = true
+                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveBottom()
+                    val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                    if (zoom != null) {
+                        if(zoom <= 1F){
+                            llDetails.performClick()
+                        }
+                    }
+                }
+            }
+            if(!isFocusViewPager){
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (event.action == MotionEvent.ACTION_UP) {
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
+                        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                        if (zoom != null) {
+                            if(zoom <= 1F){
+                                view_pager.setCurrentItem(view_pager.currentItem - 1, true)
+                            }
+                        }
+                    }
+                }
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    if (event.action == MotionEvent.ACTION_UP) {
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
+                        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                        if (zoom != null) {
+                            if(zoom <= 1F){
+                                view_pager.setCurrentItem(view_pager.currentItem + 1, true)
+                            }
+                        }
+                    }
+                }
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    if (event.action == MotionEvent.ACTION_UP) {
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveTop()
+                        (getCurrentFragment() as? PhotoFragment)?.rotateImage()
+                    }
+                }
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (event.action == MotionEvent.ACTION_UP) {
                         (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveBottom()
                         val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
                         if (zoom != null) {
@@ -646,45 +674,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                 llDetails.performClick()
                             }
                         }
-                    }
-                }
-                if(event.action == MotionEvent.ACTION_UP){
-                    dPadDownKeyPress = false
-                }
-            }
-            if(!isFocusViewPager){
-                if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    if (event.action == MotionEvent.ACTION_DOWN) {
-                        if(!dPadLeftKeyPress){
-                            dPadLeftKeyPress = true
-                            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
-                            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
-                            if (zoom != null) {
-                                if(zoom <= 1F){
-                                    view_pager.setCurrentItem(view_pager.currentItem - 1, true)
-                                }
-                            }
-                        }
-                    }
-                    if(event.action == MotionEvent.ACTION_UP){
-                        dPadLeftKeyPress = false
-                    }
-                }
-                if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    if (event.action == MotionEvent.ACTION_DOWN) {
-                        if(!dPadRightKeyPress){
-                            dPadRightKeyPress = true
-                            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
-                            val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
-                            if (zoom != null) {
-                                if(zoom <= 1F){
-                                    view_pager.setCurrentItem(view_pager.currentItem + 1, true)
-                                }
-                            }
-                        }
-                    }
-                    if(event.action == MotionEvent.ACTION_UP){
-                        dPadRightKeyPress = false
                     }
                 }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
@@ -1645,38 +1634,24 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                if(!dPadLeftKeyPress){
-                    dPadLeftKeyPress = true
-                    val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
-                    if (zoom != null) {
-                        if(zoom > 1F){
-                            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
-                            return false
-                        }
+                val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                if (zoom != null) {
+                    if(zoom > 1F){
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
+                        return false
                     }
                 }
-                return false
-            }
-            if(event.action == MotionEvent.ACTION_UP){
-                dPadLeftKeyPress = false
             }
         }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                if(!dPadRightKeyPress){
-                    dPadRightKeyPress = true
-                    val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
-                    if (zoom != null) {
-                        if(zoom > 1F){
-                            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
-                            return false
-                        }
+                val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                if (zoom != null) {
+                    if(zoom > 1F){
+                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
+                        return false
                     }
                 }
-                return false
-            }
-            if(event.action == MotionEvent.ACTION_UP){
-                dPadRightKeyPress = false
             }
         }
         return super.dispatchKeyEvent(event)

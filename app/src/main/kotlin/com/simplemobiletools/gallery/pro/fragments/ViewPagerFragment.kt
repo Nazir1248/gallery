@@ -112,6 +112,7 @@ abstract class ViewPagerFragment : Fragment() {
         return ""
     }
 
+    @Suppress("DEPRECATION")
     private fun getLatLonAltitude(path: String): String {
         var result = ""
         val exif = try {
