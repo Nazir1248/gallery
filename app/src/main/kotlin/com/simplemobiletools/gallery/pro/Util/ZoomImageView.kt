@@ -13,6 +13,7 @@ import android.view.ViewConfiguration
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.OverScroller
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.animation.doOnCancel
 import androidx.core.animation.doOnEnd
 import androidx.core.view.ViewCompat
@@ -20,7 +21,7 @@ import java.text.DecimalFormat
 import kotlin.math.absoluteValue
 
 
-class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
+class ZoomImageView : AppCompatImageView {
 
     private val textPaint = Paint()
     private val zoomMatrix = Matrix()
@@ -506,7 +507,7 @@ class ZoomImageView : androidx.appcompat.widget.AppCompatImageView {
         const val MAX_SCALE = 9F
         const val MIN_SCALE = 1F
         const val MID_SCALE = 3F
-        const val MID_SCALE1 = 9F
+        const val MID_SCALE1 = 8F
         private const val VALUE_ANIMATOR_DURATION = 300L
     }
 

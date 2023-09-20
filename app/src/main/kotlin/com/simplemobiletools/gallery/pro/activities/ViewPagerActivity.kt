@@ -1332,46 +1332,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     override fun launchViewVideoIntent(path: String) {
         hideKeyboard()
-        ensureBackgroundThread {
-            val newUri = getFinalUriFromPath(path, BuildConfig.APPLICATION_ID)
-                    ?: return@ensureBackgroundThread
-            val mimeType = getUriMimeType(path, newUri)
-            Intent().apply {
-                action = Intent.ACTION_VIEW
-                setDataAndType(newUri, mimeType)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                putExtra(IS_FROM_GALLERY, true)
-                putExtra(REAL_FILE_PATH, path)
-                putExtra(SHOW_PREV_ITEM, view_pager.currentItem != 0)
-                putExtra(SHOW_NEXT_ITEM, view_pager.currentItem != mMediaFiles.lastIndex)
-
-                try {
-//                    startActivityForResult(this, REQUEST_VIEW_VIDEO)
-                    viewVideoResultLauncher.launch(this)
-                } catch (e: ActivityNotFoundException) {
-                    if (!tryGenericMimeType(this, mimeType, newUri)) {
-                        toast(R.string.no_app_found)
-                    }
-                } catch (e: Exception) {
-                    showErrorToast(e)
-                }
-            }
-        }
-    }
-
-    var viewVideoResultLauncher = registerForActivityResult<Intent, ActivityResult>(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val data = result.data
-            if (data != null) {
-                if (data.getBooleanExtra(GO_TO_NEXT_ITEM, false)) {
-                    goToNextItem()
-                } else if (data.getBooleanExtra(GO_TO_PREV_ITEM, false)) {
-                    goToPrevItem()
-                }
-            }
-        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

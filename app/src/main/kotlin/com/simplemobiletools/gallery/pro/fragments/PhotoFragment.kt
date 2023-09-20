@@ -1,6 +1,7 @@
 package com.simplemobiletools.gallery.pro.fragments
 
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -60,6 +61,7 @@ import org.apache.sanselan.formats.jpeg.JpegImageParser
 import pl.droidsonroids.gif.InputSource
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import kotlin.math.ceil
 
 class PhotoFragment : ViewPagerFragment() {
@@ -266,8 +268,10 @@ class PhotoFragment : ViewPagerFragment() {
             try {
                 if (context != null) {
                     Glide.with(requireContext()).clear(mView.gestures_view)
+                    Glide.with(requireContext()).clear(mView.ivZoomImage)
                 }
             } catch (ignored: Exception) {
+                ignored.printStackTrace()
             }
         }
 
@@ -345,10 +349,10 @@ class PhotoFragment : ViewPagerFragment() {
     }
 
     private fun measureScreen() {
-        val metrics = DisplayMetrics()
-        activity?.windowManager?.defaultDisplay?.getRealMetrics(metrics)
-        mScreenWidth = metrics.widthPixels
-        mScreenHeight = metrics.heightPixels
+//        val metrics = DisplayMetrics()
+//        activity?.windowManager?.defaultDisplay?.getRealMetrics(metrics)
+        mScreenWidth = Resources.getSystem().displayMetrics.widthPixels
+        mScreenHeight = Resources.getSystem().displayMetrics.heightPixels
     }
 
     private fun photoFragmentVisibilityChanged(isVisible: Boolean) {
@@ -704,7 +708,23 @@ class PhotoFragment : ViewPagerFragment() {
 //            }).into(mView.ivZoomImage)
         mView.ivZoomImage.beVisible()
         mView.ivZoomImage.background = ColorDrawable(Color.TRANSPARENT)
-        Glide.with(requireContext()).load(getFilePathToShow()).listener(object : RequestListener<Drawable> {
+
+        val resizeWidth = mScreenWidth * 1.8
+        val resizeHeight = mScreenHeight * 1.8
+
+        val priority = Priority.IMMEDIATE
+        val options = RequestOptions()
+            .signature(mMedium.getKey())
+            .format(DecodeFormat.PREFER_ARGB_8888)
+            .priority(priority)
+            .diskCacheStrategy(DiskCacheStrategy.DATA)
+            .override(resizeWidth.toInt(),resizeHeight.toInt())
+//            .override(Target.SIZE_ORIGINAL)
+            .dontTransform()
+
+        options.transform(Rotate(rotation))
+
+        Glide.with(requireContext()).load(getFilePathToShow()).apply(options).listener(object : RequestListener<Drawable> {
             override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
                 //TODO: something on exception
                 mView.ivZoomImage.beGone()
@@ -736,30 +756,33 @@ class PhotoFragment : ViewPagerFragment() {
             }else{
                 0
             }
-            val priority = if (mIsFragmentVisible) Priority.IMMEDIATE else Priority.NORMAL
-            val options = RequestOptions()
-                .signature(mMedium.getKey())
-                .format(DecodeFormat.PREFER_ARGB_8888)
-                .priority(priority)
-                .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
-                .fitCenter()
-
-            options.transform(Rotate(rotation))
-            options.diskCacheStrategy(DiskCacheStrategy.NONE)
-
-            mView.ivZoomImage.background = ColorDrawable(Color.TRANSPARENT)
-            Glide.with(requireContext()).load(getFilePathToShow()).apply(options).listener(object : RequestListener<Drawable> {
-                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
-                    //TODO: something on exception
-                    mView.ivZoomImage.beGone()
-                    return false
-                }
-                override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
-                    //do something when picture already loaded
-                    mView.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(mView.context,R.color.bg_detail))
-                    return false
-                }
-            }).into(mView.ivZoomImage)
+            mCurrentRotationDegrees = rotation
+            loadImage()
+//            val priority = if (mIsFragmentVisible) Priority.IMMEDIATE else Priority.NORMAL
+//            val options = RequestOptions()
+//                .signature(mMedium.getKey())
+//                .format(DecodeFormat.PREFER_ARGB_8888)
+//                .priority(priority)
+//                .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+//                .override(Target.SIZE_ORIGINAL)
+//                .dontTransform()
+//
+//            options.transform(Rotate(rotation))
+//            options.diskCacheStrategy(DiskCacheStrategy.NONE)
+//
+//            mView.ivZoomImage.background = ColorDrawable(Color.TRANSPARENT)
+//            Glide.with(requireContext()).load(getFilePathToShow()).apply(options).listener(object : RequestListener<Drawable> {
+//                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
+//                    //TODO: something on exception
+//                    mView.ivZoomImage.beGone()
+//                    return false
+//                }
+//                override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
+//                    //do something when picture already loaded
+//                    mView.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(mView.context,R.color.bg_detail))
+//                    return false
+//                }
+//            }).into(mView.ivZoomImage)
         }
     }
 
@@ -841,7 +864,7 @@ class PhotoFragment : ViewPagerFragment() {
     private fun getMinTileDpi(): Int {
         val metrics = resources.displayMetrics
         val averageDpi = (metrics.xdpi + metrics.ydpi) / 2
-        val device = "${Build.BRAND} ${Build.MODEL}".toLowerCase()
+        val device = "${Build.BRAND} ${Build.MODEL}".lowercase(Locale.ROOT)
         return when {
             WEIRD_DEVICES.contains(device) -> WEIRD_TILE_DPI
             averageDpi > 400 -> HIGH_TILE_DPI
