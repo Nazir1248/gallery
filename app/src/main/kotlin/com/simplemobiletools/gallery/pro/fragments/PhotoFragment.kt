@@ -709,15 +709,16 @@ class PhotoFragment : ViewPagerFragment() {
         mView.ivZoomImage.beVisible()
         mView.ivZoomImage.background = ColorDrawable(Color.TRANSPARENT)
 
-        val resizeWidth = mScreenWidth * 1.8
-        val resizeHeight = mScreenHeight * 1.8
+        val resizeWidth = mScreenWidth * 2.0
+        val resizeHeight = mScreenHeight * 2.0
 
         val priority = Priority.IMMEDIATE
         val options = RequestOptions()
             .signature(mMedium.getKey())
             .format(DecodeFormat.PREFER_ARGB_8888)
             .priority(priority)
-            .diskCacheStrategy(DiskCacheStrategy.DATA)
+            .diskCacheStrategy(DiskCacheStrategy.NONE)
+            .centerInside()
             .override(resizeWidth.toInt(),resizeHeight.toInt())
 //            .override(Target.SIZE_ORIGINAL)
             .dontTransform()
@@ -726,7 +727,6 @@ class PhotoFragment : ViewPagerFragment() {
 
         Glide.with(requireContext()).load(getFilePathToShow()).apply(options).listener(object : RequestListener<Drawable> {
             override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
-                //TODO: something on exception
                 mView.ivZoomImage.beGone()
                 return false
             }

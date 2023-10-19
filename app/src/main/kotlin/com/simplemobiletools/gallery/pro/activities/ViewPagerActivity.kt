@@ -298,17 +298,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //            .setBlurRadius(radius)
     }
 
-    private fun setupDeleteBlur() {
-
-//        val radius = 5f
-//
-//        val windowBackground = window.decorView.background
-//        val algorithm = getBlurAlgorithm()
-//        blurDelete.setupWith(fragment_holder, algorithm)
-//            .setFrameClearDrawable(windowBackground)
-//            .setBlurRadius(radius)
-    }
-
     @NonNull
     private fun getBlurAlgorithm(): BlurAlgorithm {
         val algorithm: BlurAlgorithm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -694,7 +683,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         llDelete.setOnClickListener {
 //            hideSystemUI()
             WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
-            setupDeleteBlur()
 
             blurDelete.beVisible()
         }

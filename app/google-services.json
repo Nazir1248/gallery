@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "446282588013",
+    "project_id": "photos-app-85c6f",
+    "storage_bucket": "photos-app-85c6f.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446282588013:android:cd10c9c51b2b5471f80464",
+        "android_client_info": {
+          "package_name": "com.lighko.photos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDRHn2eza8JF0ptHDUbvdStYKeSKFStF-M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
