@@ -506,9 +506,10 @@ fun Activity.openPathIntent(
             setDataAndType(newUri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-            if (applicationId == "com.simplemobiletools.gallery.pro" || applicationId == "com.simplemobiletools.gallery.pro.debug") {
-                putExtra(IS_FROM_GALLERY, true)
-            }
+//            if (applicationId == "com.simplemobiletools.gallery.pro" || applicationId == "com.simplemobiletools.gallery.pro.debug") {
+//                putExtra(IS_FROM_GALLERY, true)
+//            }
+            putExtra(IS_FROM_GALLERY, true)
 
             for ((key, value) in extras) {
                 putExtra(key, value)

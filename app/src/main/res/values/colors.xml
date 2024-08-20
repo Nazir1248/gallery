@@ -3,6 +3,7 @@
     <color name="crop_image_view_background">#ffffff</color>
     <color name="circle_black_background">#ffffff</color>
 
+    <color name="main_theme">#9B4053</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="black_5">#0D000000</color>

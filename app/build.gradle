@@ -6,8 +6,35 @@ apply plugin: 'com.google.gms.google-services'
 apply plugin: 'com.google.firebase.crashlytics'
 apply plugin: 'com.google.firebase.firebase-perf'
 
+ext {
+    startVersion = 100000000 // 100,000,000
+    versionMajor = 1
+    versionMinor = 0
+    versionPatch = 2
+}
+
+@SuppressWarnings('GrMethodMayBeStatic')
+private def generateVersionCode() {
+    return (startVersion
+            + versionMajor * 10000
+            + versionMinor * 100
+            + versionPatch)
+}
+
+@SuppressWarnings('GrMethodMayBeStatic')
+private def generateVersionName() {
+    return "${versionMajor}.${versionMinor}.${versionPatch}"
+}
 
 android {
+    signingConfigs {
+        release {
+            storeFile file('../Apps_key.keystore')
+            storePassword 'YogKWQmV7L5'
+            keyPassword 'YogKWQmV7L5'
+            keyAlias 'platform'
+        }
+    }
     compileSdkVersion 34
     namespace "com.simplemobiletools.gallery.pro"
 
@@ -15,8 +42,8 @@ android {
         applicationId "com.lighko.photos"
         minSdkVersion 28
         targetSdkVersion 34
-        versionCode 1
-        versionName "1.0.02"
+        versionCode = generateVersionCode()
+        versionName = generateVersionName()
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
         renderscriptTargetApi 19
@@ -27,8 +54,12 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
+            debuggable true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
+        }
+        debug {
+            versionNameSuffix '.(DEBUG)'
         }
     }
 
@@ -54,6 +85,11 @@ android {
     }
     buildFeatures {
         viewBinding = true
+    }
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "Photos-${variant.versionName}.apk"
+        }
     }
 }
 

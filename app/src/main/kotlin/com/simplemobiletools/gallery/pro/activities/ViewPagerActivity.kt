@@ -3,7 +3,6 @@ package com.simplemobiletools.gallery.pro.activities
 import android.animation.Animator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -26,8 +25,6 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -43,14 +40,12 @@ import com.simplemobiletools.commons.extensions.formatAsResolution
 import com.simplemobiletools.commons.extensions.formatSize
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
-import com.simplemobiletools.commons.extensions.getFinalUriFromPath
 import com.simplemobiletools.commons.extensions.getIsPathDirectory
 import com.simplemobiletools.commons.extensions.getLongValue
 import com.simplemobiletools.commons.extensions.getParentPath
 import com.simplemobiletools.commons.extensions.getResolution
 import com.simplemobiletools.commons.extensions.getStringValue
 import com.simplemobiletools.commons.extensions.getTimeFormat
-import com.simplemobiletools.commons.extensions.getUriMimeType
 import com.simplemobiletools.commons.extensions.handleLockedFolderOpening
 import com.simplemobiletools.commons.extensions.hasPermission
 import com.simplemobiletools.commons.extensions.hideKeyboard
@@ -69,7 +64,6 @@ import com.simplemobiletools.commons.extensions.scanPathRecursively
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.statusBarHeight
 import com.simplemobiletools.commons.extensions.toast
-import com.simplemobiletools.commons.extensions.tryGenericMimeType
 import com.simplemobiletools.commons.extensions.updateLastModified
 import com.simplemobiletools.commons.helpers.FAVORITES
 import com.simplemobiletools.commons.helpers.IS_FROM_GALLERY
@@ -94,8 +88,6 @@ import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.fragments.PhotoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
-import com.simplemobiletools.gallery.pro.helpers.GO_TO_NEXT_ITEM
-import com.simplemobiletools.gallery.pro.helpers.GO_TO_PREV_ITEM
 import com.simplemobiletools.gallery.pro.helpers.IS_VIEW_INTENT
 import com.simplemobiletools.gallery.pro.helpers.MEDIUM
 import com.simplemobiletools.gallery.pro.helpers.PATH
@@ -105,8 +97,6 @@ import com.simplemobiletools.gallery.pro.helpers.ROTATE_BY_ASPECT_RATIO
 import com.simplemobiletools.gallery.pro.helpers.ROTATE_BY_DEVICE_ROTATION
 import com.simplemobiletools.gallery.pro.helpers.ROTATE_BY_SYSTEM_SETTING
 import com.simplemobiletools.gallery.pro.helpers.SHOW_FAVORITES
-import com.simplemobiletools.gallery.pro.helpers.SHOW_NEXT_ITEM
-import com.simplemobiletools.gallery.pro.helpers.SHOW_PREV_ITEM
 import com.simplemobiletools.gallery.pro.helpers.SHOW_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SKIP_AUTHENTICATION
 import com.simplemobiletools.gallery.pro.helpers.SLIDESHOW_ANIMATION_NONE
@@ -123,7 +113,6 @@ import com.simplemobiletools.gallery.pro.helpers.TYPE_VIDEOS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
-import com.squareup.picasso.BuildConfig
 import kotlinx.android.synthetic.main.activity_medium.blur
 import kotlinx.android.synthetic.main.activity_medium.blurDelete
 import kotlinx.android.synthetic.main.activity_medium.llBackMenu
@@ -167,6 +156,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private val REQUEST_VIEW_VIDEO = 1
 
     private var mPath = ""
+    private var mImageName = ""
     private var mDirectory = ""
     private var mIsFullScreen = false
     private var mPos = -1
@@ -810,10 +800,15 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun initViewPager() {
         action = intent.getBooleanExtra("action", false)
         Log.e("Media3 : ", action.toString())
+        Log.e("Media3.1 : ", "${mMediaFiles.size}")
+        mImageName = ""
         if(action){
             try {
                 mMedium = intent.getSerializableExtra(MEDIUM) as Medium
-                mMediaFiles.add(mMedium)
+                mImageName = mMedium.name
+                if(!isAvailableInMedia(mMediaFiles)){
+                    mMediaFiles.add(mMedium)
+                }
                 mPath = intent.getStringExtra(PATH) ?: ""
                 Log.e("Media4 : ", "$mMediaFiles")
                 Log.e("Media41 : ", "${mPath.getFilenameFromPath()}")
@@ -1175,6 +1170,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private fun refreshViewPager(refetchPosition: Boolean = false) {
         val isRandomSorting = config.getFolderSorting(mDirectory) and SORT_BY_RANDOM != 0
+        Log.e("refreshViewPager : ", "${isRandomSorting} ${isExternalIntent()}")
         if (!isRandomSorting || isExternalIntent()) {
             GetMediaAsynctask(
                     applicationContext,
@@ -1183,7 +1179,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     isPickVideo = false,
                     showAll = mShowAll
             ) {
-                gotMedia(it, refetchViewPagerPosition = refetchPosition)
+                if(!action){
+                    gotMedia(it, refetchViewPagerPosition = refetchPosition)
+                }
             }.execute()
         }
     }
@@ -1232,9 +1230,16 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun getPositionInNameList(items: MutableList<Medium>): Int {
+//        mPos = 0
+//        for ((i, medium) in items.withIndex()) {
+//            if (medium.name == mPath.getFilenameFromPath()) {
+//                return i
+//            }
+//        }
+//        return mPos
         mPos = 0
         for ((i, medium) in items.withIndex()) {
-            if (medium.name == mPath.getFilenameFromPath()) {
+            if (medium.name == mImageName) {
                 return i
             }
         }
@@ -1259,6 +1264,15 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         }
         return mPos
+    }
+
+    private fun isAvailableInMedia(items: MutableList<Medium>): Boolean {
+        for ((i, medium) in items.withIndex()) {
+            if (medium.name == mImageName) {
+                return true
+            }
+        }
+        return false
     }
 
     private fun deleteDirectoryIfEmpty() {
@@ -1500,7 +1514,14 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         if (getIsPathDirectory(path) || !path.isMediaFile()) {
             return
         }
-
+        try {
+            //remove deleted item from mMedia when open photos app in third party
+            ensureBackgroundThread {
+                (MediaActivity.mMedia).removeAll { it is Medium && it.path == path }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
         val fileDirItem = currentMedium.toFileDirItem()
         if (config.useRecycleBin && !skipRecycleBin && !getCurrentMedium()!!.getIsInRecycleBin()) {
             checkManageMediaOrHandleSAFDialogSdk30(fileDirItem.path) {
