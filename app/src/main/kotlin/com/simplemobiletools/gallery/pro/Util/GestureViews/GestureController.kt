@@ -323,13 +323,16 @@ class GestureController(private val targetView: View) : View.OnTouchListener {
         }
     }
 
-    private fun onScroll(e1: MotionEvent, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+    private fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
         if (!stateScroller.isFinished) {
             return false
         }
 
         if (!isScrollDetected) {
-            isScrollDetected = Math.abs(e2.x - e1.x) > touchSlop || Math.abs(e2.y - e1.y) > touchSlop
+            if (e1 != null) {
+                isScrollDetected =
+                    (Math.abs(e2.x - e1.x) > touchSlop) || (Math.abs(e2.y - e1.y) > touchSlop)
+            }
 
             if (isScrollDetected) {
                 return false
@@ -558,13 +561,23 @@ class GestureController(private val targetView: View) : View.OnTouchListener {
 
         override fun onSingleTapUp(event: MotionEvent) = this@GestureController.onSingleTapUp(event)
 
-        override fun onScroll(e1: MotionEvent, e2: MotionEvent, distanceX: Float, distanceY: Float) = this@GestureController.onScroll(e1, e2, distanceX, distanceY)
+        override fun onScroll(
+            e1: MotionEvent?,
+            e2: MotionEvent,
+            distanceX: Float,
+            distanceY: Float
+        ): Boolean = this@GestureController.onScroll(e1, e2, distanceX, distanceY)
 
         override fun onLongPress(event: MotionEvent) {
             this@GestureController.onLongPress(event)
         }
 
-        override fun onFling(e1: MotionEvent, e2: MotionEvent, velocityX: Float, velocityY: Float) = this@GestureController.onFling(velocityX, velocityY)
+        override fun onFling(
+            e1: MotionEvent?,
+            e2: MotionEvent,
+            velocityX: Float,
+            velocityY: Float
+        ): Boolean = this@GestureController.onFling(velocityX, velocityY)
 
         override fun onRotate(detector: RotationGestureDetector) = this@GestureController.onRotate(detector)
 

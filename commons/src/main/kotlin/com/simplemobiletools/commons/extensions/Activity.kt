@@ -345,7 +345,7 @@ fun Activity.sharePathIntent(path: String, applicationId: String) {
             putExtra(EXTRA_STREAM, newUri)
             type = getUriMimeType(path, newUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            grantUriPermission("android", newUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            grantUriPermission(packageName, newUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
             try {
                 startActivity(Intent.createChooser(this, getString(R.string.share_via)))
