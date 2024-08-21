@@ -122,6 +122,7 @@ import kotlinx.android.synthetic.main.activity_medium.llDuration
 import kotlinx.android.synthetic.main.activity_medium.llLocation
 import kotlinx.android.synthetic.main.activity_medium.llMenuSet
 import kotlinx.android.synthetic.main.activity_medium.llMorePopup
+import kotlinx.android.synthetic.main.activity_medium.llShare
 import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
 import kotlinx.android.synthetic.main.activity_medium.menuFocusTop
 import kotlinx.android.synthetic.main.activity_medium.relBack
@@ -129,7 +130,6 @@ import kotlinx.android.synthetic.main.activity_medium.relBottomBar
 import kotlinx.android.synthetic.main.activity_medium.relDeleteBack
 import kotlinx.android.synthetic.main.activity_medium.relMore
 import kotlinx.android.synthetic.main.activity_medium.relVideoDuration
-import kotlinx.android.synthetic.main.activity_medium.share
 import kotlinx.android.synthetic.main.activity_medium.top_shadow
 import kotlinx.android.synthetic.main.activity_medium.tvCancel
 import kotlinx.android.synthetic.main.activity_medium.tvDelete
@@ -153,7 +153,6 @@ import kotlin.math.min
 
 class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     ViewPagerFragment.FragmentListener {
-    private val REQUEST_VIEW_VIDEO = 1
 
     private var mPath = ""
     private var mImageName = ""
@@ -201,10 +200,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
         if(blur.isVisible()){
             blur.beGone()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                view_pager.isFocusable = true
-                view_pager.requestFocus()
-            }
+            view_pager.isFocusable = true
+            view_pager.requestFocus()
         }else if(llMorePopup.isVisible()){
             closeMorePopup()
         }else if(blurDelete.isVisible()){
@@ -568,13 +565,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         relBack.setOnClickListener {
             onBackPress()
         }
-        share.setOnClickListener { shareMediumPath(getCurrentPath()) }
+        llShare.setOnClickListener { shareMediumPath(getCurrentPath()) }
         blur.setOnClickListener {
             blur.beGone()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                view_pager.isFocusable = true
-                view_pager.requestFocus()
-            }
+            view_pager.isFocusable = true
+            view_pager.requestFocus()
         }
         view_pager.setOnFocusChangeListener { v, hasFocus ->
             Handler(Looper.getMainLooper()).postDelayed({
@@ -938,27 +933,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         if (config.blackBackground) {
             view_pager.background = ColorDrawable(Color.TRANSPARENT)
         }
-
-//        if (config.hideSystemUI) {
-//            view_pager.onGlobalLayout {
-//                Handler(Looper.getMainLooper()).postDelayed({
-//                    fragmentClicked()
-//                }, HIDE_SYSTEM_UI_DELAY)
-//            }
-//        }
-
-//        window.decorView.setOnSystemUiVisibilityChangeListener { visibility ->
-//            mIsFullScreen = if (isNougatPlus() && isInMultiWindowMode) {
-//                visibility and View.SYSTEM_UI_FLAG_LOW_PROFILE != 0
-//            } else if (visibility and View.SYSTEM_UI_FLAG_LOW_PROFILE == 0) {
-//                false
-//            } else {
-//                visibility and View.SYSTEM_UI_FLAG_FULLSCREEN != 0
-//            }
-//
-//            checkSystemUI()
-//        }
-
     }
 
     private fun getTypeFromPath(path: String): Int {
@@ -1441,73 +1415,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
-//    private fun deleteConfirmed() {
-//        val currentMedium = getCurrentMedium()
-//        val path = currentMedium?.path ?: return
-//        if (getIsPathDirectory(path) || !path.isMediaFile()) {
-//            return
-//        }
-//
-//        val fileDirItem = currentMedium.toFileDirItem()
-//        handleDeletion(fileDirItem)
-//    }
-//
-//    private fun handleDeletion(fileDirItem: FileDirItem) {
-//        mIgnoredPaths.add(fileDirItem.path)
-//        val media = mMediaFiles.filter { !mIgnoredPaths.contains(it.path) } as ArrayList<Medium>
-//        if (media.isNotEmpty()) {
-//            runOnUiThread {
-//                refreshUI(media, false)
-//            }
-//        }
-//
-//        if (media.size == 1) {
-//            onPageSelected(0)
-//        }
-//
-//        val file = File(fileDirItem.path)
-//        file.delete()
-//
-//        val fileDeleted = ((!file.exists() && file.length() == 0L) || file.delete())
-//
-////        var fileDeleted = tryFastDocumentDelete(fileDirItem.path, true)
-////        if (!fileDeleted) {
-////            val document = getDocumentFile(fileDirItem.path)
-////            if (document != null && (fileDirItem.isDirectory == document.isDirectory)) {
-////                try {
-////                    fileDeleted = (document.isFile) && DocumentsContract.deleteDocument(applicationContext.contentResolver, document.uri)
-////                } catch (ignored: Exception) {
-////                }
-////            }
-////        }
-//
-//        if (fileDeleted) {
-//            deleteFromMediaStore(fileDirItem.path) { needsRescan ->
-//                if (needsRescan) {
-//                    rescanAndDeletePath(fileDirItem.path) {
-//                        runOnUiThread {
-//                            mIgnoredPaths.remove(fileDirItem.path)
-//                            blurDelete.beGone()
-//                        }
-//                    }
-//                } else {
-//                    runOnUiThread {
-//                        mIgnoredPaths.remove(fileDirItem.path)
-//                        blurDelete.beGone()
-//                    }
-//                }
-//            }
-//        }
-//
-////        tryDeleteFileDirItem(fileDirItem, false, true) {
-////            mIgnoredPaths.remove(fileDirItem.path)
-////            if (media.isEmpty()) {
-////                deleteDirectoryIfEmpty()
-////                finish()
-////            }
-////        }
-//    }
-
     private fun deleteConfirmed(skipRecycleBin: Boolean) {
         val currentMedium = getCurrentMedium()
         val path = currentMedium?.path ?: return
@@ -1621,6 +1528,42 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         return false
                     }
                 }
+            }
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                if(blurDelete.isVisible()){
+                    tvCancel.performClick()
+                }else{
+                    llDelete.performClick()
+                }
+                return false
+            }
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                if(blurDelete.isVisible()){
+                    tvDelete.performClick()
+                }else{
+                    llShare.performClick()
+                }
+                return false
+            }
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_MENU) {
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                if (llMorePopup.isVisible()) {
+                    llMorePopup.beGone()
+                } else {
+                    llMorePopup.beVisible()
+                    llDetails.isFocusableInTouchMode = true
+                    llDetails.isFocusable = true
+                    llDetails.requestFocus()
+                    llDetails.isFocusableInTouchMode = false
+
+                    getAddressOffline(getCurrentPath())
+                }
+                return false
             }
         }
         return super.dispatchKeyEvent(event)
