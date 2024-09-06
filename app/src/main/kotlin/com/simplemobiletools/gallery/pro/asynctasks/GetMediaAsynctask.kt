@@ -11,34 +11,53 @@ import com.simplemobiletools.gallery.pro.extensions.getFavoritePaths
 import com.simplemobiletools.gallery.pro.helpers.*
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
+import kotlinx.coroutines.*
+import java.util.ArrayList
 
 class GetMediaAsynctask(
-    val context: Context, val mPath: String, val isPickImage: Boolean = false, val isPickVideo: Boolean = false,
-    val showAll: Boolean, val callback: (media: ArrayList<ThumbnailItem>) -> Unit
-) :
-    AsyncTask<Void, Void, ArrayList<ThumbnailItem>>() {
+    val context: Context,
+    val mPath: String,
+    val isPickImage: Boolean = false,
+    val isPickVideo: Boolean = false,
+    val showAll: Boolean,
+    val callback: (media: ArrayList<ThumbnailItem>) -> Unit
+) {
     private val mediaFetcher = MediaFetcher(context)
+    private var job: Job? = null
 
-    override fun doInBackground(vararg params: Void): ArrayList<ThumbnailItem> {
+    // Function to start fetching media in the background
+    fun startFetching() {
+        job = CoroutineScope(Dispatchers.IO).launch {
+            val media = fetchMedia()
+            withContext(Dispatchers.Main) {
+                callback(media)
+            }
+        }
+    }
+
+    // Background function to fetch media
+    private fun fetchMedia(): ArrayList<ThumbnailItem> {
         val pathToUse = if (showAll) SHOW_ALL else mPath
         val folderGrouping = context.config.getFolderGrouping(pathToUse)
         val folderSorting = context.config.getFolderSorting(pathToUse)
+
         val getProperDateTaken = folderSorting and SORT_BY_DATE_TAKEN != 0 ||
-            folderGrouping and GROUP_BY_DATE_TAKEN_DAILY != 0 ||
-            folderGrouping and GROUP_BY_DATE_TAKEN_MONTHLY != 0
+                folderGrouping and GROUP_BY_DATE_TAKEN_DAILY != 0 ||
+                folderGrouping and GROUP_BY_DATE_TAKEN_MONTHLY != 0
 
         val getProperLastModified = folderSorting and SORT_BY_DATE_MODIFIED != 0 ||
-            folderGrouping and GROUP_BY_LAST_MODIFIED_DAILY != 0 ||
-            folderGrouping and GROUP_BY_LAST_MODIFIED_MONTHLY != 0
+                folderGrouping and GROUP_BY_LAST_MODIFIED_DAILY != 0 ||
+                folderGrouping and GROUP_BY_LAST_MODIFIED_MONTHLY != 0
 
         val getProperFileSize = folderSorting and SORT_BY_SIZE != 0
         val favoritePaths = context.getFavoritePaths()
         val getVideoDurations = context.config.showThumbnailVideoDuration
-        val lastModifieds = if (getProperLastModified) mediaFetcher.getLastModifieds() else HashMap()
-        val dateTakens = if (getProperDateTaken) mediaFetcher.getDateTakens() else HashMap()
+        val lastModifieds = if (getProperLastModified) mediaFetcher.getLastModifieds() else HashMap<String, Long>()
+        val dateTakens = if (getProperDateTaken) mediaFetcher.getDateTakens() else HashMap<String, Long>()
 
         val media = if (showAll) {
-            val foldersToScan = mediaFetcher.getFoldersToScan().filter { it != RECYCLE_BIN && it != FAVORITES && !context.config.isFolderProtected(it) }
+            val foldersToScan = mediaFetcher.getFoldersToScan()
+                .filter { it != RECYCLE_BIN && it != FAVORITES && !context.config.isFolderProtected(it) }
             val media = ArrayList<Medium>()
             foldersToScan.forEach {
                 val newMedia = mediaFetcher.getFilesFrom(
@@ -52,21 +71,17 @@ class GetMediaAsynctask(
             media
         } else {
             mediaFetcher.getFilesFrom(
-                mPath, isPickImage, isPickVideo, getProperDateTaken, getProperLastModified, getProperFileSize, favoritePaths,
-                getVideoDurations, lastModifieds, dateTakens, null
+                mPath, isPickImage, isPickVideo, getProperDateTaken, getProperLastModified, getProperFileSize,
+                favoritePaths, getVideoDurations, lastModifieds, dateTakens, null
             )
         }
 
         return mediaFetcher.groupMedia(media, pathToUse)
     }
 
-    override fun onPostExecute(media: ArrayList<ThumbnailItem>) {
-        super.onPostExecute(media)
-        callback(media)
-    }
-
+    // Function to stop fetching
     fun stopFetching() {
+        job?.cancel()
         mediaFetcher.shouldStop = true
-        cancel(true)
     }
 }

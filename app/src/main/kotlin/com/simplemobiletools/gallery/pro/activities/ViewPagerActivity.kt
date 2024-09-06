@@ -1156,7 +1156,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 if(!action){
                     gotMedia(it, refetchViewPagerPosition = refetchPosition)
                 }
-            }.execute()
+            }.startFetching()
         }
     }
 

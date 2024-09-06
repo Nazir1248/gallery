@@ -26,6 +26,7 @@ import com.alexvasilkov.gestures.GestureController
 import com.alexvasilkov.gestures.State
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
+import com.bumptech.glide.integration.webp.decoder.WebpDownsampler
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -478,8 +479,14 @@ class PhotoFragment : ViewPagerFragment() {
         Glide.with(requireContext())
             .load(path)
             .apply(options)
+            .set(WebpDownsampler.USE_SYSTEM_DECODER, false)
             .listener(object : RequestListener<Drawable> {
-                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
+                override fun onLoadFailed(
+                    e: GlideException?,
+                    model: Any?,
+                    target: Target<Drawable>,
+                    isFirstResource: Boolean
+                ): Boolean {
                     if (activity != null && !activity!!.isDestroyed && !activity!!.isFinishing) {
                         tryLoadingWithPicasso(addZoomableView)
                     }
@@ -487,10 +494,10 @@ class PhotoFragment : ViewPagerFragment() {
                 }
 
                 override fun onResourceReady(
-                    resource: Drawable?,
-                    model: Any?,
+                    resource: Drawable,
+                    model: Any,
                     target: Target<Drawable>?,
-                    dataSource: DataSource?,
+                    dataSource: DataSource,
                     isFirstResource: Boolean
                 ): Boolean {
                     val allowZoomingImages = context?.config?.allowZoomingImages ?: true
@@ -725,12 +732,23 @@ class PhotoFragment : ViewPagerFragment() {
 
         options.transform(Rotate(rotation))
 
-        Glide.with(requireContext()).load(getFilePathToShow()).apply(options).listener(object : RequestListener<Drawable> {
-            override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
+        Glide.with(requireContext()).load(getFilePathToShow()).apply(options).set(WebpDownsampler.USE_SYSTEM_DECODER, false).listener(object : RequestListener<Drawable> {
+            override fun onLoadFailed(
+                e: GlideException?,
+                model: Any?,
+                target: Target<Drawable>,
+                isFirstResource: Boolean
+            ): Boolean {
                 mView.ivZoomImage.beGone()
                 return false
             }
-            override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
+            override fun onResourceReady(
+                resource: Drawable,
+                model: Any,
+                target: Target<Drawable>?,
+                dataSource: DataSource,
+                isFirstResource: Boolean
+            ): Boolean {
                 //do something when picture already loaded
                 mView.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(mView.context,R.color.bg_detail))
                 return false

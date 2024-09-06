@@ -13,7 +13,6 @@ import android.provider.MediaStore.Video
 import android.util.Log
 import android.view.View
 import android.widget.Toast
-import com.simplemobiletools.commons.extensions.appLaunched
 import com.simplemobiletools.commons.extensions.applyColorFilter
 import com.simplemobiletools.commons.extensions.getAlertDialogBuilder
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
@@ -50,7 +49,6 @@ import com.simplemobiletools.gallery.pro.BuildConfig
 import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.databases.GalleryDatabase
 import com.simplemobiletools.gallery.pro.extensions.config
-import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.helpers.DIRECTORY
 import com.simplemobiletools.gallery.pro.helpers.GET_ANY_INTENT
@@ -147,7 +145,7 @@ class MainActivity : SimpleActivity() {
             config.sorting = config.sorting or SORT_USE_NUMERIC_VALUE
         }
 
-        registerFileUpdateListener()
+//        registerFileUpdateListener()
 
         // just request the permission, tryLoadGallery will then trigger in onResume
         handleMediaPermissions { success ->
@@ -218,7 +216,7 @@ class MainActivity : SimpleActivity() {
             config.tempSkipDeleteConfirmation = false
             mTempShowHiddenHandler.removeCallbacksAndMessages(null)
             removeTempFolder()
-            unregisterFileUpdateListener()
+//            unregisterFileUpdateListener()
 
             if (!config.showAll) {
                 mLastMediaFetcher?.shouldStop = true
@@ -352,6 +350,7 @@ class MainActivity : SimpleActivity() {
 
                 checkOTGPath()
                 checkDefaultSpamFolders()
+                config.showAll = true
                 if (config.showAll) {
                     showAllMedia()
                 }
@@ -363,8 +362,7 @@ class MainActivity : SimpleActivity() {
     }
 
 
-     fun showAllMedia() {
-        config.showAll = true
+    fun showAllMedia() {
         Intent(this, MediaActivity::class.java).apply {
             putExtra(DIRECTORY, "")
 

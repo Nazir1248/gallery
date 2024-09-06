@@ -1,17 +1,17 @@
 package com.simplemobiletools.gallery.pro.extensions
 import android.content.Context
+import android.content.Intent
 import android.database.Cursor
 import android.graphics.Bitmap
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.PictureDrawable
 import android.media.AudioManager
 import android.provider.MediaStore.Files
 import android.provider.MediaStore.Images
 import android.util.Log
 import android.widget.ImageView
-import androidx.core.content.ContextCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
+import com.bumptech.glide.integration.webp.decoder.WebpDownsampler
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -258,19 +258,25 @@ fun Context.loadPng(
             .asBitmap()
             .load(path)
             .apply(options)
+            .set(WebpDownsampler.USE_SYSTEM_DECODER, false)
             .placeholder(R.drawable.bg_placeholder)
             .listener(object : RequestListener<Bitmap> {
-                override fun onLoadFailed(e: GlideException?, model: Any?, targetBitmap: Target<Bitmap>?, isFirstResource: Boolean): Boolean {
+                override fun onLoadFailed(
+                    e: GlideException?,
+                    model: Any?,
+                    targetBitmap: Target<Bitmap>,
+                    isFirstResource: Boolean
+                ): Boolean {
                     tryLoadingWithPicasso(path, target, cropThumbnails, roundCorners, signature)
                     return true
                 }
 
                 override fun onResourceReady(
-                        resource: Bitmap?,
-                        model: Any?,
-                        targetBitmap: Target<Bitmap>?,
-                        dataSource: DataSource?,
-                        isFirstResource: Boolean
+                    resource: Bitmap,
+                    model: Any,
+                    targetBitmap: Target<Bitmap>?,
+                    dataSource: DataSource,
+                    isFirstResource: Boolean
                 ): Boolean {
                     return false
                 }
@@ -335,6 +341,7 @@ fun Context.loadJpg(
     var builder = Glide.with(this)
             .load(path)
             .apply(options)
+            .set(WebpDownsampler.USE_SYSTEM_DECODER, false)
             .transition(DrawableTransitionOptions.withCrossFade())
 
     if (roundCorners != ROUNDED_CORNERS_NONE) {
@@ -614,6 +621,32 @@ fun Context.addPathToDB(path: String) {
     ensureBackgroundThread {
         if (!getDoesFilePathExist(path)) {
             return@ensureBackgroundThread
+        }
+
+        val type = when {
+            path.isVideoFast() -> TYPE_VIDEOS
+            path.isGif() -> TYPE_GIFS
+            path.isRawFast() -> TYPE_RAWS
+            path.isSvg() -> TYPE_SVGS
+            path.isPortrait() -> TYPE_PORTRAITS
+            else -> TYPE_IMAGES
+        }
+
+        try {
+            val isFavorite = false
+            val videoDuration = if (type == TYPE_VIDEOS) getDuration(path) ?: 0 else 0
+            val medium = Medium(
+                null, path.getFilenameFromPath(), path, path.getParentPath(), System.currentTimeMillis(), System.currentTimeMillis(),
+                File(path).length(), type, videoDuration, isFavorite, 0L, 0L
+            )
+
+            mediaDB.insert(medium)
+
+            val intent = Intent("com.update.PATH_UPDATED")
+            intent.putExtra("newPath", path)
+            sendBroadcast(intent)
+        } catch (ignored: Exception) {
+            ignored.printStackTrace()
         }
     }
 }

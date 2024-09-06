@@ -43,7 +43,8 @@ class NewPhotoFetcher : JobService() {
         val componentName = ComponentName(context, NewPhotoFetcher::class.java)
         val photoUri = Images.Media.EXTERNAL_CONTENT_URI
         val videoUri = Video.Media.EXTERNAL_CONTENT_URI
-        JobInfo.Builder(PHOTO_VIDEO_CONTENT_JOB, componentName).apply {
+        JobInfo.Builder(PHOTO_VIDEO_CONTENT_JOB, componentName).setOverrideDeadline(0)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).apply {
             addTriggerContentUri(TriggerContentUri(photoUri, TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
             addTriggerContentUri(TriggerContentUri(videoUri, TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
             addTriggerContentUri(TriggerContentUri(MEDIA_URI, 0))

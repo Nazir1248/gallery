@@ -1,7 +1,10 @@
 package com.simplemobiletools.gallery.pro.activities
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -14,12 +17,19 @@ import androidx.recyclerview.widget.RecyclerView
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
+import com.simplemobiletools.commons.extensions.getDuration
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.getLatestMediaByDateId
 import com.simplemobiletools.commons.extensions.getLatestMediaId
+import com.simplemobiletools.commons.extensions.getParentPath
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.handleLockedFolderOpening
 import com.simplemobiletools.commons.extensions.hideKeyboard
+import com.simplemobiletools.commons.extensions.isGif
+import com.simplemobiletools.commons.extensions.isPortrait
+import com.simplemobiletools.commons.extensions.isRawFast
+import com.simplemobiletools.commons.extensions.isSvg
+import com.simplemobiletools.commons.extensions.isVideoFast
 import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.toast
@@ -45,12 +55,19 @@ import com.simplemobiletools.gallery.pro.helpers.GET_ANY_INTENT
 import com.simplemobiletools.gallery.pro.helpers.GET_IMAGE_INTENT
 import com.simplemobiletools.gallery.pro.helpers.GET_VIDEO_INTENT
 import com.simplemobiletools.gallery.pro.helpers.GridSpacingItemDecoration
+import com.simplemobiletools.gallery.pro.helpers.MediaFetcher
 import com.simplemobiletools.gallery.pro.helpers.PATH
 import com.simplemobiletools.gallery.pro.helpers.RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_ALL
 import com.simplemobiletools.gallery.pro.helpers.SHOW_FAVORITES
 import com.simplemobiletools.gallery.pro.helpers.SHOW_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_TEMP_HIDDEN_DURATION
+import com.simplemobiletools.gallery.pro.helpers.TYPE_GIFS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_IMAGES
+import com.simplemobiletools.gallery.pro.helpers.TYPE_PORTRAITS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_RAWS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_SVGS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_VIDEOS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.interfaces.OnItemClickListener
 import com.simplemobiletools.gallery.pro.models.Medium
@@ -58,6 +75,7 @@ import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
 import kotlinx.android.synthetic.main.activity_media.media_empty_text_placeholder
 import kotlinx.android.synthetic.main.activity_media.media_grid
+import java.io.File
 
 
 class MediaActivity : SimpleActivity(), OnItemClickListener {
@@ -87,6 +105,16 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var mStoredTextColor = 0
     private var mStoredPrimaryColor = 0
     private var mStoredThumbnailSpacing = 0
+    private var mLoadingAsync = false
+
+    private val pathUpdateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val newPath = intent.getStringExtra("newPath")
+            if (newPath != null) {
+                updateAdapter(newPath)
+            }
+        }
+    }
 
     companion object {
         var mMedia = ArrayList<ThumbnailItem>()
@@ -97,7 +125,15 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_media)
 
-        Log.e("MediaActivity : ", currentFocus.toString() + " 0")
+        val intentFilter = IntentFilter("com.update.PATH_UPDATED")
+        registerReceiver(pathUpdateReceiver, intentFilter)
+
+        if (mShowAll) {
+            registerFileUpdateListener()
+            getMedia()
+        }
+
+//        Log.e("MediaActivity : ", currentFocus.toString() + " 0")
 
         intent.apply {
             mIsGetImageIntent = getBooleanExtra(GET_IMAGE_INTENT, false)
@@ -117,9 +153,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         storeStateVariables()
 
-        if (mShowAll) {
-            registerFileUpdateListener()
-        }
+        media_grid.adapter = null
+        setupAdapter()
     }
 
     override fun onStart() {
@@ -131,13 +166,25 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         super.onResume()
         updateMenuColors()
 
-        if (
-            mStoredThumbnailSpacing != config.thumbnailSpacing
-            || mStoredRoundedCorners != config.fileRoundedCorners
-            || mStoredMarkFavoriteItems != config.markFavoriteItems
-        ) {
-            media_grid.adapter = null
-            setupAdapter()
+//        if (
+//            mStoredThumbnailSpacing != config.thumbnailSpacing
+//            || mStoredRoundedCorners != config.fileRoundedCorners
+//            || mStoredMarkFavoriteItems != config.markFavoriteItems
+//        ) {
+//            media_grid.adapter = null
+//            setupAdapter()
+//        }
+
+        ensureBackgroundThread {
+            if(mediaDB.getAll().isNotEmpty()){
+                val media = mediaDB.getAll()
+                val mediaFetcher = MediaFetcher(this)
+                mediaFetcher.sortMedia(media as ArrayList<Medium>, config.getFolderSorting(SHOW_ALL))
+                val newMedia = mediaFetcher.groupMedia(media, "")
+                if(newMedia.isNotEmpty()){
+                    gotMedia(newMedia,true)
+                }
+            }
         }
 
 //        media_refresh_layout.isEnabled = config.enablePullToRefresh
@@ -166,7 +213,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         storeStateVariables()
         mLastMediaHandler.removeCallbacksAndMessages(null)
 
-        if (mMedia.isNotEmpty()) {
+        if (!mMedia.isNotEmpty()) {
             mCurrAsyncTask?.stopFetching()
         }
     }
@@ -194,6 +241,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         mTempShowHiddenHandler.removeCallbacksAndMessages(null)
+        unregisterReceiver(pathUpdateReceiver)
     }
 
 
@@ -261,17 +309,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             (currAdapter as MediaAdapter).updateMedia(mMedia)
             handleGridSpacing()
         }
-        setupScrollDirection()
-    }
-
-    private fun setupScrollDirection() {
-        val viewType = config.getFolderViewType(if (mShowAll) SHOW_ALL else mPath)
-        val scrollHorizontally = config.scrollHorizontally && viewType == VIEW_TYPE_GRID
-//        media_fastscroller.setScrollVertically(!scrollHorizontally)
     }
 
     private fun checkLastMediaChanged() {
-        if (isDestroyed || config.getFolderSorting(mPath) and SORT_BY_RANDOM != 0) {
+        if (isDestroyed) {
             return
         }
 
@@ -331,6 +372,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     private fun startAsyncTask() {
+        mLoadingAsync = true
         mCurrAsyncTask?.stopFetching()
         mCurrAsyncTask = GetMediaAsynctask(
             applicationContext,
@@ -343,24 +385,85 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 val oldMedia = mMedia.clone() as ArrayList<ThumbnailItem>
                 val newMedia = it
                 try {
-                    gotMedia(newMedia, false)
+                    mLoadingAsync = false
+                    if(oldMedia.size != newMedia.size){
+                        gotMedia(newMedia, false)
 
-                    // remove cached files that are no longer valid for whatever reason
-                    val newPaths = newMedia.mapNotNull { it as? Medium }.map { it.path }
-                    oldMedia.mapNotNull { it as? Medium }.filter { !newPaths.contains(it.path) }.forEach {
-                        if (mPath == FAVORITES && getDoesFilePathExist(it.path)) {
+                        // remove cached files that are no longer valid for whatever reason
+                        val newPaths = newMedia.mapNotNull { it as? Medium }.map { it.path }
+                        oldMedia.mapNotNull { it as? Medium }.filter { !newPaths.contains(it.path) }.forEach {
+                            if (mPath == FAVORITES && getDoesFilePathExist(it.path)) {
 //                            favoritesDB.deleteFavoritePath(it.path)
-                            mediaDB.updateFavorite(it.path, false)
-                        } else {
-                            mediaDB.deleteMediumPath(it.path)
+                                mediaDB.updateFavorite(it.path, false)
+                            } else {
+                                mediaDB.deleteMediumPath(it.path)
+                            }
                         }
                     }
                 } catch (e: Exception) {
+                    mLoadingAsync = false
                 }
             }
         }
 
-        mCurrAsyncTask!!.execute()
+        mCurrAsyncTask!!.startFetching()
+    }
+
+    private fun updateAdapter(path: String) {
+//        runOnUiThread {
+//
+//            val type = when {
+//                path.isVideoFast() -> TYPE_VIDEOS
+//                path.isGif() -> TYPE_GIFS
+//                path.isRawFast() -> TYPE_RAWS
+//                path.isSvg() -> TYPE_SVGS
+//                path.isPortrait() -> TYPE_PORTRAITS
+//                else -> TYPE_IMAGES
+//            }
+//
+//            val isFavorite = false
+//            val videoDuration = if (type == TYPE_VIDEOS) getDuration(path) ?: 0 else 0
+//            val medium = Medium(
+//                null, path.getFilenameFromPath(), path, path.getParentPath(), System.currentTimeMillis(), System.currentTimeMillis(),
+//                File(path).length(), type, videoDuration, isFavorite, 0L, 0L
+//            )
+//            if(!mLoadingAsync){
+//                return@runOnUiThread
+//            }
+//            val mediaFetcher = MediaFetcher(this)
+//            Log.e("mMedia1 : ", mMedia.size.toString())
+//            var media = ArrayList<Medium>()
+////            mMedia.add(0,ThumbnailSection("Today"))
+////            mMedia.add(1,medium)
+//            if(mMedia.isNotEmpty()){
+//                if(mMedia[0] is ThumbnailSection){
+//                    val thumbSec = mMedia[0] as ThumbnailSection
+//                    if(thumbSec.title != "Today"){
+//                        mMedia.add(0,ThumbnailSection("Today"))
+//                    }
+//                }
+//            }
+//            mMedia.add(1,medium)
+////            media.add(medium)
+////            media.addAll(mMedia.clone() as ArrayList<Medium>)
+//            val newMedia = mediaFetcher.groupMedia(mMedia.clone() as ArrayList<Medium>, path)
+//            Log.e("mMedia2 : ", newMedia.size.toString())
+////            setupAdapter()
+//            gotMedia(newMedia,false)
+//        }
+
+        ensureBackgroundThread {
+            if(mediaDB.getAll().isNotEmpty()){
+                val media = mediaDB.getAll()
+                val mediaFetcher = MediaFetcher(this)
+                mediaFetcher.sortMedia(media as ArrayList<Medium>, config.getFolderSorting(SHOW_ALL))
+                val newMedia = mediaFetcher.groupMedia(media, "")
+                val oldMedia = mMedia.clone() as ArrayList<ThumbnailItem>
+                if(newMedia.isNotEmpty() && oldMedia.size != newMedia.size){
+                    gotMedia(newMedia,true)
+                }
+            }
+        }
     }
 
     private fun isDirEmpty(): Boolean {
