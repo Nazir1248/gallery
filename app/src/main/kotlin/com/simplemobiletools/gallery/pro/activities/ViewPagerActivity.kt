@@ -1145,7 +1145,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun refreshViewPager(refetchPosition: Boolean = false) {
         val isRandomSorting = config.getFolderSorting(mDirectory) and SORT_BY_RANDOM != 0
         Log.e("refreshViewPager : ", "${isRandomSorting} ${isExternalIntent()}")
-        if (!isRandomSorting || isExternalIntent()) {
+        if (isExternalIntent()) {
             GetMediaAsynctask(
                     applicationContext,
                     mDirectory,
@@ -1153,6 +1153,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     isPickVideo = false,
                     showAll = mShowAll
             ) {
+                Log.e("refreshViewPager : ", "1")
                 if(!action){
                     gotMedia(it, refetchViewPagerPosition = refetchPosition)
                 }

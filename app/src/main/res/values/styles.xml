@@ -17,7 +17,7 @@
         <item name="colorOnSecondary">@color/white</item>
         <!-- Status bar color. -->
 
-        <item name="android:statusBarColor">@color/white</item>
+        <item name="android:statusBarColor">@color/bg_app</item>
     </style>
 
     <style name="FullScreenTheme.Base" parent="AppTheme">
@@ -26,6 +26,11 @@
     </style>
 
     <style name="FullScreenTheme" parent="FullScreenTheme.Base" />
+
+    <style name="MainTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg_app</item>
+        <item name="android:statusBarColor">@color/bg_app</item>
+    </style>
 
     <style name="shapableImageViewBottomTop" parent="">
         <item name="cornerFamily">rounded</item>

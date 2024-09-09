@@ -270,7 +270,7 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun updateMenuColors() {
-        updateStatusbarColor(getProperBackgroundColor())
+        updateStatusbarColor(resources.getColor(R.color.bg_app))
     }
 
 
@@ -343,13 +343,13 @@ class MainActivity : SimpleActivity() {
                     return@handleMediaPermissions
                 }
 
-                if (!mWasDefaultFolderChecked) {
-                    openDefaultFolder()
-                    mWasDefaultFolderChecked = true
-                }
-
-                checkOTGPath()
-                checkDefaultSpamFolders()
+//                if (!mWasDefaultFolderChecked) {
+//                    openDefaultFolder()
+//                    mWasDefaultFolderChecked = true
+//                }
+//
+//                checkOTGPath()
+//                checkDefaultSpamFolders()
                 config.showAll = true
                 if (config.showAll) {
                     showAllMedia()

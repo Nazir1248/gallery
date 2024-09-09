@@ -59,7 +59,7 @@
             android:exported="true"
             android:resizeableActivity="true"
             android:screenOrientation="portrait"
-            android:theme="@style/SplashTheme">
+            android:theme="@style/MainTheme">
 
             <intent-filter>
                 <action android:name="android.intent.action.PICK" />
@@ -97,7 +97,7 @@
             android:exported="false"
             android:parentActivityName=".activities.MainActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/SplashTheme" />
+            android:theme="@style/MainTheme" />
 
 
         <activity
@@ -105,7 +105,7 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:screenOrientation="portrait"
             android:exported="true"
-            android:theme="@style/SplashTheme">
+            android:theme="@style/MainTheme">
 
             <intent-filter>
                 <action android:name="com.android.camera.action.REVIEW" />

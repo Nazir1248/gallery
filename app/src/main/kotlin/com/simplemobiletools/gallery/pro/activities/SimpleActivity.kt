@@ -13,17 +13,17 @@ import com.simplemobiletools.gallery.pro.extensions.addPathToDB
 import com.simplemobiletools.gallery.pro.extensions.config
 
 open class SimpleActivity : BaseSimpleActivity() {
-    val observer = object : ContentObserver(null) {
-        override fun onChange(selfChange: Boolean, uri: Uri?) {
-            super.onChange(selfChange, uri)
-            if (uri != null) {
-                val path = getRealPathFromURI(uri)
-                if (path != null) {
-                    addPathToDB(path)
-                }
-            }
-        }
-    }
+//    val observer = object : ContentObserver(null) {
+//        override fun onChange(selfChange: Boolean, uri: Uri?) {
+//            super.onChange(selfChange, uri)
+//            if (uri != null) {
+//                val path = getRealPathFromURI(uri)
+//                if (path != null) {
+//                    addPathToDB(path)
+//                }
+//            }
+//        }
+//    }
 
     override fun getAppIconIDs() = arrayListOf(
         R.mipmap.ic_launcher,
@@ -45,18 +45,18 @@ open class SimpleActivity : BaseSimpleActivity() {
         }
     }
 
-    protected fun registerFileUpdateListener() {
-        try {
-            contentResolver.registerContentObserver(Images.Media.EXTERNAL_CONTENT_URI, true, observer)
-            contentResolver.registerContentObserver(Video.Media.EXTERNAL_CONTENT_URI, true, observer)
-        } catch (ignored: Exception) {
-        }
-    }
-
-    protected fun unregisterFileUpdateListener() {
-        try {
-            contentResolver.unregisterContentObserver(observer)
-        } catch (ignored: Exception) {
-        }
-    }
+//    protected fun registerFileUpdateListener() {
+//        try {
+//            contentResolver.registerContentObserver(Images.Media.EXTERNAL_CONTENT_URI, true, observer)
+//            contentResolver.registerContentObserver(Video.Media.EXTERNAL_CONTENT_URI, true, observer)
+//        } catch (ignored: Exception) {
+//        }
+//    }
+//
+//    protected fun unregisterFileUpdateListener() {
+//        try {
+//            contentResolver.unregisterContentObserver(observer)
+//        } catch (ignored: Exception) {
+//        }
+//    }
 }

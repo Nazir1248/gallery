@@ -129,7 +129,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         registerReceiver(pathUpdateReceiver, intentFilter)
 
         if (mShowAll) {
-            registerFileUpdateListener()
+//            registerFileUpdateListener()
             getMedia()
         }
 
@@ -236,7 +236,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         if (config.showAll && !isChangingConfigurations) {
             config.temporarilyShowHidden = false
             config.tempSkipDeleteConfirmation = false
-            unregisterFileUpdateListener()
+//            unregisterFileUpdateListener()
             GalleryDatabase.destroyInstance()
         }
 
@@ -246,8 +246,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
 
     private fun updateMenuColors() {
-        updateStatusbarColor(resources.getColor(R.color.white))
-        updateNavigationBarColor(resources.getColor(R.color.white))
+        updateStatusbarColor(resources.getColor(R.color.bg_app))
+        updateNavigationBarColor(resources.getColor(R.color.bg_app))
     }
 
     private fun storeStateVariables() {
@@ -385,6 +385,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 val oldMedia = mMedia.clone() as ArrayList<ThumbnailItem>
                 val newMedia = it
                 try {
+                    Log.e("startAsyncTask ", "1")
                     mLoadingAsync = false
                     if(oldMedia.size != newMedia.size){
                         gotMedia(newMedia, false)
