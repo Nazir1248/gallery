@@ -1347,8 +1347,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
-    private fun getCurrentMedia() =
-            if (mAreSlideShowMediaVisible || mRandomSlideshowStopped) mSlideshowMedia else mMediaFiles
+    private fun getCurrentMedia() = mMediaFiles
 
     private fun getCurrentPath() = getCurrentMedium()?.path ?: ""
 

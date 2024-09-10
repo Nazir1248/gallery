@@ -1,8 +1,10 @@
 package com.simplemobiletools.commons.models
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Log
 import com.bumptech.glide.signature.ObjectKey
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.*
@@ -116,7 +118,27 @@ open class FileDirItem(
 
     fun getParentPath() = path.getParentPath()
 
-    fun getDuration(context: Context) = context.getDuration(path)?.getFormattedDuration()
+    fun getDuration(context: Context): String {
+
+        val duration = context.getDuration(path)
+        return if(duration != null && duration != 0){
+            duration.getFormattedDuration()
+        }else{
+            getMediaDuration(context,path).getFormattedDuration()
+        }
+
+    }
+
+    private fun getMediaDuration(context: Context, path: String): Int {
+        val retriever = MediaMetadataRetriever()
+        retriever.setDataSource(context, Uri.parse(path))
+        val duration = Math.round(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toInt() / 1000f)
+        retriever.release()
+
+        return duration
+    }
+
+//    fun getDuration(context: Context) = context.getDuration(path)?.getFormattedDuration()
 
     fun getFileDurationSeconds(context: Context) = context.getDuration(path)
 

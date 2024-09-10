@@ -17,19 +17,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
-import com.simplemobiletools.commons.extensions.getDuration
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.getLatestMediaByDateId
 import com.simplemobiletools.commons.extensions.getLatestMediaId
-import com.simplemobiletools.commons.extensions.getParentPath
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.handleLockedFolderOpening
 import com.simplemobiletools.commons.extensions.hideKeyboard
-import com.simplemobiletools.commons.extensions.isGif
-import com.simplemobiletools.commons.extensions.isPortrait
-import com.simplemobiletools.commons.extensions.isRawFast
-import com.simplemobiletools.commons.extensions.isSvg
-import com.simplemobiletools.commons.extensions.isVideoFast
 import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.toast
@@ -62,12 +55,6 @@ import com.simplemobiletools.gallery.pro.helpers.SHOW_ALL
 import com.simplemobiletools.gallery.pro.helpers.SHOW_FAVORITES
 import com.simplemobiletools.gallery.pro.helpers.SHOW_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_TEMP_HIDDEN_DURATION
-import com.simplemobiletools.gallery.pro.helpers.TYPE_GIFS
-import com.simplemobiletools.gallery.pro.helpers.TYPE_IMAGES
-import com.simplemobiletools.gallery.pro.helpers.TYPE_PORTRAITS
-import com.simplemobiletools.gallery.pro.helpers.TYPE_RAWS
-import com.simplemobiletools.gallery.pro.helpers.TYPE_SVGS
-import com.simplemobiletools.gallery.pro.helpers.TYPE_VIDEOS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.interfaces.OnItemClickListener
 import com.simplemobiletools.gallery.pro.models.Medium
@@ -75,7 +62,6 @@ import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
 import kotlinx.android.synthetic.main.activity_media.media_empty_text_placeholder
 import kotlinx.android.synthetic.main.activity_media.media_grid
-import java.io.File
 
 
 class MediaActivity : SimpleActivity(), OnItemClickListener {
@@ -283,6 +269,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             return
         }
 
+        Log.e("setupAdapter : ", mMedia.clone().toString())
         val currAdapter = media_grid.adapter
         if (currAdapter == null) {
             MediaAdapter(
@@ -558,6 +545,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 putExtra(SHOW_FAVORITES, mPath == FAVORITES)
                 putExtra(SHOW_RECYCLE_BIN, mPath == RECYCLE_BIN)
                 putExtra(IS_FROM_GALLERY, true)
+                grantUriPermission(packageName, Uri.parse(path),
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 startActivity(this)
                 overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             }
@@ -580,6 +569,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 putExtra(SHOW_FAVORITES, mPath == FAVORITES)
                 putExtra(SHOW_RECYCLE_BIN, mPath == RECYCLE_BIN)
                 putExtra(IS_FROM_GALLERY, true)
+                grantUriPermission(packageName, Uri.parse(path),
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 startActivity(this)
                 overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
             }
