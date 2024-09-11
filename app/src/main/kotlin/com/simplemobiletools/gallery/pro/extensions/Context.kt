@@ -249,9 +249,8 @@ fun Context.loadPng(
             .signature(signature)
             .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
-            .encodeFormat(Bitmap.CompressFormat.WEBP)
-            .downsample(DownsampleStrategy.AT_MOST)
-            .format(DecodeFormat.PREFER_RGB_565).dontAnimate()
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
+            .format(DecodeFormat.PREFER_ARGB_8888).dontAnimate()
 
     if (cropThumbnails) options.centerCrop() else options.fitCenter()
     var builder = Glide.with(this)
@@ -335,7 +334,7 @@ fun Context.loadJpg(
             .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
             .placeholder(R.drawable.bg_placeholder)
-            .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
 
     if (cropThumbnails) options.centerCrop() else options.fitCenter()
     var builder = Glide.with(this)

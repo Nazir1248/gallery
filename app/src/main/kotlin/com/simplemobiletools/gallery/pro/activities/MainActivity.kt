@@ -337,11 +337,17 @@ class MainActivity : SimpleActivity() {
     private fun tryLoadGallery() {
         // avoid calling anything right after granting the permission, it will be called from onResume()
         val wasMissingPermission = !hasPermission(getPermissionToRequest())
-        handleMediaPermissions { success ->
-            if (success) {
-                if (wasMissingPermission) {
-                    return@handleMediaPermissions
-                }
+        if(!wasMissingPermission){
+            config.showAll = true
+            if (config.showAll) {
+                showAllMedia()
+            }
+        }else{
+            handleMediaPermissions { success ->
+                if (success) {
+                    if (wasMissingPermission) {
+                        return@handleMediaPermissions
+                    }
 
 //                if (!mWasDefaultFolderChecked) {
 //                    openDefaultFolder()
@@ -350,13 +356,14 @@ class MainActivity : SimpleActivity() {
 //
 //                checkOTGPath()
 //                checkDefaultSpamFolders()
-                config.showAll = true
-                if (config.showAll) {
-                    showAllMedia()
+                    config.showAll = true
+                    if (config.showAll) {
+                        showAllMedia()
+                    }
+                } else {
+                    toast(R.string.no_storage_permissions)
+                    finish()
                 }
-            } else {
-                toast(R.string.no_storage_permissions)
-                finish()
             }
         }
     }

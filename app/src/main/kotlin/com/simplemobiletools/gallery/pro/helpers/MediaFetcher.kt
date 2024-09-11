@@ -986,6 +986,64 @@ class MediaFetcher(val context: Context) {
         return thumbnailItems
     }
 
+    fun groupMediaTitle(media: ArrayList<Medium>, path: String): ArrayList<Medium> {
+        val pathToCheck = if (path.isEmpty()) SHOW_ALL else path
+        val currentGrouping = context.config.getFolderGrouping(pathToCheck)
+        if (currentGrouping and GROUP_BY_NONE != 0) {
+            return media
+        }
+
+        val thumbnailItems = ArrayList<Medium>()
+
+        val mediumGroups = LinkedHashMap<String, ArrayList<Medium>>()
+        media.forEach {
+            val key = it.getGroupingKey(currentGrouping)
+            if (!mediumGroups.containsKey(key)) {
+                mediumGroups[key] = ArrayList()
+            }
+            mediumGroups[key]!!.add(it)
+        }
+
+        val sortDescending = currentGrouping and GROUP_DESCENDING != 0
+        val sorted =
+            if (currentGrouping and GROUP_BY_LAST_MODIFIED_DAILY != 0 || currentGrouping and GROUP_BY_LAST_MODIFIED_MONTHLY != 0 ||
+                currentGrouping and GROUP_BY_DATE_TAKEN_DAILY != 0 || currentGrouping and GROUP_BY_DATE_TAKEN_MONTHLY != 0
+            ) {
+                mediumGroups.toSortedMap(if (sortDescending) compareByDescending {
+                    it.toLongOrNull() ?: 0L
+                } else {
+                    compareBy { it.toLongOrNull() ?: 0L }
+                })
+            } else {
+                mediumGroups.toSortedMap(if (sortDescending) compareByDescending { it } else compareBy { it })
+            }
+
+        mediumGroups.clear()
+        for ((key, value) in sorted) {
+            mediumGroups[key] = value
+        }
+
+        val today = formatDate(System.currentTimeMillis().toString(), true)
+        val yesterday =
+            formatDate((System.currentTimeMillis() - DAY_SECONDS * 1000).toString(), true)
+
+        for ((key, value) in mediumGroups) {
+            var currentGridPosition = 0
+            val sectionKey = getFormattedKey(key, currentGrouping, today, yesterday, value.size)
+            val data = Medium()
+            data.headerTitle = sectionKey
+            thumbnailItems.add(data)
+
+            value.forEach {
+                it.gridPosition = currentGridPosition++
+            }
+
+            thumbnailItems.addAll(value)
+        }
+
+        return thumbnailItems
+    }
+
     private fun getFormattedKey(
         key: String,
         grouping: Int,

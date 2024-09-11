@@ -84,14 +84,20 @@ class MediaAdapter(
     override fun onBindViewHolder(holder: MyRecyclerViewAdapter.ViewHolder, position: Int) {
         val tmbItem = media.getOrNull(position) ?: return
         if (tmbItem is Medium) {
-            visibleItemPaths.add(holder.itemView.toString())
+            if(tmbItem.headerTitle.isNotEmpty()){
+                visibleItemPaths.add(holder.itemView.toString())
+            }
         }
 
         val allowLongPress = false
 
         holder.bindView(tmbItem, tmbItem is Medium, allowLongPress) { itemView, adapterPosition ->
             if (tmbItem is Medium) {
-                setupThumbnail(itemView, tmbItem)
+                if(tmbItem.headerTitle.isNotEmpty()){
+                    setupSection1(itemView, tmbItem)
+                }else{
+                    setupThumbnail(itemView, tmbItem)
+                }
             } else {
                 setupSection(itemView, tmbItem as ThumbnailSection)
             }
@@ -105,6 +111,7 @@ class MediaAdapter(
         val tmbItem = media[position]
         return when {
             tmbItem is ThumbnailSection -> ITEM_SECTION
+            (tmbItem as Medium).headerTitle.isNotEmpty() -> ITEM_SECTION
             (tmbItem as Medium).isVideo() || tmbItem.isPortrait() -> ITEM_MEDIUM_VIDEO_PORTRAIT
             else -> ITEM_MEDIUM_PHOTO
         }
@@ -149,7 +156,19 @@ class MediaAdapter(
         }
     }
 
-    fun isASectionTitle(position: Int) = media.getOrNull(position) is ThumbnailSection
+//    fun isASectionTitle(position: Int) = media.getOrNull(position) is ThumbnailSection
+
+    fun isASectionTitle(position: Int): Boolean {
+        val tmbItem = media.getOrNull(position)
+        if (tmbItem is Medium) {
+            if(tmbItem.headerTitle.isNotEmpty()){
+                return true
+            }
+        }else if (tmbItem is ThumbnailSection){
+            return media.getOrNull(position) is ThumbnailSection
+        }
+        return false
+    }
 
 
     private fun getSelectedItems() =
@@ -205,6 +224,8 @@ class MediaAdapter(
 //                itemCLickListener.onItemClick(medium_thumbnail, path, false)
 //            }
 
+//            Glide.with(context).load(path).set(WebpDownsampler.USE_SYSTEM_DECODER, false)
+//                .placeholder(R.drawable.bg_placeholder).into(medium_thumbnail)
             activity.loadImage(
                 medium.type,
                 path,
@@ -232,6 +253,12 @@ class MediaAdapter(
     private fun setupSection(view: View, section: ThumbnailSection) {
         view.apply {
             thumbnail_section.text = section.title
+        }
+    }
+
+    private fun setupSection1(view: View, section: Medium) {
+        view.apply {
+            thumbnail_section.text = section.headerTitle
         }
     }
 

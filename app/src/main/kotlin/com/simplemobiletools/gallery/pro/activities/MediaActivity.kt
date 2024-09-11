@@ -14,6 +14,12 @@ import android.view.KeyEvent
 import android.view.View
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializationContext
+import com.google.gson.JsonDeserializer
+import com.google.gson.JsonElement
+import com.google.gson.reflect.TypeToken
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
@@ -62,6 +68,10 @@ import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
 import kotlinx.android.synthetic.main.activity_media.media_empty_text_placeholder
 import kotlinx.android.synthetic.main.activity_media.media_grid
+import org.json.JSONArray
+import java.io.File
+import java.lang.reflect.Array
+import java.lang.reflect.Type
 
 
 class MediaActivity : SimpleActivity(), OnItemClickListener {
@@ -111,13 +121,24 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_media)
 
+        Log.e("MediaActivity : ", "start")
+
+//        val fromFile = readJsonFromFile1(this)
+//        if(fromFile != null){
+//            val gson = Gson()
+//            val type = object : TypeToken<List<Medium>>() {}.type
+////            Log.e("MediaActivity : ", gson.fromJson<List<Medium>>(fromFile, type).toString())
+//            mMedia = gson.fromJson<List<Medium>>(fromFile, type) as ArrayList<ThumbnailItem>
+//            Log.e("MediaActivity : ", "done")
+//        }
+
         val intentFilter = IntentFilter("com.update.PATH_UPDATED")
         registerReceiver(pathUpdateReceiver, intentFilter)
 
-        if (mShowAll) {
-//            registerFileUpdateListener()
-            getMedia()
-        }
+//        if (mShowAll) {
+////            registerFileUpdateListener()
+//            getMedia()
+//        }
 
 //        Log.e("MediaActivity : ", currentFocus.toString() + " 0")
 
@@ -141,6 +162,105 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         media_grid.adapter = null
         setupAdapter()
+
+//        val readData = readJsonFromFile(this)
+//        if(readData != null){
+//            val jsonConvert = JSONArray(readData.toString())
+//            jsonArrayToList(jsonConvert)
+//        }
+    }
+
+    class MixedListDeserializer : JsonDeserializer<Any> {
+        override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): Any {
+            val jsonObject = json.asJsonObject
+
+            // Determine which class to deserialize into based on available fields
+            return if (jsonObject.has("title")) {
+                context.deserialize<ThumbnailSection>(json, ThumbnailSection::class.java)
+            } else {
+                context.deserialize<Medium>(json, Medium::class.java)
+            }
+        }
+    }
+
+    private fun Map<String, Any>.toThumbnailSection(): ThumbnailSection {
+        return ThumbnailSection(
+            title = this["title"] as? String ?: ""
+        )
+    }
+
+    private fun Map<String, Any>.toMedium(): Medium {
+        return Medium(
+            id = this["id"] as? Long,
+            name = this["name"] as String,
+            path = this["path"] as String,
+            parentPath = this["parentPath"] as String,
+            modified = this["modified"] as? Long ?: (this["modified"] as Int).toLong(),
+            taken = this["taken"] as? Long ?: (this["taken"] as Int).toLong(),
+            size = this["size"] as? Long ?: (this["size"] as Int).toLong(),
+            type = this["type"] as Int,
+            videoDuration = this["videoDuration"] as Int,
+            isFavorite = this["isFavorite"] as Boolean,
+            deletedTS = this["deletedTS"] as? Long ?: (this["deletedTS"] as Int).toLong(),
+            mediaStoreId = this["mediaStoreId"] as? Long ?: (this["mediaStoreId"] as Int).toLong(),
+            gridPosition = this["gridPosition"] as Int
+        )
+    }
+
+    private fun saveJsonToFile(context: Context, jsonData: String) {
+        deleteFile(context)
+        context.openFileOutput("myData.json", Context.MODE_PRIVATE).use { outputStream ->
+            outputStream.write(jsonData.toByteArray())
+        }
+    }
+
+    // Reading from internal storage
+    private fun readJsonFromFile(context: Context): String? {
+        return try {
+            context.openFileInput("myData.json").use { inputStream ->
+                inputStream.bufferedReader().use { reader ->
+                    reader.readText()
+                }
+            }
+        } catch (e: Exception) {
+            null // Handle file not found or other exceptions
+        }
+    }
+
+    // Function to delete a file
+    private fun deleteFile(context: Context) {
+        val file = File(context.filesDir, "myData.json")
+        if (file.exists()) {
+            file.delete()
+        }
+    }
+
+    private fun saveJsonToFile1(context: Context, jsonData: String) {
+        deleteFile1(context)
+        context.openFileOutput("myData1.json", Context.MODE_PRIVATE).use { outputStream ->
+            outputStream.write(jsonData.toByteArray())
+        }
+    }
+
+    // Reading from internal storage
+    private fun readJsonFromFile1(context: Context): String? {
+        return try {
+            context.openFileInput("myData1.json").use { inputStream ->
+                inputStream.bufferedReader().use { reader ->
+                    reader.readText()
+                }
+            }
+        } catch (e: Exception) {
+            null // Handle file not found or other exceptions
+        }
+    }
+
+    // Function to delete a file
+    private fun deleteFile1(context: Context) {
+        val file = File(context.filesDir, "myData1.json")
+        if (file.exists()) {
+            file.delete()
+        }
     }
 
     override fun onStart() {
@@ -166,6 +286,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 val media = mediaDB.getAll()
                 val mediaFetcher = MediaFetcher(this)
                 mediaFetcher.sortMedia(media as ArrayList<Medium>, config.getFolderSorting(SHOW_ALL))
+                val newMedia1 = mediaFetcher.groupMediaTitle(media, "")
+                saveJsonToFile1(this,Gson().toJson(newMedia1))
                 val newMedia = mediaFetcher.groupMedia(media, "")
                 if(newMedia.isNotEmpty()){
                     gotMedia(newMedia,true)
@@ -340,20 +462,21 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         mIsGettingMedia = true
-        if (mLoadedInitialPhotos) {
-            startAsyncTask()
-        } else {
-            getCachedMedia(mPath, mIsGetVideoIntent, mIsGetImageIntent) {
-                if (it.isEmpty()) {
-//                    runOnUiThread {
-//                        media_refresh_layout.isRefreshing = true
-//                    }
-                } else {
-                    gotMedia(it, true)
-                }
-                startAsyncTask()
-            }
-        }
+//        if (mLoadedInitialPhotos) {
+//            startAsyncTask()
+//        } else {
+//            getCachedMedia(mPath, mIsGetVideoIntent, mIsGetImageIntent) {
+//                if (it.isEmpty()) {
+////                    runOnUiThread {
+////                        media_refresh_layout.isRefreshing = true
+////                    }
+//                } else {
+//                    gotMedia(it, true)
+//                }
+//                startAsyncTask()
+//            }
+//        }
+        startAsyncTask()
 
         mLoadedInitialPhotos = true
     }
@@ -441,8 +564,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 //        }
 
         ensureBackgroundThread {
-            if(mediaDB.getAll().isNotEmpty()){
-                val media = mediaDB.getAll()
+            val media = mediaDB.getAll()
+            if(media.isNotEmpty()){
                 val mediaFetcher = MediaFetcher(this)
                 mediaFetcher.sortMedia(media as ArrayList<Medium>, config.getFolderSorting(SHOW_ALL))
                 val newMedia = mediaFetcher.groupMedia(media, "")
@@ -578,6 +701,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     private fun gotMedia(media: ArrayList<ThumbnailItem>, isFromCache: Boolean) {
+//        saveJsonToFile(this,Gson().toJson(media))
         mIsGettingMedia = false
         checkLastMediaChanged()
         mMedia = media

@@ -2,9 +2,15 @@ package com.simplemobiletools.gallery.pro
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import androidx.multidex.MultiDex
 import com.github.ajalt.reprint.core.Reprint
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.simplemobiletools.commons.extensions.checkUseEnglish
+import com.simplemobiletools.gallery.pro.activities.MediaActivity
+import com.simplemobiletools.gallery.pro.models.Medium
+import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.squareup.picasso.Downloader
 import com.squareup.picasso.Picasso
 import okhttp3.Request
@@ -25,5 +31,25 @@ class App : Application() {
 
             override fun shutdown() {}
         }).build())
+
+        val fromFile = readJsonFromFile1(this)
+        if(fromFile != null){
+            val gson = Gson()
+            val type = object : TypeToken<List<Medium>>() {}.type
+            MediaActivity.mMedia = gson.fromJson<List<Medium>>(fromFile, type) as ArrayList<ThumbnailItem>
+            Log.e("App : ", "done")
+        }
+    }
+
+    private fun readJsonFromFile1(context: Context): String? {
+        return try {
+            context.openFileInput("myData1.json").use { inputStream ->
+                inputStream.bufferedReader().use { reader ->
+                    reader.readText()
+                }
+            }
+        } catch (e: Exception) {
+            null // Handle file not found or other exceptions
+        }
     }
 }
