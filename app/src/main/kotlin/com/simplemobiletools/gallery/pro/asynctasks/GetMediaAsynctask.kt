@@ -76,7 +76,7 @@ class GetMediaAsynctask(
             )
         }
 
-        return mediaFetcher.groupMedia(media, pathToUse)
+        return mediaFetcher.groupMediaTitle(media, pathToUse) as ArrayList<ThumbnailItem>
     }
 
     // Function to stop fetching

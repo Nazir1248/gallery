@@ -83,11 +83,6 @@ class MediaAdapter(
 
     override fun onBindViewHolder(holder: MyRecyclerViewAdapter.ViewHolder, position: Int) {
         val tmbItem = media.getOrNull(position) ?: return
-        if (tmbItem is Medium) {
-            if(tmbItem.headerTitle.isNotEmpty()){
-                visibleItemPaths.add(holder.itemView.toString())
-            }
-        }
 
         val allowLongPress = false
 
@@ -146,14 +141,14 @@ class MediaAdapter(
 
     override fun onViewRecycled(holder: ViewHolder) {
         super.onViewRecycled(holder)
-        if (!activity.isDestroyed) {
-            val itemView = holder.itemView
-            visibleItemPaths.remove(itemView.toString())
-            val tmb = itemView.medium_thumbnail
-            if (tmb != null) {
-                Glide.with(activity).clear(tmb)
-            }
-        }
+//        if (!activity.isDestroyed) {
+//            val itemView = holder.itemView
+//            visibleItemPaths.remove(itemView.toString())
+//            val tmb = itemView.medium_thumbnail
+//            if (tmb != null) {
+//                Glide.with(activity).clear(tmb)
+//            }
+//        }
     }
 
 //    fun isASectionTitle(position: Int) = media.getOrNull(position) is ThumbnailSection
@@ -192,12 +187,6 @@ class MediaAdapter(
         val isSelected = selectedKeys.contains(medium.path.hashCode())
         view.apply {
 
-//            val padding = if (config.thumbnailSpacing <= 1) {
-//                config.thumbnailSpacing
-//            } else {
-//                0
-//            }
-
             val sizeInDP = 5.5
 
             val marginInDp = TypedValue.applyDimension(
@@ -219,13 +208,8 @@ class MediaAdapter(
             if (hasOTGConnected && context.isPathOnOTG(path)) {
                 path = path.getOTGPublicPath(context)
             }
-//            medium_thumbnail.setOnClickListener {
-//                medium_thumbnail.clearAnimation()
-//                itemCLickListener.onItemClick(medium_thumbnail, path, false)
-//            }
 
-//            Glide.with(context).load(path).set(WebpDownsampler.USE_SYSTEM_DECODER, false)
-//                .placeholder(R.drawable.bg_placeholder).into(medium_thumbnail)
+//            Glide.with(context).load(path).placeholder(R.drawable.bg_placeholder).into(medium_thumbnail)
             activity.loadImage(
                 medium.type,
                 path,

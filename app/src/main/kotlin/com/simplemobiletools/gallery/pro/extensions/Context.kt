@@ -11,7 +11,6 @@ import android.util.Log
 import android.widget.ImageView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
-import com.bumptech.glide.integration.webp.decoder.WebpDownsampler
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -216,23 +215,7 @@ fun Context.loadImage(
         } else {
             loadJpg(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
         }
-    } else if (type == TYPE_GIFS) {
-        if (!animateGifs) {
-            loadStaticGIF(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
-            return
-        }
-        try {
-            val gifDrawable = GifDrawable(path)
-            target.setImageDrawable(gifDrawable)
-            gifDrawable.start()
-
-            target.scaleType = if (cropThumbnails) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
-        } catch (e: Exception) {
-            loadStaticGIF(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
-        } catch (e: OutOfMemoryError) {
-            loadStaticGIF(path, target, cropThumbnails, roundCorners, signature, skipMemoryCacheAtPaths)
-        }
-    } else if (type == TYPE_SVGS) {
+    }else if (type == TYPE_SVGS) {
         loadSVG(path, target, cropThumbnails, roundCorners, signature)
     }
 }
@@ -247,18 +230,16 @@ fun Context.loadPng(
 ) {
     val options = RequestOptions()
             .signature(signature)
-            .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
+            .placeholder(R.drawable.bg_placeholder)
             .diskCacheStrategy(DiskCacheStrategy.ALL)
-            .format(DecodeFormat.PREFER_ARGB_8888).dontAnimate()
+            .dontAnimate()
 
     if (cropThumbnails) options.centerCrop() else options.fitCenter()
     var builder = Glide.with(this)
             .asBitmap()
             .load(path)
             .apply(options)
-            .set(WebpDownsampler.USE_SYSTEM_DECODER, false)
-            .placeholder(R.drawable.bg_placeholder)
             .listener(object : RequestListener<Bitmap> {
                 override fun onLoadFailed(
                     e: GlideException?,
@@ -288,38 +269,7 @@ fun Context.loadPng(
     }
 
     builder.into(target)
-//    Glide.with(this)
-//            .asBitmap()
-//            .placeholder(R.drawable.plaseholder)
-//            .apply(options)
-//            .load(path)
-//            .diskCacheStrategy(DiskCacheStrategy.ALL)
-//            .into(object : CustomTarget<Bitmap?>() {
-//                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap?>?) {
-//                    val compressedBitmap: Bitmap? = compressPngBitmap(resource, 50) // Adjust the compression quality as per your needs
-//
-//                    // Display the compressed image
-//                    target.setImageBitmap(compressedBitmap)
-//
-//                }
-//
-//                override fun onLoadCleared(@Nullable placeholder: Drawable?) {}
-//            })
 }
-
-//private fun compressPngBitmap(bitmap: Bitmap, quality: Int): Bitmap? {
-//    val byteArrayOutputStream = ByteArrayOutputStream()
-//    bitmap.compress(Bitmap.CompressFormat.PNG, quality, byteArrayOutputStream)
-//    val bitmapData: ByteArray = byteArrayOutputStream.toByteArray()
-//    return BitmapFactory.decodeByteArray(bitmapData, 0, bitmapData.size)
-//}
-//
-//private fun compressJPGBitmap(bitmap: Bitmap, quality: Int): Bitmap? {
-//    val byteArrayOutputStream = ByteArrayOutputStream()
-//    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, byteArrayOutputStream)
-//    val bitmapData: ByteArray = byteArrayOutputStream.toByteArray()
-//    return BitmapFactory.decodeByteArray(bitmapData, 0, bitmapData.size)
-//}
 
 fun Context.loadJpg(
         path: String,
@@ -331,17 +281,15 @@ fun Context.loadJpg(
 ) {
     val options = RequestOptions()
             .signature(signature)
-            .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
             .placeholder(R.drawable.bg_placeholder)
             .diskCacheStrategy(DiskCacheStrategy.ALL)
+            .dontAnimate()
 
     if (cropThumbnails) options.centerCrop() else options.fitCenter()
     var builder = Glide.with(this)
             .load(path)
             .apply(options)
-            .set(WebpDownsampler.USE_SYSTEM_DECODER, false)
-            .transition(DrawableTransitionOptions.withCrossFade())
 
     if (roundCorners != ROUNDED_CORNERS_NONE) {
         val cornerSize = if (roundCorners == ROUNDED_CORNERS_SMALL) R.dimen.rounded_corner_radius_small else R.dimen.rounded_corner_radius_big
@@ -350,24 +298,6 @@ fun Context.loadJpg(
     }
 
     builder.into(target)
-
-//    Glide.with(this)
-//            .asBitmap()
-//            .placeholder(R.drawable.plaseholder)
-//            .apply(options)
-//            .load(path)
-//            .diskCacheStrategy(DiskCacheStrategy.ALL)
-//            .into(object : CustomTarget<Bitmap?>() {
-//                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap?>?) {
-//                    val compressedBitmap: Bitmap? = compressJPGBitmap(resource, 50) // Adjust the compression quality as per your needs
-//
-//                    // Display the compressed image
-//                    target.setImageBitmap(compressedBitmap)
-//
-//                }
-//
-//                override fun onLoadCleared(@Nullable placeholder: Drawable?) {}
-//            })
 }
 
 fun Context.loadStaticGIF(
@@ -515,7 +445,7 @@ fun Context.getCachedMedia(
 
         val pathToUse = if (path.isEmpty()) SHOW_ALL else path
         mediaFetcher.sortMedia(media, config.getFolderSorting(pathToUse))
-        val grouped = mediaFetcher.groupMedia(media, pathToUse)
+        val grouped = mediaFetcher.groupMediaTitle(media, pathToUse)
         callback(grouped.clone() as ArrayList<ThumbnailItem>)
         val OTGPath = config.OTGPath
 

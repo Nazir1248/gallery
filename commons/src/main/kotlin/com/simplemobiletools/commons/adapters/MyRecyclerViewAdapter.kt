@@ -318,15 +318,15 @@ abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyc
 
                 if (allowSingleClick) {
                     setOnClickListener { viewClicked(any) }
-                    setOnLongClickListener { if (allowLongClick) viewLongClicked() else viewClicked(any); true }
+//                    setOnLongClickListener { if (allowLongClick) viewLongClicked() else viewClicked(any); true }
                 } else {
                     setOnClickListener(null)
-                    setOnLongClickListener(null)
+//                    setOnLongClickListener(null)
                 }
             }
         }
 
-        fun viewClicked(any: Any) {
+        private fun viewClicked(any: Any) {
             if (actModeCallback.isSelectable) {
                 val currentPosition = absoluteAdapterPosition - positionOffset
                 val isSelected = selectedKeys.contains(getItemSelectionKey(currentPosition))
@@ -337,14 +337,14 @@ abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyc
             lastLongPressedItem = -1
         }
 
-        fun viewLongClicked() {
-            val currentPosition = absoluteAdapterPosition - positionOffset
-            if (!actModeCallback.isSelectable) {
-                activity.startActionMode(actModeCallback)
-            }
-
-            toggleItemSelection(true, currentPosition, true)
-            itemLongClicked(currentPosition)
-        }
+//        fun viewLongClicked() {
+//            val currentPosition = absoluteAdapterPosition - positionOffset
+//            if (!actModeCallback.isSelectable) {
+//                activity.startActionMode(actModeCallback)
+//            }
+//
+//            toggleItemSelection(true, currentPosition, true)
+//            itemLongClicked(currentPosition)
+//        }
     }
 }

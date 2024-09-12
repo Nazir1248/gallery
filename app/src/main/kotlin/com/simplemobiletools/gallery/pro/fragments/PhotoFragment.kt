@@ -26,7 +26,6 @@ import com.alexvasilkov.gestures.GestureController
 import com.alexvasilkov.gestures.State
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
-import com.bumptech.glide.integration.webp.decoder.WebpDownsampler
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -468,7 +467,7 @@ class PhotoFragment : ViewPagerFragment() {
             .signature(mMedium.getKey())
             .format(DecodeFormat.PREFER_ARGB_8888)
             .priority(priority)
-            .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
             .fitCenter()
 
         if (mCurrentRotationDegrees != 0) {
@@ -479,7 +478,6 @@ class PhotoFragment : ViewPagerFragment() {
         Glide.with(requireContext())
             .load(path)
             .apply(options)
-            .set(WebpDownsampler.USE_SYSTEM_DECODER, false)
             .listener(object : RequestListener<Drawable> {
                 override fun onLoadFailed(
                     e: GlideException?,
@@ -724,7 +722,7 @@ class PhotoFragment : ViewPagerFragment() {
             .signature(mMedium.getKey())
             .format(DecodeFormat.PREFER_ARGB_8888)
             .priority(priority)
-            .diskCacheStrategy(DiskCacheStrategy.NONE)
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
             .centerInside()
             .override(resizeWidth.toInt(),resizeHeight.toInt())
 //            .override(Target.SIZE_ORIGINAL)
@@ -732,7 +730,7 @@ class PhotoFragment : ViewPagerFragment() {
 
         options.transform(Rotate(rotation))
 
-        Glide.with(requireContext()).load(getFilePathToShow()).apply(options).set(WebpDownsampler.USE_SYSTEM_DECODER, false).listener(object : RequestListener<Drawable> {
+        Glide.with(requireContext()).load(getFilePathToShow()).apply(options).listener(object : RequestListener<Drawable> {
             override fun onLoadFailed(
                 e: GlideException?,
                 model: Any?,

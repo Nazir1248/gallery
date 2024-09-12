@@ -235,10 +235,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         llMorePopup.beGone()
 
         checkNotchSupport()
-        (MediaActivity.mMedia.clone() as ArrayList<ThumbnailItem>).filterIsInstanceTo(
-                mMediaFiles,
-                Medium::class.java
-        )
+//        (MediaActivity.mMedia.clone() as ArrayList<ThumbnailItem>).filterIsInstanceTo(
+//                mMediaFiles,
+//                Medium::class.java
+//        )
+        mMediaFiles = (MediaActivity.mMedia).filter { it is Medium && it.deletedTS == 0L && it.headerTitle.isEmpty() }.map { it as Medium } as ArrayList<Medium>
 
         handlePermission(getPermissionToRequest()) {
             if (it) {

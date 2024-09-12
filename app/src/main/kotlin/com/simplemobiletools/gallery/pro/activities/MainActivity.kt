@@ -1,9 +1,12 @@
 package com.simplemobiletools.gallery.pro.activities
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +16,9 @@ import android.provider.MediaStore.Video
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.simplemobiletools.commons.extensions.applyColorFilter
 import com.simplemobiletools.commons.extensions.getAlertDialogBuilder
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
@@ -65,6 +71,9 @@ import com.simplemobiletools.gallery.pro.helpers.TYPE_SVGS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.jobs.NewPhotoFetcher
 import kotlinx.android.synthetic.main.dialog_grant_all_files.view.grant_all_files_image
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
@@ -72,7 +81,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 
-class MainActivity : SimpleActivity() {
+class MainActivity : AppCompatActivity() {
     private val PICK_MEDIA = 2
     private val PICK_WALLPAPER = 3
 
@@ -97,19 +106,24 @@ class MainActivity : SimpleActivity() {
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        isMaterialActivity = true
+//        isMaterialActivity = true
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
 //        Log.e("MainActivity : ", currentFocus.toString() + " 0")
 
+        checkAndRequestPermission()
+//        CoroutineScope(Dispatchers.IO).launch {
+//            startNewPhotoFetcher()
+//        }
+
         if (savedInstanceState == null) {
             config.temporarilyShowHidden = false
             config.temporarilyShowExcluded = false
             config.tempSkipDeleteConfirmation = false
-            removeTempFolder()
+//            removeTempFolder()
             checkRecycleBinItems()
-            startNewPhotoFetcher()
+//            startNewPhotoFetcher()
         }
 
         mIsPickImageIntent = isPickImageIntent(intent)
@@ -147,32 +161,34 @@ class MainActivity : SimpleActivity() {
 
 //        registerFileUpdateListener()
 
-        // just request the permission, tryLoadGallery will then trigger in onResume
-        handleMediaPermissions { success ->
-            if (!success) {
-                toast(R.string.no_storage_permissions)
-                finish()
-            }
-        }
 //        showDialog()
+
+        // just request the permission, tryLoadGallery will then trigger in onResume
+//        handleMediaPermissions { success ->
+//            if (!success) {
+//                toast(R.string.no_storage_permissions)
+//                finish()
+//            }
+//            tryLoadGallery()
+//        }
     }
 
     private fun handleMediaPermissions(callback: (granted: Boolean) -> Unit) {
-        handlePermission(getPermissionToRequest()) { granted ->
-            callback(granted)
-            getAllMedia()
-            if (granted && isRPlus()) {
-                handlePermission(PERMISSION_MEDIA_LOCATION) {}
-                if (isTiramisuPlus()) {
-                    handlePermission(PERMISSION_READ_MEDIA_VIDEO) {}
-                }
-
-//                if (!mWasMediaManagementPromptShown) {
-//                    mWasMediaManagementPromptShown = true
-//                    handleMediaManagementPrompt { }
+//        handlePermission(getPermissionToRequest()) { granted ->
+//            callback(granted)
+//            getAllMedia()
+//            if (granted && isRPlus()) {
+//                handlePermission(PERMISSION_MEDIA_LOCATION) {}
+//                if (isTiramisuPlus()) {
+//                    handlePermission(PERMISSION_READ_MEDIA_VIDEO) {}
 //                }
-            }
-        }
+//
+////                if (!mWasMediaManagementPromptShown) {
+////                    mWasMediaManagementPromptShown = true
+////                    handleMediaManagementPrompt { }
+////                }
+//            }
+//        }
     }
 
     override fun onStart() {
@@ -186,7 +202,7 @@ class MainActivity : SimpleActivity() {
         config.isThirdPartyIntent = false
         mDateFormat = config.dateFormat
         mTimeFormat = getTimeFormat()
-        tryLoadGallery()
+//        tryLoadGallery()
     }
 
     override fun onPause() {
@@ -270,7 +286,7 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun updateMenuColors() {
-        updateStatusbarColor(resources.getColor(R.color.bg_app))
+//        updateStatusbarColor(resources.getColor(R.color.bg_app))
     }
 
 
@@ -294,7 +310,7 @@ class MainActivity : SimpleActivity() {
                         String.format(getString(R.string.deleting_folder), config.tempFolderPath),
                         Toast.LENGTH_LONG
                     )
-                    tryDeleteFileDirItem(newFolder.toFileDirItem(applicationContext), true, true)
+//                    tryDeleteFileDirItem(newFolder.toFileDirItem(applicationContext), true, true)
                 }
             }
             config.tempFolderPath = ""
@@ -517,21 +533,69 @@ class MainActivity : SimpleActivity() {
                 }
         }
     }
-      private fun getAllMedia(){
-        if (!config.showAll) {
-            val handler = Handler(Looper.getMainLooper())
-            // Create a Runnable that calls the doSomething() method
-            val runnable = Runnable {
-                handlePermission(getPermissionToRequest()) { granted ->
-                    if (granted) {
-                        if (!config.showAll) {
-                            showAllMedia()
-                        }
-                    }
-                }
+    private fun getAllMedia() {
+//        if (!config.showAll) {
+//            val handler = Handler(Looper.getMainLooper())
+//            // Create a Runnable that calls the doSomething() method
+//            val runnable = Runnable {
+//                handlePermission(getPermissionToRequest()) { granted ->
+//                    if (granted) {
+//                        if (!config.showAll) {
+//                            showAllMedia()
+//                        }
+//                    }
+//                }
+//
+//            }
+//            handler.postDelayed(runnable, 300)
+//        }
+    }
 
+    // Check Android version and return the required permission
+    private fun getRequiredPermission(): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        }
+    }
+
+    // Check if the required permission is granted
+    private fun isPermissionGranted(): Boolean {
+        val requiredPermission = getRequiredPermission()
+        return ContextCompat.checkSelfPermission(this, requiredPermission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    // Request permission if it's not granted
+    private fun requestPermission() {
+        val requiredPermission = getRequiredPermission()
+        requestPermissionLauncher.launch(requiredPermission)
+    }
+
+    // Handle the permission request result
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            config.showAll = true
+            if (config.showAll) {
+                showAllMedia()
             }
-            handler.postDelayed(runnable, 300)
+        } else {
+            toast(R.string.no_storage_permissions)
+            finish()
+        }
+    }
+
+    // Usage example (e.g. in onCreate or when performing an action that requires permission)
+    private fun checkAndRequestPermission() {
+        if (!isPermissionGranted()) {
+            requestPermission()
+        } else {
+            config.showAll = true
+            if (config.showAll) {
+                showAllMedia()
+            }
         }
     }
 }
