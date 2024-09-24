@@ -112,7 +112,6 @@ class MainActivity : AppCompatActivity() {
 
 //        Log.e("MainActivity : ", currentFocus.toString() + " 0")
 
-        checkAndRequestPermission()
 //        CoroutineScope(Dispatchers.IO).launch {
 //            startNewPhotoFetcher()
 //        }
@@ -159,9 +158,9 @@ class MainActivity : AppCompatActivity() {
             config.sorting = config.sorting or SORT_USE_NUMERIC_VALUE
         }
 
-//        registerFileUpdateListener()
+        checkAndRequestPermission()
 
-//        showDialog()
+//        registerFileUpdateListener()
 
         // just request the permission, tryLoadGallery will then trigger in onResume
 //        handleMediaPermissions { success ->
@@ -317,39 +316,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun checkOTGPath() {
-        ensureBackgroundThread {
-            if (!config.wasOTGHandled && hasPermission(getPermissionToRequest()) && hasOTGConnected() && config.OTGPath.isEmpty()) {
-                getStorageDirectories().firstOrNull {
-                    it.trimEnd('/') != internalStoragePath && it.trimEnd(
-                        '/'
-                    ) != sdCardPath
-                }?.apply {
-                    config.wasOTGHandled = true
-                    val otgPath = trimEnd('/')
-                    config.OTGPath = otgPath
-                    config.addIncludedFolder(otgPath)
-                }
-            }
-        }
-    }
-
-    private fun checkDefaultSpamFolders() {
-        if (!config.spamFoldersChecked) {
-            val spamFolders = arrayListOf(
-                "/storage/emulated/0/Android/data/com.facebook.orca/files/stickers"
-            )
-
-            val OTGPath = config.OTGPath
-            spamFolders.forEach {
-                if (getDoesFilePathExist(it, OTGPath)) {
-                    config.addExcludedFolder(it)
-                }
-            }
-            config.spamFoldersChecked = true
-        }
-    }
-
     private fun tryLoadGallery() {
         // avoid calling anything right after granting the permission, it will be called from onResume()
         val wasMissingPermission = !hasPermission(getPermissionToRequest())
@@ -369,9 +335,6 @@ class MainActivity : AppCompatActivity() {
 //                    openDefaultFolder()
 //                    mWasDefaultFolderChecked = true
 //                }
-//
-//                checkOTGPath()
-//                checkDefaultSpamFolders()
                     config.showAll = true
                     if (config.showAll) {
                         showAllMedia()

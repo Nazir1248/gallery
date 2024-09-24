@@ -131,7 +131,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         val dummyData = Medium()
         dummyData.headerTitle = ""
         mMedia.add(dummyData)
-        media_grid.setItemViewCacheSize(100)
+        media_grid.setItemViewCacheSize(10)
         media_grid.adapter = null
         setupAdapter()
 
@@ -146,11 +146,6 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 setupAdapter()
             }
         }
-
-//        if (mShowAll) {
-////            registerFileUpdateListener()
-//            getMedia()
-//        }
 
 //        Log.e("MediaActivity : ", currentFocus.toString() + " 0")
 
@@ -209,6 +204,11 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     override fun onResume() {
         super.onResume()
         updateMenuColors()
+
+//        if (mShowAll) {
+////            registerFileUpdateListener()
+//            getMedia()
+//        }
 
         ensureBackgroundThread {
             if(mediaDB.getAll().isNotEmpty()){

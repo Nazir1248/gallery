@@ -209,7 +209,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }else if(currentScale != 1F){
             (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.resetZoom()
         }else{
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+//            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
         }
     }
