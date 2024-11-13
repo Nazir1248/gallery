@@ -24,15 +24,16 @@ abstract class GalleryDatabase : RoomDatabase() {
                         db = Room.databaseBuilder(context.applicationContext, GalleryDatabase::class.java, "gallery.db")
                             .build()
                     }
+
+                    // Enable WAL mode
+                    db!!.query("PRAGMA journal_mode=WAL;",null)
+                    // Set an auto-checkpoint to run every 1000 pages written
+                    db!!.query("PRAGMA wal_autocheckpoint = 1000;",null)
+                    // Set a size limit for the WAL file (e.g., 1 MB)
+                    db!!.query("PRAGMA journal_size_limit = 1048576;",null)  // 1 MB
+                    // Access the underlying SQLite database and execute PRAGMA
+                    db!!.query("PRAGMA wal_checkpoint(TRUNCATE);", null)
                 }
-                // Enable WAL mode
-                db!!.query("PRAGMA journal_mode=WAL;",null)
-                // Set an auto-checkpoint to run every 1000 pages written
-                db!!.query("PRAGMA wal_autocheckpoint = 1000;",null)
-                // Set a size limit for the WAL file (e.g., 1 MB)
-                db!!.query("PRAGMA journal_size_limit = 1048576;",null)  // 1 MB
-                // Access the underlying SQLite database and execute PRAGMA
-                db!!.query("PRAGMA wal_checkpoint(TRUNCATE);", null)
             }
             return db!!
         }

@@ -179,17 +179,22 @@ open class PhotoVideoActivity : SimpleActivity(), ViewPagerFragment.FragmentList
         runOnUiThread {
             Log.e("Media2 : ", path)
             hideKeyboard()
-            Intent(this, ViewPagerActivity::class.java).apply {
-                putExtra(SKIP_AUTHENTICATION, intent.getBooleanExtra(SKIP_AUTHENTICATION, false))
-                putExtra(SHOW_FAVORITES, intent.getBooleanExtra(SHOW_FAVORITES, false))
-                putExtra(IS_VIEW_INTENT, true)
-                putExtra(IS_FROM_GALLERY, mIsFromGallery)
-                putExtra(PATH, path)
-                putExtra(MEDIUM, mMedium)
-                putExtra("action", true)
-                grantUriPermission(packageName, Uri.parse(path),
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                startActivity(this)
+            try {
+                Intent(this, ViewPagerActivity::class.java).apply {
+                    putExtra(SKIP_AUTHENTICATION, intent.getBooleanExtra(SKIP_AUTHENTICATION, false))
+                    putExtra(SHOW_FAVORITES, intent.getBooleanExtra(SHOW_FAVORITES, false))
+                    putExtra(IS_VIEW_INTENT, true)
+                    putExtra(IS_FROM_GALLERY, mIsFromGallery)
+                    putExtra(PATH, path)
+                    putExtra(MEDIUM, mMedium)
+                    putExtra("action", true)
+                    grantUriPermission(packageName, Uri.parse(path),
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(this)
+                    finish()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
                 finish()
             }
         }

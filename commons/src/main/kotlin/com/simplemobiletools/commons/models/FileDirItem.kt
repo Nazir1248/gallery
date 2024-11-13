@@ -130,12 +130,17 @@ open class FileDirItem(
     }
 
     private fun getMediaDuration(context: Context, path: String): Int {
-        val retriever = MediaMetadataRetriever()
-        retriever.setDataSource(context, Uri.parse(path))
-        val duration = Math.round(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toInt() / 1000f)
-        retriever.release()
+        try {
+            val retriever = MediaMetadataRetriever()
+            retriever.setDataSource(context, Uri.parse(path))
+            val duration = Math.round(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toInt() / 1000f)
+            retriever.release()
 
-        return duration
+            return duration
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return 0
     }
 
 //    fun getDuration(context: Context) = context.getDuration(path)?.getFormattedDuration()

@@ -12,6 +12,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.gson.Gson
@@ -166,6 +167,16 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         storeStateVariables()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if(mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent){
+                    finishAffinity()
+                }else{
+                    finish()
+                }
+            }
+        })
     }
 
     private fun saveJsonToFile(context: Context, jsonData: String) {
@@ -211,12 +222,13 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 //        }
 
         ensureBackgroundThread {
-            if(mediaDB.getAll().isNotEmpty()){
-                val media = mediaDB.getAll()
+            val media = mediaDB.getAll()
+            if(media.isNotEmpty()){
                 val mediaFetcher = MediaFetcher(this)
                 mediaFetcher.sortMedia(media as ArrayList<Medium>, config.getFolderSorting(SHOW_ALL))
                 val newMedia = mediaFetcher.groupMediaTitle(media, "")
-                if(newMedia.isNotEmpty()){
+                val oldMedia = mMedia.clone() as ArrayList<ThumbnailItem>
+                if(newMedia.isNotEmpty() && oldMedia.size != newMedia.size){
                     saveJsonToFile(this,Gson().toJson(newMedia))
                     gotMedia(newMedia as ArrayList<ThumbnailItem>,true)
                 }

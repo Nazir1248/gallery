@@ -16,6 +16,7 @@ import android.provider.MediaStore.Video
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -159,6 +160,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         checkAndRequestPermission()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                finishAffinity()
+            }
+        })
 
 //        registerFileUpdateListener()
 
