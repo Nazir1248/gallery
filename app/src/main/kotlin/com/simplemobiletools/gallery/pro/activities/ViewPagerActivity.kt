@@ -127,6 +127,7 @@ import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
 import kotlinx.android.synthetic.main.activity_medium.menuFocusTop
 import kotlinx.android.synthetic.main.activity_medium.relBack
 import kotlinx.android.synthetic.main.activity_medium.relBottomBar
+import kotlinx.android.synthetic.main.activity_medium.relBottomZoomInfo
 import kotlinx.android.synthetic.main.activity_medium.relDeleteBack
 import kotlinx.android.synthetic.main.activity_medium.relMore
 import kotlinx.android.synthetic.main.activity_medium.relVideoDuration
@@ -141,6 +142,7 @@ import kotlinx.android.synthetic.main.activity_medium.tvPath
 import kotlinx.android.synthetic.main.activity_medium.tvResolution
 import kotlinx.android.synthetic.main.activity_medium.tvSize
 import kotlinx.android.synthetic.main.activity_medium.tvVideoDuration
+import kotlinx.android.synthetic.main.activity_medium.tvZoomInfo
 import kotlinx.android.synthetic.main.activity_medium.view_pager
 import kotlinx.android.synthetic.main.pager_photo_item.ivZoomImage
 import java.io.File
@@ -231,6 +233,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
+        tvZoomInfo.text = "Double press \"OK\" to zoom in"
+
         top_shadow.layoutParams.height = statusBarHeight
         llMorePopup.beGone()
 
@@ -251,6 +255,20 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
 
         initNewUi()
+    }
+
+    private fun updateZoomInfo(){
+        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+        var currentScale = 1F
+        if(zoom != null){
+            val df = DecimalFormat("0.0")
+            currentScale = df.format(zoom).toFloat()
+        }
+        if(currentScale > 1F){
+            tvZoomInfo.text = "Double press \"OK\" to zoom out"
+        }else{
+            tvZoomInfo.text = "Double press \"OK\" to zoom in"
+        }
     }
 
     private fun updateMenuColors() {
@@ -1276,6 +1294,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         view_pager.adapter?.let {
             val newAlpha = if (mIsFullScreen) 0f else 1f
             top_shadow.animate().alpha(newAlpha).start()
+            relBottomZoomInfo.animate().alpha(newAlpha).withStartAction {
+                relBottomZoomInfo.beVisible()
+            }.withEndAction {
+                relBottomZoomInfo.beVisibleIf(newAlpha == 1f)
+            }.start()
             relBottomBar.animate().alpha(newAlpha).withStartAction {
                 relBottomBar.beVisible()
             }.withEndAction {

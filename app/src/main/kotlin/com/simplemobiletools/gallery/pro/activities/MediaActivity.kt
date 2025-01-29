@@ -73,6 +73,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.internal.notify
+import okhttp3.internal.notifyAll
 import org.json.JSONArray
 import java.io.File
 import java.lang.reflect.Array
@@ -131,12 +133,14 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         val intentFilter = IntentFilter("com.update.PATH_UPDATED")
         registerReceiver(pathUpdateReceiver, intentFilter)
 
+        media_grid.isFocusable = false
         val dummyData = Medium()
         dummyData.headerTitle = ""
         mMedia.add(dummyData)
         media_grid.setItemViewCacheSize(10)
         media_grid.adapter = null
         setupAdapter()
+        media_grid.isFocusable = true
 
         CoroutineScope(Dispatchers.IO).launch {
             val fromFile = readJsonFromFile(applicationContext)
@@ -571,6 +575,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
         if(!isCallOnCreate){
             media_grid.isFocusable = false
+            media_grid.adapter?.notifyDataSetChanged()
 //            media_grid.post {
 //                val viewHolder = media_grid.findViewHolderForAdapterPosition(2)
 //                viewHolder?.itemView?.requestFocus()

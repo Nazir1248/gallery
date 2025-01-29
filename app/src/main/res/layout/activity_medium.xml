@@ -15,6 +15,41 @@
         android:background="@drawable/bg_view_pager"/>
 
     <RelativeLayout
+        android:id="@+id/relBottomZoomInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_above="@+id/relBottomBar"
+        android:layout_centerHorizontal="true"
+        android:focusable="false">
+
+        <net.orandja.shadowlayout.ShadowLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:padding="10dp"
+            app:shadow_color="#80000000"
+            app:shadow_downscale="1"
+            app:shadow_radius="4"
+            app:shadow_with_color="false"
+            app:shadow_with_content="true"
+            app:shadow_with_css_scale="false"
+            app:shadow_with_dpi_scale="true">
+
+            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                android:id="@+id/tvZoomInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:includeFontPadding="false"
+                android:text=""
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:fontname="@string/font_medium" />
+
+        </net.orandja.shadowlayout.ShadowLayout>
+    </RelativeLayout>
+
+    <RelativeLayout
         android:id="@+id/relBottomBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
