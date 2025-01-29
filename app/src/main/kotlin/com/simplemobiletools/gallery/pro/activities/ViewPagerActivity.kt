@@ -1524,13 +1524,26 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
 //        Log.e("OnKey : ", currentFocus.toString() + " 0")
 //        Log.e("OnKey", "$event")
-        if(blur.isVisible()){
-            if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
-                if (event.action == MotionEvent.ACTION_UP) {
+//        if(blur.isVisible()){
+//            if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
+//                if (event.action == MotionEvent.ACTION_UP) {
+//                    blur.beGone()
+//                }
+//                return true
+//            }
+//        }
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
+            if (event.action == MotionEvent.ACTION_UP) {
+                if(blur.isVisible()){
                     blur.beGone()
+                    view_pager.isFocusable = true
+                    view_pager.requestFocus()
+                    return false
                 }
-                return true
             }
+        }
+        if(blur.isVisible()){
+            return super.dispatchKeyEvent(event)
         }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
