@@ -22,6 +22,7 @@ abstract class GalleryDatabase : RoomDatabase() {
                 synchronized(GalleryDatabase::class) {
                     if (db == null) {
                         db = Room.databaseBuilder(context.applicationContext, GalleryDatabase::class.java, "gallery.db")
+                            .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                             .build()
                     }
 
