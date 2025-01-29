@@ -69,10 +69,15 @@ class ZoomImageView : AppCompatImageView {
         val currentScale1 = df.format(currentScale).toFloat()
         oldScale = currentScale1
         val scaleFactor: Float
+//        if(currentScale1 == MIN_SCALE){
+//            scaleFactor = MID_SCALE
+//        }else if(currentScale1 >= MID_SCALE && currentScale1 < MID_SCALE1){
+//            scaleFactor = MID_SCALE1
+//        }else{
+//            scaleFactor = MIN_SCALE
+//        }
         if(currentScale1 == MIN_SCALE){
             scaleFactor = MID_SCALE
-        }else if(currentScale1 >= MID_SCALE && currentScale1 < MID_SCALE1){
-            scaleFactor = MID_SCALE1
         }else{
             scaleFactor = MIN_SCALE
         }
@@ -137,10 +142,15 @@ class ZoomImageView : AppCompatImageView {
                 val currentScale1 = df.format(currentScale).toFloat()
                 oldScale = currentScale1
                 val scaleFactor: Float
+//                if(currentScale1 == MIN_SCALE){
+//                    scaleFactor = MID_SCALE
+//                }else if(currentScale1 >= MID_SCALE && currentScale1 < MID_SCALE1){
+//                    scaleFactor = MID_SCALE1
+//                }else{
+//                    scaleFactor = MIN_SCALE
+//                }
                 if(currentScale1 == MIN_SCALE){
                     scaleFactor = MID_SCALE
-                }else if(currentScale1 >= MID_SCALE && currentScale1 < MID_SCALE1){
-                    scaleFactor = MID_SCALE1
                 }else{
                     scaleFactor = MIN_SCALE
                 }

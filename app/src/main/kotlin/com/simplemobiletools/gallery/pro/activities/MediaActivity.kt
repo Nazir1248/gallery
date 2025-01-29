@@ -107,6 +107,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var mStoredPrimaryColor = 0
     private var mStoredThumbnailSpacing = 0
     private var mLoadingAsync = false
+    private var isCallOnCreate = false
 
     private val pathUpdateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -126,6 +127,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_media)
 
+        isCallOnCreate = true;
         val intentFilter = IntentFilter("com.update.PATH_UPDATED")
         registerReceiver(pathUpdateReceiver, intentFilter)
 
@@ -254,6 +256,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 }
             }
         }
+        isCallOnCreate = false;
     }
 
     override fun onPause() {
@@ -263,7 +266,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         storeStateVariables()
         mLastMediaHandler.removeCallbacksAndMessages(null)
 
-        if (!mMedia.isNotEmpty()) {
+        if (mMedia.isEmpty()) {
             mCurrAsyncTask?.stopFetching()
         }
     }
@@ -566,10 +569,12 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 }
             }
         }
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) {
+        if(!isCallOnCreate){
             media_grid.isFocusable = false
-        } else {
-            media_grid.focusable = View.NOT_FOCUSABLE
+//            media_grid.post {
+//                val viewHolder = media_grid.findViewHolderForAdapterPosition(2)
+//                viewHolder?.itemView?.requestFocus()
+//            }
         }
     }
 
@@ -577,7 +582,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         val viewType = config.getFolderViewType(if (mShowAll) SHOW_ALL else mPath)
         if (viewType == VIEW_TYPE_GRID) {
             val spanCount = config.mediaColumnCnt
-            val spacing = config.thumbnailSpacing
+            val spacing = 0
             val useGridPosition = media.firstOrNull() is ThumbnailSection
 
             var currentGridDecoration: GridSpacingItemDecoration? = null
