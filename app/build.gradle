@@ -1,6 +1,6 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
-apply plugin: 'kotlin-android-extensions'
+//apply plugin: 'kotlin-android-extensions'
 apply plugin: 'kotlin-kapt'
 apply plugin: 'com.google.gms.google-services'
 apply plugin: 'com.google.firebase.crashlytics'
@@ -35,13 +35,13 @@ android {
             keyAlias 'platform'
         }
     }
-    compileSdkVersion 34
+    compileSdk 34
     namespace "com.simplemobiletools.gallery.pro"
 
     defaultConfig {
         applicationId "com.lighko.photos"
-        minSdkVersion 28
-        targetSdkVersion 34
+        minSdk 28
+        targetSdk 34
         versionCode = generateVersionCode()
         versionName = generateVersionName()
         vectorDrawables.useSupportLibrary = true
@@ -85,6 +85,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
     applicationVariants.all { variant ->
         variant.outputs.all {
@@ -112,7 +113,7 @@ dependencies {
     implementation 'com.squareup.okio:okio:2.8.0'
 
     implementation 'com.simplecityapps:recyclerview-fastscroll:2.0.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
 
     kapt 'androidx.room:room-compiler:2.6.1'
     implementation 'androidx.room:room-runtime:2.6.1'

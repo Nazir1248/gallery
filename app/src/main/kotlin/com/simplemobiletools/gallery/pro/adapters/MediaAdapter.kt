@@ -5,6 +5,8 @@ import android.view.KeyEvent
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.RelativeLayout
 import com.bumptech.glide.Glide
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import com.simplemobiletools.commons.activities.BaseSimpleActivity
@@ -16,6 +18,7 @@ import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hasOTGConnected
 import com.simplemobiletools.commons.extensions.isPathOnOTG
 import com.simplemobiletools.commons.views.MyRecyclerView
+import com.simplemobiletools.commons.views.MySquareImageView
 import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.activities.MediaActivity
 import com.simplemobiletools.gallery.pro.extensions.config
@@ -25,12 +28,7 @@ import com.simplemobiletools.gallery.pro.interfaces.MediaOperationsListener
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
-import kotlinx.android.synthetic.main.photo_item_grid.view.relSelected
-import kotlinx.android.synthetic.main.thumbnail_section.view.thumbnail_section
-import kotlinx.android.synthetic.main.video_item_grid.view.media_item_holder
-import kotlinx.android.synthetic.main.video_item_grid.view.medium_thumbnail
-import kotlinx.android.synthetic.main.video_item_grid.view.play_portrait_outline
-import kotlinx.android.synthetic.main.video_item_grid.view.relMain
+import com.simplemobiletools.gallery.pro.views.CustomFontTextView
 
 
 class MediaAdapter(
@@ -185,6 +183,11 @@ class MediaAdapter(
 
     private fun setupThumbnail(view: View, medium: Medium) {
         val isSelected = selectedKeys.contains(medium.path.hashCode())
+        val relMain = view.findViewById<RelativeLayout>(R.id.relMain)
+        val relSelected = view.findViewById<RelativeLayout>(R.id.relSelected)
+        val mediaItemHolder = view.findViewById<RelativeLayout>(R.id.media_item_holder)
+        val playPortraitOutline = view.findViewById<ImageView>(R.id.play_portrait_outline)
+        val mediumThumbnail = view.findViewById<MySquareImageView>(R.id.medium_thumbnail)
         view.apply {
 
             val sizeInDP = 5.5
@@ -194,12 +197,12 @@ class MediaAdapter(
                     .displayMetrics
             ).toInt()
 
-            media_item_holder.setPadding(marginInDp, marginInDp, marginInDp, marginInDp)
+            mediaItemHolder.setPadding(marginInDp, marginInDp, marginInDp, marginInDp)
 
-            play_portrait_outline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
+            playPortraitOutline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
             if (medium.isVideo()) {
-                play_portrait_outline?.setImageResource(R.drawable.ic_play_outline_vector)
-                play_portrait_outline?.beVisible()
+                playPortraitOutline?.setImageResource(com.simplemobiletools.commons.R.drawable.ic_play_outline_vector)
+                playPortraitOutline?.beVisible()
             }
 
             relSelected?.beVisibleIf(isSelected)
@@ -213,7 +216,7 @@ class MediaAdapter(
             activity.loadImage(
                 medium.type,
                 path,
-                medium_thumbnail,
+                mediumThumbnail,
                 scrollHorizontally,
                 animateGifs,
                 cropThumbnails,
@@ -225,7 +228,7 @@ class MediaAdapter(
             relMain.setOnKeyListener(View.OnKeyListener { v, keyCode, event ->
                 if(event.action == KeyEvent.ACTION_DOWN){
                     if(keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER){
-                        itemCLickListener.onItemClick(medium_thumbnail, path, true)
+                        itemCLickListener.onItemClick(mediumThumbnail, path, true)
                         return@OnKeyListener true
                     }
                 }
@@ -235,14 +238,16 @@ class MediaAdapter(
     }
 
     private fun setupSection(view: View, section: ThumbnailSection) {
+        val thumbnailSection = view.findViewById<CustomFontTextView>(R.id.thumbnail_section)
         view.apply {
-            thumbnail_section.text = section.title
+            thumbnailSection.text = section.title
         }
     }
 
     private fun setupSection1(view: View, section: Medium) {
+        val thumbnailSection = view.findViewById<CustomFontTextView>(R.id.thumbnail_section)
         view.apply {
-            thumbnail_section.text = section.headerTitle
+            thumbnailSection.text = section.headerTitle
         }
     }
 

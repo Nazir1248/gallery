@@ -51,11 +51,3 @@ fun View.fadeIn() {
 fun View.fadeOut() {
     animate().alpha(0f).setDuration(SHORT_ANIMATION_DURATION).withEndAction { beGone() }.start()
 }
-
-fun View.setupViewBackground(context: Context) {
-    background = if (context.baseConfig.isUsingSystemTheme) {
-        resources.getDrawable(R.drawable.selector_clickable_you)
-    } else {
-        resources.getDrawable(R.drawable.selector_clickable)
-    }
-}

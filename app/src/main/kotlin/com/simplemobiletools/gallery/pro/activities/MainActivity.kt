@@ -21,7 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.simplemobiletools.commons.extensions.applyColorFilter
-import com.simplemobiletools.commons.extensions.getAlertDialogBuilder
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
 import com.simplemobiletools.commons.extensions.getFileCount
 import com.simplemobiletools.commons.extensions.getFilePublicUri
@@ -37,7 +36,6 @@ import com.simplemobiletools.commons.extensions.hasPermission
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.internalStoragePath
 import com.simplemobiletools.commons.extensions.sdCardPath
-import com.simplemobiletools.commons.extensions.setupDialogStuff
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.toFileDirItem
 import com.simplemobiletools.commons.extensions.toast
@@ -71,7 +69,6 @@ import com.simplemobiletools.gallery.pro.helpers.SHOW_TEMP_HIDDEN_DURATION
 import com.simplemobiletools.gallery.pro.helpers.TYPE_SVGS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.jobs.NewPhotoFetcher
-import kotlinx.android.synthetic.main.dialog_grant_all_files.view.grant_all_files_image
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -313,7 +310,7 @@ class MainActivity : AppCompatActivity() {
                         ?.isEmpty() == true
                 ) {
                     toast(
-                        String.format(getString(R.string.deleting_folder), config.tempFolderPath),
+                        String.format(getString(com.simplemobiletools.commons.R.string.deleting_folder), config.tempFolderPath),
                         Toast.LENGTH_LONG
                     )
 //                    tryDeleteFileDirItem(newFolder.toFileDirItem(applicationContext), true, true)
@@ -347,7 +344,7 @@ class MainActivity : AppCompatActivity() {
                         showAllMedia()
                     }
                 } else {
-                    toast(R.string.no_storage_permissions)
+                    toast(com.simplemobiletools.commons.R.string.no_storage_permissions)
                     finish()
                 }
             }
@@ -491,18 +488,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showDialog() {
-        if (!config.showAll) {
-            val view: View = layoutInflater.inflate(R.layout.dialog_grant_all_files, null)
-            view.grant_all_files_image.applyColorFilter(R.color.white)
-            getAlertDialogBuilder()
-                .setPositiveButton(R.string.ok) { dialog, which -> showAllMedia() }
-//                .setNegativeButton(R.string.cancel, null)
-                .apply {
-                    setupDialogStuff(view, this, cancelOnTouchOutside = false) { alertDialog -> }
-                }
-        }
-    }
     private fun getAllMedia() {
 //        if (!config.showAll) {
 //            val handler = Handler(Looper.getMainLooper())
@@ -552,7 +537,7 @@ class MainActivity : AppCompatActivity() {
                 showAllMedia()
             }
         } else {
-            toast(R.string.no_storage_permissions)
+            toast(com.simplemobiletools.commons.R.string.no_storage_permissions)
             finish()
         }
     }

@@ -46,7 +46,6 @@ import com.simplemobiletools.commons.extensions.getParentPath
 import com.simplemobiletools.commons.extensions.getResolution
 import com.simplemobiletools.commons.extensions.getStringValue
 import com.simplemobiletools.commons.extensions.getTimeFormat
-import com.simplemobiletools.commons.extensions.handleLockedFolderOpening
 import com.simplemobiletools.commons.extensions.hasPermission
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.isGif
@@ -79,6 +78,8 @@ import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
 import com.simplemobiletools.gallery.pro.Util.CountryLocator
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
+import com.simplemobiletools.gallery.pro.databinding.ActivityMediaBinding
+import com.simplemobiletools.gallery.pro.databinding.ActivityMediumBinding
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
@@ -113,38 +114,6 @@ import com.simplemobiletools.gallery.pro.helpers.TYPE_VIDEOS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
-import kotlinx.android.synthetic.main.activity_medium.blur
-import kotlinx.android.synthetic.main.activity_medium.blurDelete
-import kotlinx.android.synthetic.main.activity_medium.llBackMenu
-import kotlinx.android.synthetic.main.activity_medium.llDelete
-import kotlinx.android.synthetic.main.activity_medium.llDetails
-import kotlinx.android.synthetic.main.activity_medium.llDuration
-import kotlinx.android.synthetic.main.activity_medium.llLocation
-import kotlinx.android.synthetic.main.activity_medium.llMenuSet
-import kotlinx.android.synthetic.main.activity_medium.llMorePopup
-import kotlinx.android.synthetic.main.activity_medium.llShare
-import kotlinx.android.synthetic.main.activity_medium.medium_thumbnail
-import kotlinx.android.synthetic.main.activity_medium.menuFocusTop
-import kotlinx.android.synthetic.main.activity_medium.relBack
-import kotlinx.android.synthetic.main.activity_medium.relBottomBar
-import kotlinx.android.synthetic.main.activity_medium.relBottomZoomInfo
-import kotlinx.android.synthetic.main.activity_medium.relDeleteBack
-import kotlinx.android.synthetic.main.activity_medium.relMore
-import kotlinx.android.synthetic.main.activity_medium.relVideoDuration
-import kotlinx.android.synthetic.main.activity_medium.top_shadow
-import kotlinx.android.synthetic.main.activity_medium.tvCancel
-import kotlinx.android.synthetic.main.activity_medium.tvDelete
-import kotlinx.android.synthetic.main.activity_medium.tvDuration
-import kotlinx.android.synthetic.main.activity_medium.tvIvName
-import kotlinx.android.synthetic.main.activity_medium.tvLastModified
-import kotlinx.android.synthetic.main.activity_medium.tvLocation
-import kotlinx.android.synthetic.main.activity_medium.tvPath
-import kotlinx.android.synthetic.main.activity_medium.tvResolution
-import kotlinx.android.synthetic.main.activity_medium.tvSize
-import kotlinx.android.synthetic.main.activity_medium.tvVideoDuration
-import kotlinx.android.synthetic.main.activity_medium.tvZoomInfo
-import kotlinx.android.synthetic.main.activity_medium.view_pager
-import kotlinx.android.synthetic.main.pager_photo_item.ivZoomImage
 import java.io.File
 import java.io.IOException
 import java.text.DecimalFormat
@@ -185,6 +154,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private var action = false
 
     private lateinit var mMedium: Medium
+    private lateinit var binding: ActivityMediumBinding
 
 //    @MainThread
 //    override fun onBackPressed() {
@@ -194,22 +164,22 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //    }
 
     private fun onBackPress(){
-        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+        val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
         var currentScale = 1F
         if(zoom != null){
             val df = DecimalFormat("0.0")
             currentScale = df.format(zoom).toFloat()
         }
-        if(blur.isVisible()){
-            blur.beGone()
-            view_pager.isFocusable = true
-            view_pager.requestFocus()
-        }else if(llMorePopup.isVisible()){
+        if(binding.blur.isVisible()){
+            binding.blur.beGone()
+            binding.viewPager.isFocusable = true
+            binding.viewPager.requestFocus()
+        }else if(binding.llMorePopup.isVisible()){
             closeMorePopup()
-        }else if(blurDelete.isVisible()){
+        }else if(binding.blurDelete.isVisible()){
             closeDeletePopup()
         }else if(currentScale != 1F){
-            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.resetZoom()
+            (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.resetZoom()
         }else{
 //            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
@@ -224,7 +194,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_medium)
+        binding = ActivityMediumBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
         //Some times when open this screen to automatically call dpad center action up event so prevent this call first time only
         Handler(Looper.getMainLooper()).postDelayed({
@@ -233,10 +204,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
-        tvZoomInfo.text = "Double press \"OK\" to zoom in"
+        binding.tvZoomInfo.text = "Double press \"OK\" to zoom in"
 
-        top_shadow.layoutParams.height = statusBarHeight
-        llMorePopup.beGone()
+        binding.topShadow.layoutParams.height = statusBarHeight
+        binding.llMorePopup.beGone()
 
         checkNotchSupport()
 //        (MediaActivity.mMedia.clone() as ArrayList<ThumbnailItem>).filterIsInstanceTo(
@@ -249,7 +220,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             if (it) {
                 initViewPager()
             } else {
-                toast(R.string.no_storage_permissions)
+                toast(com.simplemobiletools.commons.R.string.no_storage_permissions)
                 finish()
             }
         }
@@ -258,16 +229,16 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun updateZoomInfo(){
-        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+        val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
         var currentScale = 1F
         if(zoom != null){
             val df = DecimalFormat("0.0")
             currentScale = df.format(zoom).toFloat()
         }
         if(currentScale > 1F){
-            tvZoomInfo.text = "Double press \"OK\" to zoom out"
+            binding.tvZoomInfo.text = "Double press \"OK\" to zoom out"
         }else{
-            tvZoomInfo.text = "Double press \"OK\" to zoom in"
+            binding.tvZoomInfo.text = "Double press \"OK\" to zoom in"
         }
     }
 
@@ -277,12 +248,12 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun initBottomActionsLayout() {
-        relBottomBar.layoutParams.height = resources.getDimension(R.dimen.bottom_actions_height).toInt() + navigationBarHeight
+        binding.relBottomBar.layoutParams.height = resources.getDimension(R.dimen.bottom_actions_height).toInt() + navigationBarHeight
 
         val rightMargin = resources.getDimension(R.dimen.more_bottom_padding).toInt()
         val bottomMargin = resources.getDimension(R.dimen.bottom_actions_height).toInt() + resources.getDimension(R.dimen.more_bottom_padding).toInt() + navigationBarHeight
 
-        llMenuSet.setPadding(0,0,rightMargin,bottomMargin)
+        binding.llMenuSet.setPadding(0,0,rightMargin,bottomMargin)
     }
 
     private fun setupBlurView() {
@@ -315,18 +286,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun setDetailsData(context: Context?, path: String){
-        blur.beVisible()
-        llDuration.beGone()
-        llLocation.beGone()
+        binding.blur.beVisible()
+        binding.llDuration.beGone()
+        binding.llLocation.beGone()
         if (context != null) {
             Glide.with(context).load(path).diskCacheStrategy(DiskCacheStrategy.ALL)
-                .skipMemoryCache(false).into(medium_thumbnail)
+                .skipMemoryCache(false).into(binding.mediumThumbnail)
 
             val fileDirItem =
                 FileDirItem(path, path.getFilenameFromPath(), context.getIsPathDirectory(path))
-            tvIvName.text = fileDirItem.name.toString()
-            tvSize.text = fileDirItem.getProperSize(this, true).formatSize()
-            tvResolution.text =
+            binding.tvIvName.text = fileDirItem.name.toString()
+            binding.tvSize.text = fileDirItem.getProperSize(this, true).formatSize()
+            binding.tvResolution.text =
                 fileDirItem.getResolution(this)?.formatAsResolution().toString()
             if (!fileDirItem.isDirectory) {
                 val projection = arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
@@ -344,10 +315,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         updateLastModified(path, fileDirItem.getLastModified(this))
                     }
                 }
-                tvLastModified.text =
+                binding.tvLastModified.text =
                     fileDirItem.getLastModified(this).formatDate(this)
             }
-            tvPath.text = path
+            binding.tvPath.text = path
 
 //            val address = getAddressFromLatLong(path)
 //
@@ -357,15 +328,15 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //            }
 
             if (addressInfo.isNotEmpty()) {
-                llLocation.beVisible()
-                tvLocation.text = addressInfo
+                binding.llLocation.beVisible()
+                binding.tvLocation.text = addressInfo
             }else{
                 getAddressOffline(path)
             }
 
             if(fileDirItem.path.isVideoSlow()){
-                llDuration.beVisible()
-                tvDuration.text = fileDirItem.getDuration(this)
+                binding.llDuration.beVisible()
+                binding.tvDuration.text = fileDirItem.getDuration(this)
             }
         }
     }
@@ -406,10 +377,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     e.printStackTrace()
                 }finally {
                     runOnUiThread {
-                        if (blur.isVisible()) {
+                        if (binding.blur.isVisible()) {
                             if (addressInfo.isNotEmpty()) {
-                                llLocation.beVisible()
-                                tvLocation.text = addressInfo
+                                binding.llLocation.beVisible()
+                                binding.tvLocation.text = addressInfo
                             }
                         }
                     }
@@ -485,10 +456,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         e.printStackTrace()
                     } finally {
                         runOnUiThread {
-                            if(blur.isVisible()){
+                            if(binding.blur.isVisible()){
                                 if(fullAddress.isNotEmpty()){
-                                    llLocation.beVisible()
-                                    tvLocation.text = fullAddress
+                                    binding.llLocation.beVisible()
+                                    binding.tvLocation.text = fullAddress
                                 }else{
                                     if(addressInfo.isEmpty()){
                                         val countryLocator = CountryLocator(this@ViewPagerActivity)
@@ -497,8 +468,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                             longitude!!
                                         )
                                         if(country.isNotEmpty()){
-                                            llLocation.beVisible()
-                                            tvLocation.text = country
+                                            binding.llLocation.beVisible()
+                                            binding.tvLocation.text = country
                                         }
                                     }
                                 }
@@ -546,10 +517,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         e.printStackTrace()
                     } finally {
                         runOnUiThread {
-                            if(blur.isVisible()){
+                            if(binding.blur.isVisible()){
                                 if(fullAddress.isNotEmpty()){
-                                    llLocation.beVisible()
-                                    tvLocation.text = fullAddress
+                                    binding.llLocation.beVisible()
+                                    binding.tvLocation.text = fullAddress
                                 }else{
                                     if(addressInfo.isEmpty()){
                                         val countryLocator = CountryLocator(this@ViewPagerActivity)
@@ -558,8 +529,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                             longitude!!
                                         )
                                         if(country.isNotEmpty()){
-                                            llLocation.beVisible()
-                                            tvLocation.text = country
+                                            binding.llLocation.beVisible()
+                                            binding.tvLocation.text = country
                                         }
                                     }
                                 }
@@ -581,22 +552,22 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun initNewUi() {
-        relBack.setOnClickListener {
+        binding.relBack.setOnClickListener {
             onBackPress()
         }
-        llShare.setOnClickListener { shareMediumPath(getCurrentPath()) }
-        blur.setOnClickListener {
-            blur.beGone()
-            view_pager.isFocusable = true
-            view_pager.requestFocus()
+        binding.llShare.setOnClickListener { shareMediumPath(getCurrentPath()) }
+        binding.blur.setOnClickListener {
+            binding.blur.beGone()
+            binding.viewPager.isFocusable = true
+            binding.viewPager.requestFocus()
         }
-        view_pager.setOnFocusChangeListener { v, hasFocus ->
+        binding.viewPager.setOnFocusChangeListener { v, hasFocus ->
             Handler(Looper.getMainLooper()).postDelayed({
                 Log.e("ViewPager : ", "$hasFocus")
                 isFocusViewPager = hasFocus
             },200)
         }
-        view_pager.setOnKeyListener { v, keyCode, event ->
+        binding.viewPager.setOnKeyListener { v, keyCode, event ->
 //            Log.e("ViewPager : ", "$keyCode  $event")
 //            Log.e("ViewPager1 : ", "${event.isLongPress}")
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
@@ -605,7 +576,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     val clickTime = System.currentTimeMillis()
                     if (clickTime - lastClickTime < DOUBLE_CLICK_TIME_DELTA) {
                         handler.removeCallbacks(r)
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.doubleTap()
+                        (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.doubleTap()
                     } else {
                         handler.postDelayed(r,DOUBLE_CLICK_TIME_DELTA)
                     }
@@ -614,17 +585,17 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                 if (event.action == MotionEvent.ACTION_DOWN) {
-                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveTop()
+                    (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveTop()
                     (getCurrentFragment() as? PhotoFragment)?.rotateImage()
                 }
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 if (event.action == MotionEvent.ACTION_DOWN) {
-                    (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveBottom()
-                    val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                    (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveBottom()
+                    val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
                     if (zoom != null) {
                         if(zoom <= 1F){
-                            llDetails.performClick()
+                            binding.llDetails.performClick()
                         }
                     }
                 }
@@ -632,39 +603,39 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             if(!isFocusViewPager){
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
                     if (event.action == MotionEvent.ACTION_UP) {
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
-                        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                        (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveLeft()
+                        val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
                         if (zoom != null) {
                             if(zoom <= 1F){
-                                view_pager.setCurrentItem(view_pager.currentItem - 1, true)
+                                binding.viewPager.setCurrentItem(binding.viewPager.currentItem - 1, true)
                             }
                         }
                     }
                 }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     if (event.action == MotionEvent.ACTION_UP) {
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
-                        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                        (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveRight()
+                        val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
                         if (zoom != null) {
                             if(zoom <= 1F){
-                                view_pager.setCurrentItem(view_pager.currentItem + 1, true)
+                                binding.viewPager.setCurrentItem(binding.viewPager.currentItem + 1, true)
                             }
                         }
                     }
                 }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                     if (event.action == MotionEvent.ACTION_UP) {
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveTop()
+                        (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveTop()
                         (getCurrentFragment() as? PhotoFragment)?.rotateImage()
                     }
                 }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                     if (event.action == MotionEvent.ACTION_UP) {
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveBottom()
-                        val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                        (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveBottom()
+                        val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
                         if (zoom != null) {
                             if(zoom <= 1F){
-                                llDetails.performClick()
+                                binding.llDetails.performClick()
                             }
                         }
                     }
@@ -674,7 +645,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         val clickTime = System.currentTimeMillis()
                         if (clickTime - lastClickTime < DOUBLE_CLICK_TIME_DELTA) {
                             handler.removeCallbacks(r)
-                            (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.doubleTap()
+                            (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.doubleTap()
                         } else {
                             handler.postDelayed(r,DOUBLE_CLICK_TIME_DELTA)
                         }
@@ -684,48 +655,48 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             return@setOnKeyListener false
         }
-        llDelete.setOnClickListener {
+        binding.llDelete.setOnClickListener {
 //            hideSystemUI()
             WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
 
-            blurDelete.beVisible()
+            binding.blurDelete.beVisible()
         }
-        tvCancel.setOnClickListener {
+        binding.tvCancel.setOnClickListener {
             closeDeletePopup()
         }
-        tvDelete.setOnClickListener {
+        binding.tvDelete.setOnClickListener {
             checkDeleteConfirmation()
         }
 
-        relMore.setOnClickListener {
-            if (llMorePopup.isVisible()) {
-                llMorePopup.beGone()
+        binding.relMore.setOnClickListener {
+            if (binding.llMorePopup.isVisible()) {
+                binding.llMorePopup.beGone()
             } else {
-                llMorePopup.beVisible()
-                llDetails.isFocusable = true
-                menuFocusTop.isFocusableInTouchMode = true
-                menuFocusTop.isFocusable = true
-                menuFocusTop.requestFocus()
-                menuFocusTop.isFocusableInTouchMode = false
+                binding.llMorePopup.beVisible()
+                binding.llDetails.isFocusable = true
+                binding.menuFocusTop.isFocusableInTouchMode = true
+                binding.menuFocusTop.isFocusable = true
+                binding.menuFocusTop.requestFocus()
+                binding.menuFocusTop.isFocusableInTouchMode = false
 
                 getAddressOffline(getCurrentPath())
             }
         }
 
-        llDetails.setOnClickListener {
+        binding.llDetails.setOnClickListener {
 //            showProperties()
-            llMorePopup.beGone()
+            binding.llMorePopup.beGone()
 
             setupBlurView()
 
             setDetailsData(this,getCurrentPath())
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                view_pager.isFocusable = false
+                binding.viewPager.isFocusable = false
             }
         }
 
-        llBackMenu.setOnTouchListener { v, event ->
+        binding.llBackMenu.setOnTouchListener { v, event ->
             if (event.action == MotionEvent.ACTION_UP) {
             } else if (event.action == MotionEvent.ACTION_DOWN) {
                 closeMorePopup()
@@ -733,7 +704,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return@setOnTouchListener false
         }
 
-        relDeleteBack.setOnTouchListener { v, event ->
+        binding.relDeleteBack.setOnTouchListener { v, event ->
             if (event.action == MotionEvent.ACTION_UP) {
             } else if (event.action == MotionEvent.ACTION_DOWN) {
                 closeDeletePopup()
@@ -750,10 +721,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 FileDirItem(getCurrentPath(), getCurrentPath().getFilenameFromPath(), getIsPathDirectory(getCurrentPath()))
             isVideo = fileDirItem.path.isVideoSlow()
             if(fileDirItem.path.isVideoSlow()){
-                relVideoDuration.beVisible()
-                tvVideoDuration.text = fileDirItem.getDuration(this)
+                binding.relVideoDuration.beVisible()
+                binding.tvVideoDuration.text = fileDirItem.getDuration(this)
             }else{
-                relVideoDuration.beGone()
+                binding.relVideoDuration.beGone()
             }
         },500)
 
@@ -769,13 +740,13 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun closeMorePopup() {
-        llMorePopup.beGone()
+        binding.llMorePopup.beGone()
     }
 
     private fun closeDeletePopup() {
 //        showSystemUI()
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
-        blurDelete.beGone()
+        binding.blurDelete.beGone()
     }
 
     override fun onResume() {
@@ -868,7 +839,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
 
         if (mPath.isEmpty()) {
-            toast(R.string.unknown_error_occurred)
+            toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
             finish()
             return
         }
@@ -897,13 +868,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         if (intent.getBooleanExtra(SKIP_AUTHENTICATION, false)) {
             initContinue()
         } else {
-            handleLockedFolderOpening(mPath.getParentPath()) { success ->
-                if (success) {
-                    initContinue()
-                } else {
-                    finish()
-                }
-            }
+            initContinue()
         }
     }
 
@@ -926,7 +891,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             else -> mPath.getParentPath()
         }
 
-        view_pager.onGlobalLayout {
+        binding.viewPager.onGlobalLayout {
             if (!isDestroyed) {
                 if (mMediaFiles.isNotEmpty()) {
                     gotMedia(
@@ -947,10 +912,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
 
         refreshViewPager(true)
-        view_pager.offscreenPageLimit = 2
+        binding.viewPager.offscreenPageLimit = 2
 
         if (config.blackBackground) {
-            view_pager.background = ColorDrawable(Color.TRANSPARENT)
+            binding.viewPager.background = ColorDrawable(Color.TRANSPARENT)
         }
     }
 
@@ -980,7 +945,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         val pagerAdapter = MyPagerAdapter(this, supportFragmentManager, media)
         if (!isDestroyed) {
             pagerAdapter.shouldInitFragment = mPos < 5
-            view_pager.apply {
+            binding.viewPager.apply {
                 // must remove the listener before changing adapter, otherwise it might cause `mPos` to be set to 0
                 removeOnPageChangeListener(this@ViewPagerActivity)
                 adapter = pagerAdapter
@@ -996,35 +961,35 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
 
     private fun goToNextMedium(forward: Boolean) {
-        val oldPosition = view_pager.currentItem
+        val oldPosition = binding.viewPager.currentItem
         val newPosition = if (forward) oldPosition + 1 else oldPosition - 1
-        if (newPosition == -1 || newPosition > view_pager.adapter!!.count - 1) {
+        if (newPosition == -1 || newPosition > binding.viewPager.adapter!!.count - 1) {
             slideshowEnded(forward)
         } else {
-            view_pager.setCurrentItem(newPosition, false)
+            binding.viewPager.setCurrentItem(newPosition, false)
         }
     }
 
     private fun animatePagerTransition(forward: Boolean) {
-        val oldPosition = view_pager.currentItem
-        val animator = ValueAnimator.ofInt(0, view_pager.width)
+        val oldPosition = binding.viewPager.currentItem
+        val animator = ValueAnimator.ofInt(0, binding.viewPager.width)
         animator.addListener(object : Animator.AnimatorListener {
             override fun onAnimationEnd(animation: Animator) {
-                if (view_pager.isFakeDragging) {
+                if (binding.viewPager.isFakeDragging) {
                     try {
-                        view_pager.endFakeDrag()
+                        binding.viewPager.endFakeDrag()
                     } catch (ignored: Exception) {
                         stopSlideshow()
                     }
 
-                    if (view_pager.currentItem == oldPosition) {
+                    if (binding.viewPager.currentItem == oldPosition) {
                         slideshowEnded(forward)
                     }
                 }
             }
 
             override fun onAnimationCancel(animation: Animator) {
-                view_pager.endFakeDrag()
+                binding.viewPager.endFakeDrag()
             }
 
             override fun onAnimationStart(animation: Animator) {}
@@ -1042,12 +1007,12 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         animator.addUpdateListener(object : ValueAnimator.AnimatorUpdateListener {
             var oldDragPosition = 0
             override fun onAnimationUpdate(animation: ValueAnimator) {
-                if (view_pager?.isFakeDragging == true) {
+                if (binding.viewPager?.isFakeDragging == true) {
                     val dragPosition = animation.animatedValue as Int
                     val dragOffset = dragPosition - oldDragPosition
                     oldDragPosition = dragPosition
                     try {
-                        view_pager.fakeDragBy(dragOffset * (if (forward) -1f else 1f))
+                        binding.viewPager.fakeDragBy(dragOffset * (if (forward) -1f else 1f))
                     } catch (e: Exception) {
                         stopSlideshow()
                     }
@@ -1055,16 +1020,16 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         })
 
-        view_pager.beginFakeDrag()
+        binding.viewPager.beginFakeDrag()
         animator.start()
     }
 
     private fun slideshowEnded(forward: Boolean) {
         if (config.loopSlideshow) {
             if (forward) {
-                view_pager.setCurrentItem(0, false)
+                binding.viewPager.setCurrentItem(0, false)
             } else {
-                view_pager.setCurrentItem(view_pager.adapter!!.count - 1, false)
+                binding.viewPager.setCurrentItem(binding.viewPager.adapter!!.count - 1, false)
             }
         } else {
             stopSlideshow()
@@ -1074,7 +1039,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
     private fun stopSlideshow() {
         if (mIsSlideshowActive) {
-            view_pager.setPageTransformer(false, DefaultPageTransformer())
+            binding.viewPager.setPageTransformer(false, DefaultPageTransformer())
             mIsSlideshowActive = false
             showSystemUI()
             mSlideshowHandler.removeCallbacksAndMessages(null)
@@ -1136,7 +1101,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun getCurrentFragment() =
-            (view_pager.adapter as? MyPagerAdapter)?.getCurrentFragment(view_pager.currentItem)
+            (binding.viewPager.adapter as? MyPagerAdapter)?.getCurrentFragment(binding.viewPager.currentItem)
 
     fun Long.formatDate(
             context: Context, dateFormat: String? = null, timeFormat: String? = null
@@ -1291,24 +1256,24 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun fullscreenToggled() {
-        view_pager.adapter?.let {
+        binding.viewPager.adapter?.let {
             val newAlpha = if (mIsFullScreen) 0f else 1f
-            top_shadow.animate().alpha(newAlpha).start()
-            relBottomZoomInfo.animate().alpha(newAlpha).withStartAction {
-                relBottomZoomInfo.beVisible()
+            binding.topShadow.animate().alpha(newAlpha).start()
+            binding.relBottomZoomInfo.animate().alpha(newAlpha).withStartAction {
+                binding.relBottomZoomInfo.beVisible()
             }.withEndAction {
-                relBottomZoomInfo.beVisibleIf(newAlpha == 1f)
+                binding.relBottomZoomInfo.beVisibleIf(newAlpha == 1f)
             }.start()
-            relBottomBar.animate().alpha(newAlpha).withStartAction {
-                relBottomBar.beVisible()
+            binding.relBottomBar.animate().alpha(newAlpha).withStartAction {
+                binding.relBottomBar.beVisible()
             }.withEndAction {
-                relBottomBar.beVisibleIf(newAlpha == 1f)
+                binding.relBottomBar.beVisibleIf(newAlpha == 1f)
             }.start()
             if(isVideo){
-                relVideoDuration.animate().alpha(newAlpha).withStartAction {
-                    relVideoDuration.beVisible()
+                binding.relVideoDuration.animate().alpha(newAlpha).withStartAction {
+                    binding.relVideoDuration.beVisible()
                 }.withEndAction {
-                    relVideoDuration.beVisibleIf(newAlpha == 1f)
+                    binding.relVideoDuration.beVisibleIf(newAlpha == 1f)
                 }.start()
             }
         }
@@ -1324,11 +1289,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     override fun isSlideShowActive() = mIsSlideshowActive
 
     override fun goToPrevItem() {
-        view_pager.setCurrentItem(view_pager.currentItem - 1, false)
+        binding.viewPager.setCurrentItem(binding.viewPager.currentItem - 1, false)
     }
 
     override fun goToNextItem() {
-        view_pager.setCurrentItem(view_pager.currentItem + 1, false)
+        binding.viewPager.setCurrentItem(binding.viewPager.currentItem + 1, false)
     }
 
     override fun launchViewVideoIntent(path: String) {
@@ -1382,10 +1347,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 FileDirItem(getCurrentPath(), getCurrentPath().getFilenameFromPath(), getIsPathDirectory(getCurrentPath()))
             isVideo = fileDirItem.path.isVideoSlow()
             if(fileDirItem.path.isVideoSlow()){
-                relVideoDuration.beVisible()
-                tvVideoDuration.text = fileDirItem.getDuration(this)
+                binding.relVideoDuration.beVisible()
+                binding.tvVideoDuration.text = fileDirItem.getDuration(this)
             }else{
-                relVideoDuration.beGone()
+                binding.relVideoDuration.beGone()
             }
         },200)
     }
@@ -1483,7 +1448,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                             }
                         }
                     } else {
-                        toast(R.string.unknown_error_occurred)
+                        toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
                     }
                 }
             }
@@ -1534,23 +1499,23 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //        }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
             if (event.action == MotionEvent.ACTION_UP) {
-                if(blur.isVisible()){
-                    blur.beGone()
-                    view_pager.isFocusable = true
-                    view_pager.requestFocus()
+                if(binding.blur.isVisible()){
+                    binding.blur.beGone()
+                    binding.viewPager.isFocusable = true
+                    binding.viewPager.requestFocus()
                     return false
                 }
             }
         }
-        if(blur.isVisible()){
+        if(binding.blur.isVisible()){
             return super.dispatchKeyEvent(event)
         }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
                 if (zoom != null) {
                     if(zoom > 1F){
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveLeft()
+                        (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveLeft()
                         return false
                     }
                 }
@@ -1558,10 +1523,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                val zoom = (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.currentZoom
+                val zoom = (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.currentZoom
                 if (zoom != null) {
                     if(zoom > 1F){
-                        (getCurrentFragment() as? PhotoFragment)?.ivZoomImage?.moveRight()
+                        (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveRight()
                         return false
                     }
                 }
@@ -1569,34 +1534,34 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
         if (event.keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                if(blurDelete.isVisible()){
-                    tvCancel.performClick()
+                if(binding.blurDelete.isVisible()){
+                    binding.tvCancel.performClick()
                 }else{
-                    llDelete.performClick()
+                    binding.llDelete.performClick()
                 }
                 return false
             }
         }
         if (event.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                if(blurDelete.isVisible()){
-                    tvDelete.performClick()
+                if(binding.blurDelete.isVisible()){
+                    binding.tvDelete.performClick()
                 }else{
-                    llShare.performClick()
+                    binding.llShare.performClick()
                 }
                 return false
             }
         }
         if (event.keyCode == KeyEvent.KEYCODE_MENU) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                if (llMorePopup.isVisible()) {
-                    llMorePopup.beGone()
+                if (binding.llMorePopup.isVisible()) {
+                    binding.llMorePopup.beGone()
                 } else {
-                    llMorePopup.beVisible()
-                    llDetails.isFocusableInTouchMode = true
-                    llDetails.isFocusable = true
-                    llDetails.requestFocus()
-                    llDetails.isFocusableInTouchMode = false
+                    binding.llMorePopup.beVisible()
+                    binding.llDetails.isFocusableInTouchMode = true
+                    binding.llDetails.isFocusable = true
+                    binding.llDetails.requestFocus()
+                    binding.llDetails.isFocusableInTouchMode = false
 
                     getAddressOffline(getCurrentPath())
                 }

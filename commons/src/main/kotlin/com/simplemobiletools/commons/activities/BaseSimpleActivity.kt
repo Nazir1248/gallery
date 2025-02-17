@@ -40,15 +40,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import com.simplemobiletools.commons.R
-import com.simplemobiletools.commons.asynctasks.CopyMoveTask
-import com.simplemobiletools.commons.dialogs.*
-import com.simplemobiletools.commons.dialogs.WritePermissionDialog.Mode
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.*
 import com.simplemobiletools.commons.interfaces.CopyMoveListener
-import com.simplemobiletools.commons.models.FAQItem
-import com.simplemobiletools.commons.models.FileDirItem
-import java.io.File
 import java.io.OutputStream
 import java.util.regex.Pattern
 
@@ -206,24 +200,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
         }
     }
 
-    // use translucent navigation bar, set the background color to action and status bars
-    fun updateMaterialActivityViews(
-        mainCoordinatorLayout: CoordinatorLayout?,
-        nestedView: View?,
-        useTransparentNavigation: Boolean,
-        useTopSearchMenu: Boolean,
-    ) {
-        this.mainCoordinatorLayout = mainCoordinatorLayout
-        this.nestedView = nestedView
-        this.useTransparentNavigation = useTransparentNavigation
-        this.useTopSearchMenu = useTopSearchMenu
-        handleNavigationAndScrolling()
-
-        val backgroundColor = getProperBackgroundColor()
-        updateStatusbarColor(backgroundColor)
-        updateActionbarColor(backgroundColor)
-    }
-
     private fun handleNavigationAndScrolling() {
         if (useTransparentNavigation) {
             if (navigationBarHeight > 0 || isUsingGestureNavigation()) {
@@ -246,35 +222,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
             setPadding(paddingLeft, paddingTop, paddingRight, bottom)
         }
         (mainCoordinatorLayout?.layoutParams as? FrameLayout.LayoutParams)?.topMargin = top
-    }
-
-    // colorize the top toolbar and statusbar at scrolling down a bit
-    fun setupMaterialScrollListener(scrollingView: ScrollingView?, toolbar: Toolbar) {
-        this.scrollingView = scrollingView
-        this.toolbar = toolbar
-        if (scrollingView is RecyclerView) {
-            scrollingView.setOnScrollChangeListener { v, scrollX, scrollY, oldScrollX, oldScrollY ->
-                val newScrollY = scrollingView.computeVerticalScrollOffset()
-                scrollingChanged(newScrollY, currentScrollY)
-                currentScrollY = newScrollY
-            }
-        } else if (scrollingView is NestedScrollView) {
-            scrollingView.setOnScrollChangeListener { v, scrollX, scrollY, oldScrollX, oldScrollY ->
-                scrollingChanged(scrollY, oldScrollY)
-            }
-        }
-    }
-
-    private fun scrollingChanged(newScrollY: Int, oldScrollY: Int) {
-        if (newScrollY > 0 && oldScrollY == 0) {
-            val colorFrom = window.statusBarColor
-            val colorTo = getColoredMaterialStatusBarColor()
-            animateTopBarColors(colorFrom, colorTo)
-        } else if (newScrollY == 0 && oldScrollY > 0) {
-            val colorFrom = window.statusBarColor
-            val colorTo = getRequiredStatusBarColor()
-            animateTopBarColors(colorFrom, colorTo)
-        }
     }
 
     fun animateTopBarColors(colorFrom: Int, colorTo: Int) {
@@ -339,47 +286,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
             }
             animateTopBarColors(colorFrom, colorTo)
             currentScrollY = scrollY
-        }
-    }
-
-    fun setupToolbar(
-        toolbar: Toolbar,
-        toolbarNavigationIcon: NavigationIcon = NavigationIcon.None,
-        statusBarColor: Int = getRequiredStatusBarColor(),
-        searchMenuItem: MenuItem? = null
-    ) {
-        val contrastColor = statusBarColor.getContrastColor()
-        if (toolbarNavigationIcon != NavigationIcon.None) {
-            val drawableId = if (toolbarNavigationIcon == NavigationIcon.Cross) R.drawable.ic_cross_vector else R.drawable.ic_arrow_left_vector
-            toolbar.navigationIcon = resources.getColoredDrawableWithColor(drawableId, contrastColor)
-        }
-
-        toolbar.setNavigationOnClickListener {
-            hideKeyboard()
-            finish()
-        }
-
-        updateTopBarColors(toolbar, statusBarColor)
-
-        if (!useTopSearchMenu) {
-            searchMenuItem?.actionView?.findViewById<ImageView>(androidx.appcompat.R.id.search_close_btn)?.apply {
-                applyColorFilter(contrastColor)
-            }
-
-            searchMenuItem?.actionView?.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)?.apply {
-                setTextColor(contrastColor)
-                setHintTextColor(contrastColor.adjustAlpha(MEDIUM_ALPHA))
-                hint = "${getString(R.string.search)}…"
-
-                if (isQPlus()) {
-                    textCursorDrawable = null
-                }
-            }
-
-            // search underline
-            searchMenuItem?.actionView?.findViewById<View>(androidx.appcompat.R.id.search_plate)?.apply {
-                background.setColorFilter(contrastColor, PorterDuff.Mode.MULTIPLY)
-            }
         }
     }
 
@@ -619,20 +525,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
         }
     }
 
-    fun startAboutActivity(appNameId: Int, licenseMask: Long, versionName: String, faqItems: ArrayList<FAQItem>, showFAQBeforeMail: Boolean) {
-        hideKeyboard()
-        Intent(applicationContext, AboutActivity::class.java).apply {
-            putExtra(APP_ICON_IDS, getAppIconIDs())
-            putExtra(APP_LAUNCHER_NAME, getAppLauncherName())
-            putExtra(APP_NAME, getString(appNameId))
-            putExtra(APP_LICENSES, licenseMask)
-            putExtra(APP_VERSION_NAME, versionName)
-            putExtra(APP_FAQ, faqItems)
-            putExtra(SHOW_FAQ_BEFORE_MAIL, showFAQBeforeMail)
-            startActivity(this)
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.O)
     fun launchCustomizeNotificationsIntent() {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -658,28 +550,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
                 showErrorToast(e)
             }
         }
-    }
-
-    // synchronous return value determines only if we are showing the SAF dialog, callback result tells if the SD or OTG permission has been granted
-    fun handleSAFDialog(path: String, callback: (success: Boolean) -> Unit): Boolean {
-        hideKeyboard()
-        return if (isShowingSAFDialog(path) || isShowingOTGDialog(path)) {
-            funAfterSAFPermission = callback
-            true
-        } else {
-            callback(true)
-            false
-        }
-//        return if (!packageName.startsWith("com.simplemobiletools")) {
-//            callback(true)
-//            false
-//        } else if (isShowingSAFDialog(path) || isShowingOTGDialog(path)) {
-//            funAfterSAFPermission = callback
-//            true
-//        } else {
-//            callback(true)
-//            false
-//        }
     }
 
     fun handleSAFDialogSdk30(path: String, callback: (success: Boolean) -> Unit): Boolean {
@@ -712,76 +582,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
             false
         } else {
             handleSAFDialogSdk30(path, callback)
-        }
-    }
-
-    fun handleSAFCreateDocumentDialogSdk30(path: String, callback: (success: Boolean) -> Unit): Boolean {
-        hideKeyboard()
-        return if (isShowingSAFCreateDocumentDialogSdk30(path)) {
-            funAfterSdk30Action = callback
-            true
-        } else {
-            callback(true)
-            false
-        }
-//        return if (!packageName.startsWith("com.simplemobiletools")) {
-//            callback(true)
-//            false
-//        } else if (isShowingSAFCreateDocumentDialogSdk30(path)) {
-//            funAfterSdk30Action = callback
-//            true
-//        } else {
-//            callback(true)
-//            false
-//        }
-    }
-
-    fun handleAndroidSAFDialog(path: String, callback: (success: Boolean) -> Unit): Boolean {
-        hideKeyboard()
-        return if (isShowingAndroidSAFDialog(path)) {
-            funAfterSAFPermission = callback
-            true
-        } else {
-            callback(true)
-            false
-        }
-//        return if (!packageName.startsWith("com.simplemobiletools")) {
-//            callback(true)
-//            false
-//        } else if (isShowingAndroidSAFDialog(path)) {
-//            funAfterSAFPermission = callback
-//            true
-//        } else {
-//            callback(true)
-//            false
-//        }
-    }
-
-    fun handleOTGPermission(callback: (success: Boolean) -> Unit) {
-        hideKeyboard()
-        if (baseConfig.OTGTreeUri.isNotEmpty()) {
-            callback(true)
-            return
-        }
-
-        funAfterSAFPermission = callback
-        WritePermissionDialog(this, Mode.Otg) {
-            Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                try {
-                    startActivityForResult(this, OPEN_DOCUMENT_TREE_OTG)
-                    return@apply
-                } catch (e: Exception) {
-                    type = "*/*"
-                }
-
-                try {
-                    startActivityForResult(this, OPEN_DOCUMENT_TREE_OTG)
-                } catch (e: ActivityNotFoundException) {
-                    toast(R.string.system_service_disabled, Toast.LENGTH_LONG)
-                } catch (e: Exception) {
-                    toast(R.string.unknown_error_occurred)
-                }
-            }
         }
     }
 
@@ -844,184 +644,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
             }
         }
         funAfterManageMediaPermission = callback
-    }
-
-    fun copyMoveFilesTo(
-        fileDirItems: ArrayList<FileDirItem>, source: String, destination: String, isCopyOperation: Boolean, copyPhotoVideoOnly: Boolean,
-        copyHidden: Boolean, callback: (destinationPath: String) -> Unit
-    ) {
-        if (source == destination) {
-            toast(R.string.source_and_destination_same)
-            return
-        }
-
-        if (!getDoesFilePathExist(destination)) {
-            toast(R.string.invalid_destination)
-            return
-        }
-
-        handleSAFDialog(destination) {
-            if (!it) {
-                copyMoveListener.copyFailed()
-                return@handleSAFDialog
-            }
-
-            handleSAFDialogSdk30(destination) {
-                if (!it) {
-                    copyMoveListener.copyFailed()
-                    return@handleSAFDialogSdk30
-                }
-
-                copyMoveCallback = callback
-                var fileCountToCopy = fileDirItems.size
-                if (isCopyOperation) {
-                    val recycleBinPath = fileDirItems.first().isRecycleBinPath(this)
-                    if (canManageMedia() && !recycleBinPath) {
-                        val fileUris = getFileUrisFromFileDirItems(fileDirItems)
-                        updateSDK30Uris(fileUris) { sdk30UriSuccess ->
-                            if (sdk30UriSuccess) {
-                                startCopyMove(fileDirItems, destination, isCopyOperation, copyPhotoVideoOnly, copyHidden)
-                            }
-                        }
-                    } else {
-                        startCopyMove(fileDirItems, destination, isCopyOperation, copyPhotoVideoOnly, copyHidden)
-                    }
-                } else {
-                    if (isPathOnOTG(source) || isPathOnOTG(destination) || isPathOnSD(source) || isPathOnSD(destination) ||
-                        isRestrictedSAFOnlyRoot(source) || isRestrictedSAFOnlyRoot(destination) ||
-                        isAccessibleWithSAFSdk30(source) || isAccessibleWithSAFSdk30(destination) ||
-                        fileDirItems.first().isDirectory
-                    ) {
-                        handleSAFDialog(source) { safSuccess ->
-                            if (safSuccess) {
-                                val recycleBinPath = fileDirItems.first().isRecycleBinPath(this)
-                                if (canManageMedia() && !recycleBinPath) {
-                                    val fileUris = getFileUrisFromFileDirItems(fileDirItems)
-                                    updateSDK30Uris(fileUris) { sdk30UriSuccess ->
-                                        if (sdk30UriSuccess) {
-                                            startCopyMove(fileDirItems, destination, isCopyOperation, copyPhotoVideoOnly, copyHidden)
-                                        }
-                                    }
-                                } else {
-                                    startCopyMove(fileDirItems, destination, isCopyOperation, copyPhotoVideoOnly, copyHidden)
-                                }
-                            }
-                        }
-                    } else {
-                        try {
-                            checkConflicts(fileDirItems, destination, 0, LinkedHashMap()) {
-                                toast(R.string.moving)
-                                ensureBackgroundThread {
-                                    val updatedPaths = ArrayList<String>(fileDirItems.size)
-                                    val destinationFolder = File(destination)
-                                    for (oldFileDirItem in fileDirItems) {
-                                        var newFile = File(destinationFolder, oldFileDirItem.name)
-                                        if (newFile.exists()) {
-                                            when {
-                                                getConflictResolution(it, newFile.absolutePath) == CONFLICT_SKIP -> fileCountToCopy--
-                                                getConflictResolution(it, newFile.absolutePath) == CONFLICT_KEEP_BOTH -> newFile = getAlternativeFile(newFile)
-                                                else ->
-                                                    // this file is guaranteed to be on the internal storage, so just delete it this way
-                                                    newFile.delete()
-                                            }
-                                        }
-
-                                        if (!newFile.exists() && File(oldFileDirItem.path).renameTo(newFile)) {
-                                            if (!baseConfig.keepLastModified) {
-                                                newFile.setLastModified(System.currentTimeMillis())
-                                            }
-                                            updatedPaths.add(newFile.absolutePath)
-                                            deleteFromMediaStore(oldFileDirItem.path)
-                                        }
-                                    }
-
-                                    runOnUiThread {
-                                        if (updatedPaths.isEmpty()) {
-                                            copyMoveListener.copySucceeded(false, fileCountToCopy == 0, destination, false)
-                                        } else {
-                                            copyMoveListener.copySucceeded(false, fileCountToCopy <= updatedPaths.size, destination, updatedPaths.size == 1)
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            showErrorToast(e)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    fun getAlternativeFile(file: File): File {
-        var fileIndex = 1
-        var newFile: File?
-        do {
-            val newName = String.format("%s(%d).%s", file.nameWithoutExtension, fileIndex, file.extension)
-            newFile = File(file.parent, newName)
-            fileIndex++
-        } while (getDoesFilePathExist(newFile!!.absolutePath))
-        return newFile
-    }
-
-    private fun startCopyMove(
-        files: ArrayList<FileDirItem>,
-        destinationPath: String,
-        isCopyOperation: Boolean,
-        copyPhotoVideoOnly: Boolean,
-        copyHidden: Boolean
-    ) {
-        val availableSpace = destinationPath.getAvailableStorageB()
-        val sumToCopy = files.sumByLong { it.getProperSize(applicationContext, copyHidden) }
-        if (availableSpace == -1L || sumToCopy < availableSpace) {
-            checkConflicts(files, destinationPath, 0, LinkedHashMap()) {
-                toast(if (isCopyOperation) R.string.copying else R.string.moving)
-                val pair = Pair(files, destinationPath)
-                handleNotificationPermission { granted ->
-                    if (granted) {
-                        CopyMoveTask(this, isCopyOperation, copyPhotoVideoOnly, it, copyMoveListener, copyHidden).execute(pair)
-                    } else {
-                        PermissionRequiredDialog(this, R.string.allow_notifications_files)
-                    }
-                }
-            }
-        } else {
-            val text = String.format(getString(R.string.no_space), sumToCopy.formatSize(), availableSpace.formatSize())
-            toast(text, Toast.LENGTH_LONG)
-        }
-    }
-
-    fun checkConflicts(
-        files: ArrayList<FileDirItem>, destinationPath: String, index: Int, conflictResolutions: LinkedHashMap<String, Int>,
-        callback: (resolutions: LinkedHashMap<String, Int>) -> Unit
-    ) {
-        if (index == files.size) {
-            callback(conflictResolutions)
-            return
-        }
-
-        val file = files[index]
-        val newFileDirItem = FileDirItem("$destinationPath/${file.name}", file.name, file.isDirectory)
-        ensureBackgroundThread {
-            if (getDoesFilePathExist(newFileDirItem.path)) {
-                runOnUiThread {
-                    FileConflictDialog(this, newFileDirItem, files.size > 1) { resolution, applyForAll ->
-                        if (applyForAll) {
-                            conflictResolutions.clear()
-                            conflictResolutions[""] = resolution
-                            checkConflicts(files, destinationPath, files.size, conflictResolutions, callback)
-                        } else {
-                            conflictResolutions[newFileDirItem.path] = resolution
-                            checkConflicts(files, destinationPath, index + 1, conflictResolutions, callback)
-                        }
-                    }
-                }
-            } else {
-                runOnUiThread {
-                    checkConflicts(files, destinationPath, index + 1, conflictResolutions, callback)
-                }
-            }
-        }
     }
 
     fun handlePermission(permissionId: Int, callback: (granted: Boolean) -> Unit) {
@@ -1088,45 +710,6 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
         override fun copyFailed() {
             toast(R.string.copy_move_failed)
             copyMoveCallback = null
-        }
-    }
-
-    fun checkAppOnSDCard() {
-        if (!baseConfig.wasAppOnSDShown && isAppInstalledOnSDCard()) {
-            baseConfig.wasAppOnSDShown = true
-            ConfirmationDialog(this, "", R.string.app_on_sd_card, R.string.ok, 0) {}
-        }
-    }
-
-    fun exportSettings(configItems: LinkedHashMap<String, Any>) {
-        if (isQPlus()) {
-            configItemsToExport = configItems
-            ExportSettingsDialog(this, getExportSettingsFilename(), true) { path, filename ->
-                Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TITLE, filename)
-                    addCategory(Intent.CATEGORY_OPENABLE)
-
-                    try {
-                        startActivityForResult(this, SELECT_EXPORT_SETTINGS_FILE_INTENT)
-                    } catch (e: ActivityNotFoundException) {
-                        toast(R.string.system_service_disabled, Toast.LENGTH_LONG)
-                    } catch (e: Exception) {
-                        showErrorToast(e)
-                    }
-                }
-            }
-        } else {
-            handlePermission(PERMISSION_WRITE_STORAGE) {
-                if (it) {
-                    ExportSettingsDialog(this, getExportSettingsFilename(), false) { path, filename ->
-                        val file = File(path)
-                        getFileOutputStream(file.toFileDirItem(this), true) {
-                            exportSettingsTo(it, configItems)
-                        }
-                    }
-                }
-            }
         }
     }
 

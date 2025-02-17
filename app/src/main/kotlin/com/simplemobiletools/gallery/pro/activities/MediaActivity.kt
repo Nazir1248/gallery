@@ -28,7 +28,6 @@ import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.getLatestMediaByDateId
 import com.simplemobiletools.commons.extensions.getLatestMediaId
 import com.simplemobiletools.commons.extensions.getTimeFormat
-import com.simplemobiletools.commons.extensions.handleLockedFolderOpening
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.extensions.showErrorToast
@@ -45,6 +44,7 @@ import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.adapters.MediaAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.databases.GalleryDatabase
+import com.simplemobiletools.gallery.pro.databinding.ActivityMediaBinding
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.getCachedMedia
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
@@ -67,8 +67,6 @@ import com.simplemobiletools.gallery.pro.interfaces.OnItemClickListener
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.models.ThumbnailItem
 import com.simplemobiletools.gallery.pro.models.ThumbnailSection
-import kotlinx.android.synthetic.main.activity_media.media_empty_text_placeholder
-import kotlinx.android.synthetic.main.activity_media.media_grid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -110,6 +108,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var mStoredThumbnailSpacing = 0
     private var mLoadingAsync = false
     private var isCallOnCreate = false
+    private lateinit var binding: ActivityMediaBinding
 
     private val pathUpdateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -127,20 +126,21 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         isMaterialActivity = true
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_media)
+        binding = ActivityMediaBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
         isCallOnCreate = true;
         val intentFilter = IntentFilter("com.update.PATH_UPDATED")
-        registerReceiver(pathUpdateReceiver, intentFilter)
+        registerReceiver(pathUpdateReceiver, intentFilter, RECEIVER_NOT_EXPORTED)
 
-        media_grid.isFocusable = false
+        binding.mediaGrid.isFocusable = false
         val dummyData = Medium()
         dummyData.headerTitle = ""
         mMedia.add(dummyData)
-        media_grid.setItemViewCacheSize(10)
-        media_grid.adapter = null
+        binding.mediaGrid.setItemViewCacheSize(10)
+        binding.mediaGrid.adapter = null
         setupAdapter()
-        media_grid.isFocusable = true
+        binding.mediaGrid.isFocusable = true
 
         CoroutineScope(Dispatchers.IO).launch {
             val fromFile = readJsonFromFile(applicationContext)
@@ -252,13 +252,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         // do not refresh Random sorted files after opening a fullscreen image and going Back
         val isRandomSorting = config.getFolderSorting(mPath) and SORT_BY_RANDOM != 0
         if (mMedia.isEmpty() || !isRandomSorting || (isRandomSorting && !mWasFullscreenViewOpen)) {
-            handleLockedFolderOpening(mPath) { success ->
-                if (success) {
-                    tryLoadGallery()
-                } else {
-                    finish()
-                }
-            }
+            tryLoadGallery()
         }
         isCallOnCreate = false;
     }
@@ -308,8 +302,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     private fun storeStateVariables() {
-        mStoredTextColor = resources.getColor(R.color.md_grey_black)
-        mStoredPrimaryColor = resources.getColor(R.color.md_grey_black)
+        mStoredTextColor = resources.getColor(com.simplemobiletools.commons.R.color.md_grey_black)
+        mStoredPrimaryColor = resources.getColor(com.simplemobiletools.commons.R.color.md_grey_black)
         config.apply {
             mStoredAnimateGifs = animateGifs
             mStoredCropThumbnails = cropThumbnails
@@ -327,13 +321,13 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 getMedia()
                 setupGridLayoutManager()
             } else {
-                toast(R.string.no_storage_permissions)
+                toast(com.simplemobiletools.commons.R.string.no_storage_permissions)
                 finish()
             }
         }
     }
 
-    private fun getMediaAdapter() = media_grid.adapter as? MediaAdapter
+    private fun getMediaAdapter() = binding.mediaGrid.adapter as? MediaAdapter
 
     private fun setupAdapter() {
         if(isDestroyed){
@@ -344,7 +338,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
 //        Log.e("setupAdapter : ", mMedia.clone().toString())
-        val currAdapter = media_grid.adapter
+        val currAdapter = binding.mediaGrid.adapter
         if (currAdapter == null) {
             MediaAdapter(
                 this,
@@ -353,7 +347,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent,
                 mAllowPickingMultiple,
                 mPath,
-                media_grid,
+                binding.mediaGrid,
                 this
             ) {
                 if (it is Medium && !isFinishing) {
@@ -361,7 +355,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 }
             }.apply {
                 setupZoomListener(mZoomListener)
-                media_grid.adapter = this
+                binding.mediaGrid.adapter = this
 //                media_grid.isFocusable = false
             }
             setupGridLayoutManager()
@@ -543,8 +537,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             }
 
             if (mPath == RECYCLE_BIN) {
-                media_empty_text_placeholder.setText(R.string.no_items_found)
-                media_empty_text_placeholder.beVisible()
+                binding.mediaEmptyTextPlaceholder.setText(com.simplemobiletools.commons.R.string.no_items_found)
+                binding.mediaEmptyTextPlaceholder.beVisible()
             } else {
                 finish()
             }
@@ -556,7 +550,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     private fun setupGridLayoutManager() {
-        val layoutManager = media_grid.layoutManager as MyGridLayoutManager
+        val layoutManager = binding.mediaGrid.layoutManager as MyGridLayoutManager
         layoutManager.orientation = RecyclerView.VERTICAL
 //            media_refresh_layout.layoutParams = RelativeLayout.LayoutParams(
 //                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -574,8 +568,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             }
         }
         if(!isCallOnCreate){
-            media_grid.isFocusable = false
-            media_grid.adapter?.notifyDataSetChanged()
+            binding.mediaGrid.isFocusable = false
+            binding.mediaGrid.adapter?.notifyDataSetChanged()
 //            media_grid.post {
 //                val viewHolder = media_grid.findViewHolderForAdapterPosition(2)
 //                viewHolder?.itemView?.requestFocus()
@@ -591,9 +585,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             val useGridPosition = media.firstOrNull() is ThumbnailSection
 
             var currentGridDecoration: GridSpacingItemDecoration? = null
-            if (media_grid.itemDecorationCount > 0) {
+            if (binding.mediaGrid.itemDecorationCount > 0) {
                 currentGridDecoration =
-                    media_grid.getItemDecorationAt(0) as GridSpacingItemDecoration
+                    binding.mediaGrid.getItemDecorationAt(0) as GridSpacingItemDecoration
                 currentGridDecoration.items = media
             }
 
@@ -607,9 +601,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             )
             if (currentGridDecoration.toString() != newGridDecoration.toString()) {
                 if (currentGridDecoration != null) {
-                    media_grid.removeItemDecoration(currentGridDecoration)
+                    binding.mediaGrid.removeItemDecoration(currentGridDecoration)
                 }
-                media_grid.addItemDecoration(newGridDecoration)
+                binding.mediaGrid.addItemDecoration(newGridDecoration)
             }
         }
     }
@@ -670,10 +664,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         runOnUiThread {
 //            media_refresh_layout.isRefreshing = false
-            media_empty_text_placeholder.beVisibleIf(media.isEmpty() && !isFromCache)
+            binding.mediaEmptyTextPlaceholder.beVisibleIf(media.isEmpty() && !isFromCache)
 
-            if (media_empty_text_placeholder.isVisible()) {
-                media_empty_text_placeholder.text = getString(R.string.no_media_with_filters)
+            if (binding.mediaEmptyTextPlaceholder.isVisible()) {
+                binding.mediaEmptyTextPlaceholder.text = getString(R.string.no_media_with_filters)
             }
 //            media_fastscroller.beVisibleIf(media_empty_text_placeholder.isGone())
             setupAdapter()

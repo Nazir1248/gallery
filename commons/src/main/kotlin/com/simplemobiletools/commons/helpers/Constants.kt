@@ -9,7 +9,6 @@ import android.util.Log
 import androidx.annotation.ChecksSdkIntAtLeast
 import com.simplemobiletools.commons.R
 import com.simplemobiletools.commons.extensions.normalizeString
-import com.simplemobiletools.commons.models.contacts.LocalContact
 import com.simplemobiletools.commons.overloads.times
 
 const val EXTERNAL_STORAGE_PROVIDER_AUTHORITY = "com.android.externalstorage.documents"
@@ -506,55 +505,6 @@ fun mydebug(message: String) = Log.e("DEBUG", message)
 
 fun getQuestionMarks(size: Int) = ("?," * size).trimEnd(',')
 
-fun getFilePlaceholderDrawables(context: Context): HashMap<String, Drawable> {
-    val fileDrawables = HashMap<String, Drawable>()
-    hashMapOf<String, Int>().apply {
-        put("aep", R.drawable.ic_file_aep)
-        put("ai", R.drawable.ic_file_ai)
-        put("avi", R.drawable.ic_file_avi)
-        put("css", R.drawable.ic_file_css)
-        put("csv", R.drawable.ic_file_csv)
-        put("dbf", R.drawable.ic_file_dbf)
-        put("doc", R.drawable.ic_file_doc)
-        put("docx", R.drawable.ic_file_doc)
-        put("dwg", R.drawable.ic_file_dwg)
-        put("exe", R.drawable.ic_file_exe)
-        put("fla", R.drawable.ic_file_fla)
-        put("flv", R.drawable.ic_file_flv)
-        put("htm", R.drawable.ic_file_html)
-        put("html", R.drawable.ic_file_html)
-        put("ics", R.drawable.ic_file_ics)
-        put("indd", R.drawable.ic_file_indd)
-        put("iso", R.drawable.ic_file_iso)
-        put("jpg", R.drawable.ic_file_jpg)
-        put("jpeg", R.drawable.ic_file_jpg)
-        put("js", R.drawable.ic_file_js)
-        put("json", R.drawable.ic_file_json)
-        put("m4a", R.drawable.ic_file_m4a)
-        put("mp3", R.drawable.ic_file_mp3)
-        put("mp4", R.drawable.ic_file_mp4)
-        put("ogg", R.drawable.ic_file_ogg)
-        put("pdf", R.drawable.ic_file_pdf)
-        put("plproj", R.drawable.ic_file_plproj)
-        put("prproj", R.drawable.ic_file_prproj)
-        put("psd", R.drawable.ic_file_psd)
-        put("rtf", R.drawable.ic_file_rtf)
-        put("sesx", R.drawable.ic_file_sesx)
-        put("sql", R.drawable.ic_file_sql)
-        put("svg", R.drawable.ic_file_svg)
-        put("txt", R.drawable.ic_file_txt)
-        put("vcf", R.drawable.ic_file_vcf)
-        put("wav", R.drawable.ic_file_wav)
-        put("wmv", R.drawable.ic_file_wmv)
-        put("xls", R.drawable.ic_file_xls)
-        put("xml", R.drawable.ic_file_xml)
-        put("zip", R.drawable.ic_file_zip)
-    }.forEach { (key, value) ->
-        fileDrawables[key] = context.resources.getDrawable(value)
-    }
-    return fileDrawables
-}
-
 const val FIRST_CONTACT_ID = 1000000
 const val DEFAULT_FILE_NAME = "contacts.vcf"
 
@@ -606,29 +556,5 @@ const val THREEMA_PACKAGE = "ch.threema.app"
 const val SOCIAL_VOICE_CALL = 0
 const val SOCIAL_VIDEO_CALL = 1
 const val SOCIAL_MESSAGE = 2
-
-fun getEmptyLocalContact() = LocalContact(
-    0,
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    null,
-    "",
-    ArrayList(),
-    ArrayList(),
-    ArrayList(),
-    0,
-    ArrayList(),
-    "",
-    ArrayList(),
-    "",
-    "",
-    ArrayList(),
-    ArrayList(),
-    null
-)
 
 fun getProperText(text: String, shouldNormalize: Boolean) = if (shouldNormalize) text.normalizeString() else text
