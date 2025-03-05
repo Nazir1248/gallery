@@ -90,7 +90,7 @@ class MediaAdapter(
                 if(tmbItem.headerTitle.isNotEmpty()){
                     setupSection1(itemView, tmbItem)
                 }else{
-                    setupThumbnail(itemView, tmbItem)
+                    setupThumbnail(itemView, tmbItem, adapterPosition)
                 }
             } else {
                 setupSection(itemView, tmbItem as ThumbnailSection)
@@ -182,7 +182,7 @@ class MediaAdapter(
         }
     }
 
-    private fun setupThumbnail(view: View, medium: Medium) {
+    private fun setupThumbnail(view: View, medium: Medium, position: Int) {
         val isSelected = selectedKeys.contains(medium.path.hashCode())
         val relMain = view.findViewById<RelativeLayout>(R.id.relMain)
         val relSelected = view.findViewById<RelativeLayout>(R.id.relSelected)
@@ -237,7 +237,7 @@ class MediaAdapter(
             })
 
             relMain.setOnLongClickListener {
-                itemCLickListener.onItemLongPress(path,medium)
+                itemCLickListener.onItemLongPress(path,medium,position)
                 true
             }
         }

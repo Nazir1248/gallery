@@ -776,7 +776,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         itemClicked(view, medium, hide)
     }
 
-    override fun onItemLongPress(path: String, medium: Medium) {
+    override fun onItemLongPress(path: String, medium: Medium, position: Int) {
+        Log.e("Selected Pos : ", position.toString())
+        selectedPos = position
         selectedLPPath = path
         selectedLPMedium = medium
         binding.relLPMenu.visibility = View.VISIBLE
@@ -802,6 +804,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var addressInfo = ""
     private var selectedLPPath = ""
     private var selectedLPMedium: Medium? = null
+    private var selectedPos = -1
     private fun setDetailsData(context: Context?, path: String){
         binding.detailsDialog.relDetails.beVisible()
         binding.detailsDialog.llDuration.beGone()
@@ -939,14 +942,14 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         if (getIsPathDirectory(path) || !path.isMediaFile()) {
             return
         }
-        try {
-            //remove deleted item from mMedia when open photos app in third party
-            ensureBackgroundThread {
-                mMedia.removeAll { it is Medium && it.path == path }
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+//        try {
+//            //remove deleted item from mMedia when open photos app in third party
+//            ensureBackgroundThread {
+//                mMedia.removeAll { it is Medium && it.path == path }
+//            }
+//        } catch (e: Exception) {
+//            e.printStackTrace()
+//        }
         val fileDirItem = selectedLPMedium?.toFileDirItem()
         if (fileDirItem != null) {
             handleDeletion(fileDirItem)
@@ -954,13 +957,28 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     private fun handleDeletion(fileDirItem: FileDirItem) {
-        if (mMedia.isNotEmpty()) {
-            runOnUiThread {
-                updateAdapter("")
-            }
-        }
-
         tryDeleteFileDirItem(fileDirItem, false, true) {
+            if(selectedPos != -1){
+                mMedia.removeAt(selectedPos)
+                var isPrevThumb = false
+                var isNextThumb = false
+                val previousPos = selectedPos - 1
+                if(previousPos >= 0 && previousPos < mMedia.size){
+                    if(getMediaAdapter()?.isASectionTitle(previousPos) == true){
+                        isPrevThumb = true
+                    }
+                }
+                val nextPos = selectedPos + 1
+                if(nextPos >= 0 && nextPos < mMedia.size){
+                    if(getMediaAdapter()?.isASectionTitle(nextPos) == true){
+                        isNextThumb = true
+                    }
+                }
+                if(isPrevThumb && isNextThumb){
+                    mMedia.removeAt(previousPos)
+                }
+                getMediaAdapter()?.updateMedia(mMedia)
+            }
             closeDeletePopup()
             if (mMedia.isEmpty()) {
                 deleteDirectoryIfEmpty()

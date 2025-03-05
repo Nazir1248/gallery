@@ -17,5 +17,5 @@ interface MediaOperationsListener {
 
 interface OnItemClickListener {
     fun onItemClick(view: View, medium: String, hide: Boolean)
-    fun onItemLongPress(path: String, medium: Medium)
+    fun onItemLongPress(path: String, medium: Medium, position: Int)
 }
