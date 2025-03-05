@@ -336,7 +336,11 @@
 
     </com.jcminarro.roundkornerlayout.RoundKornerRelativeLayout>
 
-    <RelativeLayout
+    <include
+        android:id="@+id/detailsDialog"
+        layout="@layout/details_dialog_view"/>
+
+    <!--<RelativeLayout
         android:id="@+id/blur"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -607,9 +611,13 @@
 
         </RelativeLayout>
 
-    </RelativeLayout>
+    </RelativeLayout>-->
 
-    <RelativeLayout
+    <include
+        android:id="@+id/deleteSingleDialog"
+        layout="@layout/delete_single_dialog_view"/>
+
+    <!--<RelativeLayout
         android:id="@+id/blurDelete"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -703,7 +711,7 @@
 
         </RelativeLayout>
 
-    </RelativeLayout>
+    </RelativeLayout>-->
 
     <RelativeLayout
         android:id="@+id/llMorePopup"

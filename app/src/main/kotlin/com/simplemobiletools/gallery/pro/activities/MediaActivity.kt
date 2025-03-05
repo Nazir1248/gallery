@@ -9,29 +9,46 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
+import android.text.format.DateFormat
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.exifinterface.media.ExifInterface
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
 import com.google.gson.reflect.TypeToken
+import com.simplemobiletools.commons.extensions.beGone
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.beVisibleIf
+import com.simplemobiletools.commons.extensions.formatAsResolution
+import com.simplemobiletools.commons.extensions.formatSize
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
+import com.simplemobiletools.commons.extensions.getIsPathDirectory
 import com.simplemobiletools.commons.extensions.getLatestMediaByDateId
 import com.simplemobiletools.commons.extensions.getLatestMediaId
+import com.simplemobiletools.commons.extensions.getLongValue
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hideKeyboard
+import com.simplemobiletools.commons.extensions.isMediaFile
+import com.simplemobiletools.commons.extensions.isVideoSlow
 import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.toast
+import com.simplemobiletools.commons.extensions.updateLastModified
 import com.simplemobiletools.commons.helpers.FAVORITES
 import com.simplemobiletools.commons.helpers.IS_FROM_GALLERY
 import com.simplemobiletools.commons.helpers.SORT_BY_RANDOM
@@ -41,14 +58,19 @@ import com.simplemobiletools.commons.models.FileDirItem
 import com.simplemobiletools.commons.views.MyGridLayoutManager
 import com.simplemobiletools.commons.views.MyRecyclerView
 import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.Util.CountryLocator
 import com.simplemobiletools.gallery.pro.adapters.MediaAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.databases.GalleryDatabase
 import com.simplemobiletools.gallery.pro.databinding.ActivityMediaBinding
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.getCachedMedia
+import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
+import com.simplemobiletools.gallery.pro.extensions.loadImage
 import com.simplemobiletools.gallery.pro.extensions.mediaDB
+import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
+import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.helpers.DIRECTORY
 import com.simplemobiletools.gallery.pro.helpers.GET_ANY_INTENT
@@ -75,8 +97,11 @@ import okhttp3.internal.notify
 import okhttp3.internal.notifyAll
 import org.json.JSONArray
 import java.io.File
+import java.io.IOException
 import java.lang.reflect.Array
 import java.lang.reflect.Type
+import java.util.Calendar
+import java.util.Locale
 
 
 class MediaActivity : SimpleActivity(), OnItemClickListener {
@@ -176,6 +201,18 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if(binding.detailsDialog.relDetails.isVisible()){
+                    binding.detailsDialog.relDetails.visibility = View.GONE
+                    return
+                }
+                if(binding.relLPMenu.isVisible()){
+                    binding.relLPMenu.visibility = View.GONE
+                    return
+                }
+                if(binding.deleteSingleDialog.relDelete.isVisible()){
+                    closeDeletePopup()
+                    return
+                }
                 if(mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent){
                     finishAffinity()
                 }else{
@@ -183,6 +220,44 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 }
             }
         })
+
+        binding.llLPDetails.setOnClickListener {
+            binding.relLPMenu.visibility = View.GONE
+
+            setDetailsData(this,selectedLPPath)
+        }
+
+        binding.detailsDialog.relDetails.setOnClickListener {
+            binding.detailsDialog.relDetails.beGone()
+        }
+
+        binding.llLPDelete.setOnClickListener {
+            binding.relLPMenu.visibility = View.GONE
+
+            WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
+
+            binding.deleteSingleDialog.relDelete.beVisible()
+        }
+        binding.deleteSingleDialog.tvCancel.setOnClickListener {
+            closeDeletePopup()
+        }
+        binding.deleteSingleDialog.tvDelete.setOnClickListener {
+            checkDeleteConfirmation()
+        }
+
+        binding.deleteSingleDialog.relDeleteBack.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                closeDeletePopup()
+            }
+            return@setOnTouchListener false
+        }
+
+        binding.llLPShare.setOnClickListener {
+            binding.relLPMenu.visibility = View.GONE
+
+            shareMediumPath(selectedLPPath)
+        }
     }
 
     private fun saveJsonToFile(context: Context, jsonData: String) {
@@ -221,6 +296,15 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     override fun onResume() {
         super.onResume()
         updateMenuColors()
+
+        // when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
+        val windowInsetsController =
+            WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        window.decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
+            view.onApplyWindowInsets(windowInsets)
+        }
 
 //        if (mShowAll) {
 ////            registerFileUpdateListener()
@@ -692,6 +776,199 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         itemClicked(view, medium, hide)
     }
 
+    override fun onItemLongPress(path: String, medium: Medium) {
+        selectedLPPath = path
+        selectedLPMedium = medium
+        binding.relLPMenu.visibility = View.VISIBLE
+        binding.llLPMenuFocusTop.isFocusableInTouchMode = true
+        binding.llLPMenuFocusTop.isFocusable = true
+        binding.llLPMenuFocusTop.requestFocus()
+        binding.llLPMenuFocusTop.isFocusableInTouchMode = false
+        loadImage(
+            medium.type,
+            path,
+            binding.ivLPImage,
+            false,
+            false,
+            false,
+            3,
+            medium.getKey(),
+            ArrayList<String>()
+        )
+
+        getAddressOffline(path)
+    }
+
+    private var addressInfo = ""
+    private var selectedLPPath = ""
+    private var selectedLPMedium: Medium? = null
+    private fun setDetailsData(context: Context?, path: String){
+        binding.detailsDialog.relDetails.beVisible()
+        binding.detailsDialog.llDuration.beGone()
+        binding.detailsDialog.llLocation.beGone()
+        if (context != null) {
+            Glide.with(context).load(path).diskCacheStrategy(DiskCacheStrategy.ALL)
+                .skipMemoryCache(false).into(binding.detailsDialog.mediumThumbnail)
+
+            val fileDirItem =
+                FileDirItem(path, path.getFilenameFromPath(), context.getIsPathDirectory(path))
+            binding.detailsDialog.tvIvName.text = fileDirItem.name.toString()
+            binding.detailsDialog.tvSize.text = fileDirItem.getProperSize(this, true).formatSize()
+            binding.detailsDialog.tvResolution.text =
+                fileDirItem.getResolution(this)?.formatAsResolution().toString()
+            if (!fileDirItem.isDirectory) {
+                val projection = arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
+                val uri = MediaStore.Files.getContentUri("external")
+                val selection = "${MediaStore.MediaColumns.DATA} = ?"
+                val selectionArgs = arrayOf(path)
+                val cursor =
+                    this.contentResolver.query(uri, projection, selection, selectionArgs, null)
+                cursor?.use {
+                    if (cursor.moveToFirst()) {
+                        val dateModified =
+                            cursor.getLongValue(MediaStore.Images.Media.DATE_MODIFIED) * 1000L
+                        updateLastModified(path, dateModified)
+                    } else {
+                        updateLastModified(path, fileDirItem.getLastModified(this))
+                    }
+                }
+                binding.detailsDialog.tvLastModified.text =
+                    fileDirItem.getLastModified(this).formatDate(this)
+            }
+            binding.detailsDialog.tvPath.text = path
+
+//            val address = getAddressFromLatLong(path)
+//
+//            if(address.isNotEmpty()){
+//                llLocation.beVisible()
+//                tvLocation.text = address
+//            }
+
+            if (addressInfo.isNotEmpty()) {
+                binding.detailsDialog.llLocation.beVisible()
+                binding.detailsDialog.tvLocation.text = addressInfo
+            }else{
+                getAddressOffline(path)
+            }
+
+            if(fileDirItem.path.isVideoSlow()){
+                binding.detailsDialog.llDuration.beVisible()
+                binding.detailsDialog.tvDuration.text = fileDirItem.getDuration(this)
+            }
+        }
+    }
+
+    private fun getAddressOffline(path: String) : String {
+        var latitude : Double? = null
+        var longitude :Double? = null
+
+        val exif = try {
+            ExifInterface(path)
+        } catch (e: Exception) {
+            return ""
+        }
+
+        val latLon = exif.latLong
+
+        latLon?.let {
+            if (it.isNotEmpty()){
+                latitude = it[0]
+                longitude = it[1]
+            }
+        }
+
+        if (latitude == null){
+            return ""
+        }
+
+        val thread: Thread = object : Thread() {
+            override fun run() {
+                try {
+                    val countryLocator = CountryLocator(this@MediaActivity)
+                    val country = countryLocator.getCountryFromLatLon(
+                        latitude!!,
+                        longitude!!
+                    )
+                    addressInfo = country
+                }catch (e: IOException){
+                    e.printStackTrace()
+                }finally {
+                    runOnUiThread {
+                        if (binding.detailsDialog.relDetails.isVisible()) {
+                            if (addressInfo.isNotEmpty()) {
+                                binding.detailsDialog.llLocation.beVisible()
+                                binding.detailsDialog.tvLocation.text = addressInfo
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        thread.start()
+
+        return ""
+    }
+
+    private fun Long.formatDate(
+        context: Context, dateFormat: String? = null, timeFormat: String? = null
+    ): String {
+        val cal = Calendar.getInstance(Locale.ENGLISH)
+        val useDateFormat = "MMM dd yyyy"
+        val useTimeFormat = timeFormat ?: context.getTimeFormat()
+        cal.timeInMillis = this
+        return DateFormat.format("$useDateFormat • $useTimeFormat", cal).toString()
+    }
+
+    private fun closeDeletePopup() {
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        binding.deleteSingleDialog.relDelete.beGone()
+    }
+
+    private fun checkDeleteConfirmation() {
+        if (selectedLPPath.isEmpty()) {
+            return
+        }
+
+        handleMediaManagementPrompt {
+            deleteConfirmed()
+        }
+    }
+
+    private fun deleteConfirmed() {
+        val path = selectedLPPath
+        if (getIsPathDirectory(path) || !path.isMediaFile()) {
+            return
+        }
+        try {
+            //remove deleted item from mMedia when open photos app in third party
+            ensureBackgroundThread {
+                mMedia.removeAll { it is Medium && it.path == path }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        val fileDirItem = selectedLPMedium?.toFileDirItem()
+        if (fileDirItem != null) {
+            handleDeletion(fileDirItem)
+        }
+    }
+
+    private fun handleDeletion(fileDirItem: FileDirItem) {
+        if (mMedia.isNotEmpty()) {
+            runOnUiThread {
+                updateAdapter("")
+            }
+        }
+
+        tryDeleteFileDirItem(fileDirItem, false, true) {
+            closeDeletePopup()
+            if (mMedia.isEmpty()) {
+                deleteDirectoryIfEmpty()
+                finish()
+            }
+        }
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
 //        Log.e("MediaActivity : ", currentFocus.toString() + " 00")
 //        Log.e("debug", "keyCode " + keyCode + " KeyEvent " + event.toString())
@@ -699,6 +976,18 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
             onBackPressedDispatcher.onBackPressed()
             return false
+        }
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+            if(binding.deleteSingleDialog.relDelete.isVisible()){
+                binding.deleteSingleDialog.tvCancel.performClick()
+                return false
+            }
+        }
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+            if(binding.deleteSingleDialog.relDelete.isVisible()){
+                binding.deleteSingleDialog.tvDelete.performClick()
+                return false
+            }
         }
         return false
     }

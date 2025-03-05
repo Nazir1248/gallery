@@ -1,5 +1,6 @@
 package com.simplemobiletools.gallery.pro.adapters
 
+import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.Menu
@@ -234,6 +235,11 @@ class MediaAdapter(
                 }
                 false
             })
+
+            relMain.setOnLongClickListener {
+                itemCLickListener.onItemLongPress(path,medium)
+                true
+            }
         }
     }
 

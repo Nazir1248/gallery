@@ -24,4 +24,6 @@
 
     <color name="container_heigh">#F3DDDF</color>
     <color name="primary_focus">#269B4053</color>
+    <color name="bg_lp_menu">#BFFFFBFF</color>
+    <color name="bg_lp_menu_item">#269B4053</color>
 </resources>

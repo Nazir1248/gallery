@@ -170,13 +170,13 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             val df = DecimalFormat("0.0")
             currentScale = df.format(zoom).toFloat()
         }
-        if(binding.blur.isVisible()){
-            binding.blur.beGone()
+        if(binding.detailsDialog.relDetails.isVisible()){
+            binding.detailsDialog.relDetails.beGone()
             binding.viewPager.isFocusable = true
             binding.viewPager.requestFocus()
         }else if(binding.llMorePopup.isVisible()){
             closeMorePopup()
-        }else if(binding.blurDelete.isVisible()){
+        }else if(binding.deleteSingleDialog.relDelete.isVisible()){
             closeDeletePopup()
         }else if(currentScale != 1F){
             (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.resetZoom()
@@ -286,18 +286,18 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun setDetailsData(context: Context?, path: String){
-        binding.blur.beVisible()
-        binding.llDuration.beGone()
-        binding.llLocation.beGone()
+        binding.detailsDialog.relDetails.beVisible()
+        binding.detailsDialog.llDuration.beGone()
+        binding.detailsDialog.llLocation.beGone()
         if (context != null) {
             Glide.with(context).load(path).diskCacheStrategy(DiskCacheStrategy.ALL)
-                .skipMemoryCache(false).into(binding.mediumThumbnail)
+                .skipMemoryCache(false).into(binding.detailsDialog.mediumThumbnail)
 
             val fileDirItem =
                 FileDirItem(path, path.getFilenameFromPath(), context.getIsPathDirectory(path))
-            binding.tvIvName.text = fileDirItem.name.toString()
-            binding.tvSize.text = fileDirItem.getProperSize(this, true).formatSize()
-            binding.tvResolution.text =
+            binding.detailsDialog.tvIvName.text = fileDirItem.name.toString()
+            binding.detailsDialog.tvSize.text = fileDirItem.getProperSize(this, true).formatSize()
+            binding.detailsDialog.tvResolution.text =
                 fileDirItem.getResolution(this)?.formatAsResolution().toString()
             if (!fileDirItem.isDirectory) {
                 val projection = arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
@@ -315,10 +315,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         updateLastModified(path, fileDirItem.getLastModified(this))
                     }
                 }
-                binding.tvLastModified.text =
+                binding.detailsDialog.tvLastModified.text =
                     fileDirItem.getLastModified(this).formatDate(this)
             }
-            binding.tvPath.text = path
+            binding.detailsDialog.tvPath.text = path
 
 //            val address = getAddressFromLatLong(path)
 //
@@ -328,15 +328,15 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //            }
 
             if (addressInfo.isNotEmpty()) {
-                binding.llLocation.beVisible()
-                binding.tvLocation.text = addressInfo
+                binding.detailsDialog.llLocation.beVisible()
+                binding.detailsDialog.tvLocation.text = addressInfo
             }else{
                 getAddressOffline(path)
             }
 
             if(fileDirItem.path.isVideoSlow()){
-                binding.llDuration.beVisible()
-                binding.tvDuration.text = fileDirItem.getDuration(this)
+                binding.detailsDialog.llDuration.beVisible()
+                binding.detailsDialog.tvDuration.text = fileDirItem.getDuration(this)
             }
         }
     }
@@ -377,10 +377,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     e.printStackTrace()
                 }finally {
                     runOnUiThread {
-                        if (binding.blur.isVisible()) {
+                        if (binding.detailsDialog.relDetails.isVisible()) {
                             if (addressInfo.isNotEmpty()) {
-                                binding.llLocation.beVisible()
-                                binding.tvLocation.text = addressInfo
+                                binding.detailsDialog.llLocation.beVisible()
+                                binding.detailsDialog.tvLocation.text = addressInfo
                             }
                         }
                     }
@@ -456,10 +456,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         e.printStackTrace()
                     } finally {
                         runOnUiThread {
-                            if(binding.blur.isVisible()){
+                            if(binding.detailsDialog.relDetails.isVisible()){
                                 if(fullAddress.isNotEmpty()){
-                                    binding.llLocation.beVisible()
-                                    binding.tvLocation.text = fullAddress
+                                    binding.detailsDialog.llLocation.beVisible()
+                                    binding.detailsDialog.tvLocation.text = fullAddress
                                 }else{
                                     if(addressInfo.isEmpty()){
                                         val countryLocator = CountryLocator(this@ViewPagerActivity)
@@ -468,8 +468,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                             longitude!!
                                         )
                                         if(country.isNotEmpty()){
-                                            binding.llLocation.beVisible()
-                                            binding.tvLocation.text = country
+                                            binding.detailsDialog.llLocation.beVisible()
+                                            binding.detailsDialog.tvLocation.text = country
                                         }
                                     }
                                 }
@@ -517,10 +517,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                         e.printStackTrace()
                     } finally {
                         runOnUiThread {
-                            if(binding.blur.isVisible()){
+                            if(binding.detailsDialog.relDetails.isVisible()){
                                 if(fullAddress.isNotEmpty()){
-                                    binding.llLocation.beVisible()
-                                    binding.tvLocation.text = fullAddress
+                                    binding.detailsDialog.llLocation.beVisible()
+                                    binding.detailsDialog.tvLocation.text = fullAddress
                                 }else{
                                     if(addressInfo.isEmpty()){
                                         val countryLocator = CountryLocator(this@ViewPagerActivity)
@@ -529,8 +529,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                             longitude!!
                                         )
                                         if(country.isNotEmpty()){
-                                            binding.llLocation.beVisible()
-                                            binding.tvLocation.text = country
+                                            binding.detailsDialog.llLocation.beVisible()
+                                            binding.detailsDialog.tvLocation.text = country
                                         }
                                     }
                                 }
@@ -556,8 +556,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             onBackPress()
         }
         binding.llShare.setOnClickListener { shareMediumPath(getCurrentPath()) }
-        binding.blur.setOnClickListener {
-            binding.blur.beGone()
+        binding.detailsDialog.relDetails.setOnClickListener {
+            binding.detailsDialog.relDetails.beGone()
             binding.viewPager.isFocusable = true
             binding.viewPager.requestFocus()
         }
@@ -659,12 +659,12 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //            hideSystemUI()
             WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
 
-            binding.blurDelete.beVisible()
+            binding.deleteSingleDialog.relDelete.beVisible()
         }
-        binding.tvCancel.setOnClickListener {
+        binding.deleteSingleDialog.tvCancel.setOnClickListener {
             closeDeletePopup()
         }
-        binding.tvDelete.setOnClickListener {
+        binding.deleteSingleDialog.tvDelete.setOnClickListener {
             checkDeleteConfirmation()
         }
 
@@ -704,7 +704,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return@setOnTouchListener false
         }
 
-        binding.relDeleteBack.setOnTouchListener { v, event ->
+        binding.deleteSingleDialog.relDeleteBack.setOnTouchListener { v, event ->
             if (event.action == MotionEvent.ACTION_UP) {
             } else if (event.action == MotionEvent.ACTION_DOWN) {
                 closeDeletePopup()
@@ -746,7 +746,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun closeDeletePopup() {
 //        showSystemUI()
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
-        binding.blurDelete.beGone()
+        binding.deleteSingleDialog.relDelete.beGone()
     }
 
     override fun onResume() {
@@ -1499,15 +1499,15 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //        }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
             if (event.action == MotionEvent.ACTION_UP) {
-                if(binding.blur.isVisible()){
-                    binding.blur.beGone()
+                if(binding.detailsDialog.relDetails.isVisible()){
+                    binding.detailsDialog.relDetails.beGone()
                     binding.viewPager.isFocusable = true
                     binding.viewPager.requestFocus()
                     return false
                 }
             }
         }
-        if(binding.blur.isVisible()){
+        if(binding.detailsDialog.relDetails.isVisible()){
             return super.dispatchKeyEvent(event)
         }
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
@@ -1534,8 +1534,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
         if (event.keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                if(binding.blurDelete.isVisible()){
-                    binding.tvCancel.performClick()
+                if(binding.deleteSingleDialog.relDelete.isVisible()){
+                    binding.deleteSingleDialog.tvCancel.performClick()
                 }else{
                     binding.llDelete.performClick()
                 }
@@ -1544,8 +1544,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
         if (event.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
             if (event.action == MotionEvent.ACTION_DOWN) {
-                if(binding.blurDelete.isVisible()){
-                    binding.tvDelete.performClick()
+                if(binding.deleteSingleDialog.relDelete.isVisible()){
+                    binding.deleteSingleDialog.tvDelete.performClick()
                 }else{
                     binding.llShare.performClick()
                 }
