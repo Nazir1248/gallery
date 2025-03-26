@@ -1,10 +1,13 @@
 package com.simplemobiletools.gallery.pro.adapters
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.RelativeLayout
@@ -189,6 +192,11 @@ class MediaAdapter(
         val mediaItemHolder = view.findViewById<RelativeLayout>(R.id.media_item_holder)
         val playPortraitOutline = view.findViewById<ImageView>(R.id.play_portrait_outline)
         val mediumThumbnail = view.findViewById<MySquareImageView>(R.id.medium_thumbnail)
+
+        val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
+        val longHandler = Handler(Looper.getMainLooper())
+        var isLongPressed = false
+
         view.apply {
 
             val sizeInDP = 5.5
@@ -227,13 +235,37 @@ class MediaAdapter(
             )
 
             relMain.setOnKeyListener(View.OnKeyListener { v, keyCode, event ->
-                if(event.action == KeyEvent.ACTION_DOWN){
-                    if(keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER){
-                        itemCLickListener.onItemClick(mediumThumbnail, path, true)
-                        return@OnKeyListener true
+                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
+                    when (event.action) {
+                        KeyEvent.ACTION_DOWN -> {
+                            isLongPressed = false
+                            longHandler.postDelayed({
+                                isLongPressed = true
+                                // Handle long press here
+                                itemCLickListener.onItemLongPress(path,medium,position)
+                            }, longPressTimeout)
+                            true
+                        }
+                        KeyEvent.ACTION_UP -> {
+                            longHandler.removeCallbacksAndMessages(null)
+                            if (!isLongPressed) {
+                                // Handle normal press here
+                                itemCLickListener.onItemClick(mediumThumbnail, path, true)
+                            }
+                            true
+                        }
+                        else -> false
                     }
+                } else {
+                    false
                 }
-                false
+////                if(event.action == KeyEvent.ACTION_DOWN){
+////                    if(keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER){
+////                        itemCLickListener.onItemClick(mediumThumbnail, path, true)
+////                        return@OnKeyListener true
+////                    }
+////                }
+//                false
             })
 
             relMain.setOnLongClickListener {
