@@ -221,6 +221,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             }
         })
 
+        binding.llLPMenuBack.setOnClickListener {
+            binding.relLPMenu.visibility = View.GONE
+        }
+
         binding.llLPDetails.setOnClickListener {
             binding.relLPMenu.visibility = View.GONE
 
