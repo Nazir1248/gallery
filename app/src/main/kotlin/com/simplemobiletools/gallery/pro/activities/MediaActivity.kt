@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -202,10 +203,12 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if(binding.detailsDialog.relDetails.isVisible()){
+                    removeFitWindow()
                     binding.detailsDialog.relDetails.visibility = View.GONE
                     return
                 }
                 if(binding.relLPMenu.isVisible()){
+                    removeFitWindow()
                     binding.relLPMenu.visibility = View.GONE
                     return
                 }
@@ -222,6 +225,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         })
 
         binding.llLPMenuBack.setOnClickListener {
+            removeFitWindow()
             binding.relLPMenu.visibility = View.GONE
         }
 
@@ -232,6 +236,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         binding.detailsDialog.relDetails.setOnClickListener {
+            removeFitWindow()
             binding.detailsDialog.relDetails.beGone()
         }
 
@@ -258,6 +263,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         binding.llLPShare.setOnClickListener {
+            removeFitWindow()
             binding.relLPMenu.visibility = View.GONE
 
             shareMediumPath(selectedLPPath)
@@ -383,6 +389,19 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         unregisterReceiver(pathUpdateReceiver)
     }
 
+    private fun addFitWindows(){
+        updateMenuColors()
+
+        window.navigationBarColor = Color.TRANSPARENT
+        window.statusBarColor = Color.TRANSPARENT
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+    }
+
+    private fun removeFitWindow(){
+        updateMenuColors()
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+    }
 
     private fun updateMenuColors() {
         updateStatusbarColor(resources.getColor(R.color.bg_app))
@@ -782,6 +801,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
     override fun onItemLongPress(path: String, medium: Medium, position: Int) {
         Log.e("Selected Pos : ", position.toString())
+        addFitWindows()
         selectedPos = position
         selectedLPPath = path
         selectedLPMedium = medium
@@ -927,6 +947,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     private fun closeDeletePopup() {
+        removeFitWindow()
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         binding.deleteSingleDialog.relDelete.beGone()
     }

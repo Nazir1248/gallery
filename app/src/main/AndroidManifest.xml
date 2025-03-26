@@ -94,9 +94,9 @@
 
         <activity
             android:name=".activities.MediaActivity"
-            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize"
             android:exported="false"
-            android:parentActivityName=".activities.MainActivity"
+            android:theme="@style/MainTheme"
             android:screenOrientation="portrait" />
 
 

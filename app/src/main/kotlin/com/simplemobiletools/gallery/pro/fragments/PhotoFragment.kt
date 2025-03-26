@@ -201,7 +201,6 @@ class PhotoFragment : ViewPagerFragment() {
                     rotated.compress(Bitmap.CompressFormat.JPEG, 100, out)
                     mMedium.path = file.absolutePath
                 } catch (e: Exception) {
-                    requireActivity().toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
                     return mView
                 } finally {
                     out?.close()

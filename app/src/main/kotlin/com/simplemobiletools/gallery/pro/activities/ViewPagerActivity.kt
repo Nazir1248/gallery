@@ -839,7 +839,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
 
         if (mPath.isEmpty()) {
-            toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
+//            toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
             finish()
             return
         }
