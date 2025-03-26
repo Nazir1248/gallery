@@ -19,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:realtimeDownsampleFactor="1"
-        app:realtimeBlurRadius="40dp"
+        app:realtimeBlurRadius="15dp"
         app:realtimeOverlayColor="#33FFFFFF"/>
 
     <RelativeLayout
