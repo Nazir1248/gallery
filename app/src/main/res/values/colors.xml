@@ -22,6 +22,8 @@
     <color name="outline">#847375</color>
     <color name="img_placeholder">#D9D9D9</color>
 
+    <color name="surface_main">#FFFBFF</color>
+    <color name="container">#F7E6E8</color>
     <color name="container_heigh">#F3DDDF</color>
     <color name="primary_focus">#269B4053</color>
     <color name="bg_lp_menu">#BFFFFBFF</color>

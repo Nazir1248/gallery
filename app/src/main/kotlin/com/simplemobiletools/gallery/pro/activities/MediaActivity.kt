@@ -16,6 +16,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -159,6 +160,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         val intentFilter = IntentFilter("com.update.PATH_UPDATED")
         registerReceiver(pathUpdateReceiver, intentFilter, RECEIVER_NOT_EXPORTED)
 
+        binding.llMorePopup.beGone()
+
         binding.mediaGrid.isFocusable = false
         val dummyData = Medium()
         dummyData.headerTitle = ""
@@ -202,6 +205,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if(binding.deleteSingleDialog.relDelete.isVisible()){
+                    closeDeletePopup()
+                    return
+                }
                 if(binding.detailsDialog.relDetails.isVisible()){
                     removeFitWindow()
                     binding.detailsDialog.relDetails.visibility = View.GONE
@@ -212,8 +219,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                     binding.relLPMenu.visibility = View.GONE
                     return
                 }
-                if(binding.deleteSingleDialog.relDelete.isVisible()){
-                    closeDeletePopup()
+                if(binding.llMorePopup.isVisible()){
+                    closeMorePopup()
                     return
                 }
                 if(mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent){
@@ -267,6 +274,46 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             binding.relLPMenu.visibility = View.GONE
 
             shareMediumPath(selectedLPPath)
+        }
+
+        binding.llCamera.setOnClickListener {
+            val intent = packageManager.getLaunchIntentForPackage("com.lighko.camera")
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            } else {
+                val defaultCameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                if (defaultCameraIntent.resolveActivity(packageManager) != null) {
+                    startActivity(defaultCameraIntent)
+                } else {
+                    Toast.makeText(this, "No camera app found", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        binding.relMore.setOnClickListener {
+            if (binding.llMorePopup.isVisible()) {
+                binding.llMorePopup.beGone()
+            } else {
+                binding.llMorePopup.beVisible()
+                binding.llDetails.isFocusable = true
+                binding.menuFocusTop.isFocusableInTouchMode = true
+                binding.menuFocusTop.isFocusable = true
+                binding.menuFocusTop.requestFocus()
+                binding.menuFocusTop.isFocusableInTouchMode = false
+            }
+        }
+
+        binding.llDetails.setOnClickListener {
+            binding.llMorePopup.beGone()
+        }
+
+        binding.llBackMenu.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                closeMorePopup()
+            }
+            return@setOnTouchListener false
         }
     }
 
@@ -946,6 +993,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         return DateFormat.format("$useDateFormat • $useTimeFormat", cal).toString()
     }
 
+    private fun closeMorePopup() {
+        binding.llMorePopup.beGone()
+    }
+
     private fun closeDeletePopup() {
         removeFitWindow()
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
@@ -1024,6 +1075,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if(binding.deleteSingleDialog.relDelete.isVisible()){
                 binding.deleteSingleDialog.tvCancel.performClick()
                 return false
+            }else{
+                binding.llCamera.performClick()
             }
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
@@ -1031,6 +1084,18 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 binding.deleteSingleDialog.tvDelete.performClick()
                 return false
             }
+        }
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_MENU) {
+            if (binding.llMorePopup.isVisible()) {
+                binding.llMorePopup.beGone()
+            } else {
+                binding.llMorePopup.beVisible()
+                binding.llDetails.isFocusableInTouchMode = true
+                binding.llDetails.isFocusable = true
+                binding.llDetails.requestFocus()
+                binding.llDetails.isFocusableInTouchMode = false
+            }
+            return false
         }
         return false
     }

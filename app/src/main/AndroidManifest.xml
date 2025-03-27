@@ -40,6 +40,7 @@
 
     <queries>
         <package android:name="com.lighko.photos"/>
+        <package android:name="com.lighko.camera"/>
     </queries>
 
     <application
