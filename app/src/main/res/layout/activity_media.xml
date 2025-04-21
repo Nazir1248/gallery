@@ -10,20 +10,27 @@
     android:background="@color/bg_app"
     android:focusable="false">
 
-    <com.simplemobiletools.commons.views.MyRecyclerView
-        android:id="@+id/media_grid"
+    <RelativeLayout
+        android:id="@+id/relGrid"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="-80dp"
-        android:layout_marginBottom="-80dp"
-        android:paddingTop="80dp"
-        android:paddingBottom="80dp"
-        android:layout_above="@+id/relBottomBar"
-        android:animateLayoutChanges="false"
-        android:descendantFocusability="afterDescendants"
-        android:scrollbars="none"
-        app:layoutManager="com.simplemobiletools.commons.views.MyGridLayoutManager"
-        app:spanCount="@integer/media_columns_vertical_scroll" />
+        android:layout_above="@+id/relBottomBar">
+
+        <com.simplemobiletools.commons.views.MyRecyclerView
+            android:id="@+id/media_grid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="-80dp"
+            android:layout_marginBottom="-80dp"
+            android:paddingTop="80dp"
+            android:paddingBottom="80dp"
+            android:animateLayoutChanges="false"
+            android:descendantFocusability="afterDescendants"
+            android:scrollbars="none"
+            app:layoutManager="com.simplemobiletools.commons.views.MyGridLayoutManager"
+            app:spanCount="@integer/media_columns_vertical_scroll" />
+
+    </RelativeLayout>
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/media_empty_text_placeholder"

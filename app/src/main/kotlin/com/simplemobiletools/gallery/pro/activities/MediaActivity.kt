@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -185,6 +186,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
 //        Log.e("MediaActivity : ", currentFocus.toString() + " 0")
 
+//        Log.e("MediaActivity : ", getStatusBarHeight(this).toString())
+//        Log.e("MediaActivity : ", getNavigationBarHeight(this).toString())
         intent.apply {
             mIsGetImageIntent = getBooleanExtra(GET_IMAGE_INTENT, false)
             mIsGetVideoIntent = getBooleanExtra(GET_VIDEO_INTENT, false)
@@ -442,12 +445,16 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         window.navigationBarColor = Color.TRANSPARENT
         window.statusBarColor = Color.TRANSPARENT
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding.relGrid.setPadding(0,getStatusBarHeight(this),0,0)
+        binding.relBottomBar.setPadding(0,0,0,getNavigationBarHeight(this))
     }
 
     private fun removeFitWindow(){
         updateMenuColors()
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
+        binding.relGrid.setPadding(0,0,0,0)
+        binding.relBottomBar.setPadding(0,0,0,0)
     }
 
     private fun updateMenuColors() {
@@ -1059,6 +1066,36 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if (mMedia.isEmpty()) {
                 deleteDirectoryIfEmpty()
                 finish()
+            }
+        }
+    }
+
+    private fun getStatusBarHeight(activity: AppCompatActivity): Int {
+        val windowInsets = activity.window.decorView.rootWindowInsets
+        return if (windowInsets != null) {
+            val insets = WindowInsetsCompat.toWindowInsetsCompat(windowInsets)
+            insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+        } else {
+            val resourceId = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
+            if (resourceId > 0) {
+                activity.resources.getDimensionPixelSize(resourceId)
+            } else {
+                0
+            }
+        }
+    }
+
+    private fun getNavigationBarHeight(activity: AppCompatActivity): Int {
+        val windowInsets = activity.window.decorView.rootWindowInsets
+        return if (windowInsets != null) {
+            val insets = WindowInsetsCompat.toWindowInsetsCompat(windowInsets)
+            insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+        } else {
+            val resourceId = activity.resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            if (resourceId > 0) {
+                activity.resources.getDimensionPixelSize(resourceId)
+            } else {
+                0
             }
         }
     }
