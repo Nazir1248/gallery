@@ -853,17 +853,24 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         itemClicked(view, medium, hide)
     }
 
-    override fun onItemLongPress(path: String, medium: Medium, position: Int) {
+    override fun onItemLongPress(path: String, medium: Medium, position: Int, isDpad: Boolean) {
         Log.e("Selected Pos : ", position.toString())
         addFitWindows()
         selectedPos = position
         selectedLPPath = path
         selectedLPMedium = medium
         binding.relLPMenu.visibility = View.VISIBLE
-        binding.llLPMenuFocusTop.isFocusableInTouchMode = true
-        binding.llLPMenuFocusTop.isFocusable = true
-        binding.llLPMenuFocusTop.requestFocus()
-        binding.llLPMenuFocusTop.isFocusableInTouchMode = false
+        if(isDpad){
+            binding.llLPShare.isFocusableInTouchMode = true
+            binding.llLPShare.isFocusable = true
+            binding.llLPShare.requestFocus()
+            binding.llLPShare.isFocusableInTouchMode = false
+        }else{
+            binding.llLPMenuFocusTop.isFocusableInTouchMode = true
+            binding.llLPMenuFocusTop.isFocusable = true
+            binding.llLPMenuFocusTop.requestFocus()
+            binding.llLPMenuFocusTop.isFocusableInTouchMode = false
+        }
         loadImage(
             medium.type,
             path,
