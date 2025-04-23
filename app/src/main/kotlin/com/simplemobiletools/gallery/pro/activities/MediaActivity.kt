@@ -220,6 +220,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 if(binding.relLPMenu.isVisible()){
                     removeFitWindow()
                     binding.relLPMenu.visibility = View.GONE
+                    requestFocusOnItem(selectedPos)
                     return
                 }
                 if(binding.llMorePopup.isVisible()){
@@ -237,10 +238,12 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         binding.llLPMenuBack.setOnClickListener {
             removeFitWindow()
             binding.relLPMenu.visibility = View.GONE
+            requestFocusOnItem(selectedPos)
         }
 
         binding.llLPDetails.setOnClickListener {
             binding.relLPMenu.visibility = View.GONE
+            requestFocusOnItem(selectedPos)
 
             setDetailsData(this,selectedLPPath)
         }
@@ -252,6 +255,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         binding.llLPDelete.setOnClickListener {
             binding.relLPMenu.visibility = View.GONE
+            requestFocusOnItem(selectedPos)
 
             WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
 
@@ -275,6 +279,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         binding.llLPShare.setOnClickListener {
             removeFitWindow()
             binding.relLPMenu.visibility = View.GONE
+            requestFocusOnItem(selectedPos)
 
             shareMediumPath(selectedLPPath)
         }
@@ -318,6 +323,23 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 closeMorePopup()
             }
             return@setOnTouchListener false
+        }
+    }
+
+    private fun requestFocusOnItem(position: Int) {
+        binding.mediaGrid.clearFocus()
+
+        binding.mediaGrid.post {
+
+            val viewHolder = binding.mediaGrid.findViewHolderForAdapterPosition(position)
+            viewHolder?.itemView?.let { itemView ->
+                itemView.isFocusable = true
+                itemView.isFocusableInTouchMode = true
+                itemView.requestFocus()
+                binding.mediaGrid.smoothScrollToPosition(position)
+            }
+
+            binding.mediaGrid.suppressLayout(false)
         }
     }
 
@@ -385,6 +407,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 }
 //                val newMedia1 = mediaFetcher.groupMediaTitle(media, "")
 //                saveJsonToFile(this,Gson().toJson(newMedia1))
+            }else{
+                runOnUiThread {
+                    tryLoadGallery()
+                }
             }
         }
 
@@ -395,11 +421,11 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         // do not refresh Random sorted files after opening a fullscreen image and going Back
-        val isRandomSorting = config.getFolderSorting(mPath) and SORT_BY_RANDOM != 0
-        if (mMedia.isEmpty() || !isRandomSorting || (isRandomSorting && !mWasFullscreenViewOpen)) {
-            tryLoadGallery()
-        }
-        isCallOnCreate = false;
+//        val isRandomSorting = config.getFolderSorting(mPath) and SORT_BY_RANDOM != 0
+//        if (mMedia.isEmpty() || !isRandomSorting || (isRandomSorting && !mWasFullscreenViewOpen)) {
+//            tryLoadGallery()
+//        }
+        isCallOnCreate = false
     }
 
     override fun onPause() {
@@ -861,17 +887,25 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         itemClicked(view, medium, hide)
     }
 
-    override fun onItemLongPress(path: String, medium: Medium, position: Int) {
+    override fun onItemLongPress(path: String, medium: Medium, position: Int, isDpad: Boolean) {
         Log.e("Selected Pos : ", position.toString())
         addFitWindows()
         selectedPos = position
         selectedLPPath = path
         selectedLPMedium = medium
         binding.relLPMenu.visibility = View.VISIBLE
-        binding.llLPMenuFocusTop.isFocusableInTouchMode = true
-        binding.llLPMenuFocusTop.isFocusable = true
-        binding.llLPMenuFocusTop.requestFocus()
-        binding.llLPMenuFocusTop.isFocusableInTouchMode = false
+        binding.mediaGrid.suppressLayout(true)
+        if(isDpad){
+            binding.llLPShare.isFocusableInTouchMode = true
+            binding.llLPShare.isFocusable = true
+            binding.llLPShare.requestFocus()
+            binding.llLPShare.isFocusableInTouchMode = false
+        }else{
+            binding.llLPMenuFocusTop.isFocusableInTouchMode = true
+            binding.llLPMenuFocusTop.isFocusable = true
+            binding.llLPMenuFocusTop.requestFocus()
+            binding.llLPMenuFocusTop.isFocusableInTouchMode = false
+        }
         loadImage(
             medium.type,
             path,

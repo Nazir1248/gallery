@@ -289,7 +289,7 @@ class MediaAdapter(
                             longHandler.postDelayed({
                                 isLongPressed = true
                                 // Handle long press here
-                                itemCLickListener.onItemLongPress(path,medium,position)
+                                itemCLickListener.onItemLongPress(path,medium,position,true)
                             }, longPressTimeout)
                             true
                         }
@@ -320,7 +320,7 @@ class MediaAdapter(
             })
 
             relMain.setOnLongClickListener {
-                itemCLickListener.onItemLongPress(path,medium,position)
+                itemCLickListener.onItemLongPress(path,medium,position,false)
                 true
             }
         }
