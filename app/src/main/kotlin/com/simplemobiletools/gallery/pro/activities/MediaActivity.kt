@@ -407,7 +407,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 //                val newMedia1 = mediaFetcher.groupMediaTitle(media, "")
 //                saveJsonToFile(this,Gson().toJson(newMedia1))
             }else{
-                tryLoadGallery()
+                runOnUiThread {
+                    tryLoadGallery()
+                }
             }
         }
 
