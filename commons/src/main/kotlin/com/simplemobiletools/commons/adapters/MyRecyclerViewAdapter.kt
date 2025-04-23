@@ -14,7 +14,7 @@ import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.interfaces.MyActionModeCallback
 import com.simplemobiletools.commons.views.MyRecyclerView
 
-abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyclerView: MyRecyclerView, val itemClick: (Any) -> Unit) :
+abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyclerView: MyRecyclerView, val itemClick: (Any,Int) -> Unit) :
     RecyclerView.Adapter<MyRecyclerViewAdapter.ViewHolder>() {
     protected val baseConfig = activity.baseConfig
     protected val resources = activity.resources!!
@@ -317,7 +317,7 @@ abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyc
                 callback(this, absoluteAdapterPosition)
 
                 if (allowSingleClick) {
-                    setOnClickListener { viewClicked(any) }
+                    setOnClickListener { viewClicked(any,absoluteAdapterPosition) }
 //                    setOnLongClickListener { if (allowLongClick) viewLongClicked() else viewClicked(any); true }
                 } else {
                     setOnClickListener(null)
@@ -326,13 +326,13 @@ abstract class MyRecyclerViewAdapter(val activity: BaseSimpleActivity, val recyc
             }
         }
 
-        private fun viewClicked(any: Any) {
+        private fun viewClicked(any: Any, pos: Int) {
             if (actModeCallback.isSelectable) {
                 val currentPosition = absoluteAdapterPosition - positionOffset
                 val isSelected = selectedKeys.contains(getItemSelectionKey(currentPosition))
                 toggleItemSelection(!isSelected, currentPosition, true)
             } else {
-                itemClick.invoke(any)
+                itemClick.invoke(any,pos)
             }
             lastLongPressedItem = -1
         }

@@ -299,7 +299,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 binding.llMorePopup.beGone()
             } else {
                 binding.llMorePopup.beVisible()
-                binding.llDetails.isFocusable = true
+                binding.llSelect.isFocusable = true
                 binding.menuFocusTop.isFocusableInTouchMode = true
                 binding.menuFocusTop.isFocusable = true
                 binding.menuFocusTop.requestFocus()
@@ -307,8 +307,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             }
         }
 
-        binding.llDetails.setOnClickListener {
+        binding.llSelect.setOnClickListener {
             binding.llMorePopup.beGone()
+            getMediaAdapter()?.updateSelection()
         }
 
         binding.llBackMenu.setOnTouchListener { v, event ->
@@ -510,9 +511,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 mPath,
                 binding.mediaGrid,
                 this
-            ) {
+            ) { it, adapterPosition ->
                 if (it is Medium && !isFinishing) {
-                    itemClicked(it.path)
+                    itemClicked(it.path, adapterPosition)
                 }
             }.apply {
                 setupZoomListener(mZoomListener)
@@ -769,8 +770,15 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
     }
 
-    private fun itemClicked(path: String) {
+    private fun itemClicked(path: String, pos: Int) {
         hideKeyboard()
+        val adapter = getMediaAdapter()
+        if (adapter != null) {
+            if(adapter.isSelection()){
+                adapter.toggleItemSelection(!adapter.isItemSelected(path),pos)
+                return
+            }
+        }
         if (mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent) {
             Intent().apply {
                 data = Uri.parse(path)
@@ -1127,10 +1135,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 binding.llMorePopup.beGone()
             } else {
                 binding.llMorePopup.beVisible()
-                binding.llDetails.isFocusableInTouchMode = true
-                binding.llDetails.isFocusable = true
-                binding.llDetails.requestFocus()
-                binding.llDetails.isFocusableInTouchMode = false
+                binding.llSelect.isFocusableInTouchMode = true
+                binding.llSelect.isFocusable = true
+                binding.llSelect.requestFocus()
+                binding.llSelect.isFocusableInTouchMode = false
             }
             return false
         }

@@ -44,7 +44,7 @@ class MediaAdapter(
     val path: String,
     recyclerView: MyRecyclerView,
     var itemCLickListener: MediaActivity,
-    itemClick: (Any) -> Unit
+    itemClick: (Any,Int) -> Unit
 ) :
     MyRecyclerViewAdapter(activity, recyclerView, itemClick),
     RecyclerViewFastScroller.OnPopupTextUpdate {
@@ -66,6 +66,7 @@ class MediaAdapter(
     var sorting = config.getFolderSorting(if (config.showAll) SHOW_ALL else path)
     var dateFormat = config.dateFormat
     var timeFormat = activity.getTimeFormat()
+    private var isSelection = false
 
     override fun getActionMenuId() = R.menu.cab_media
 
@@ -185,6 +186,52 @@ class MediaAdapter(
         }
     }
 
+    fun updateSelection(){
+        isSelection = !isSelection
+    }
+
+    fun isSelection(): Boolean{
+        return isSelection
+    }
+
+    fun isItemSelected(path: String): Boolean{
+        return selectedKeys.contains(path.hashCode())
+    }
+
+    fun toggleItemSelection(select: Boolean, pos: Int) {
+        if (select && !getIsItemSelectable(pos)) {
+            return
+        }
+
+        val itemKey = getItemSelectionKey(pos) ?: return
+//        Log.e("toggleItemSelection : ", "call ${select} ${itemKey}")
+        if ((select && selectedKeys.contains(itemKey)) || (!select && !selectedKeys.contains(itemKey))) {
+            return
+        }
+
+        if (select) {
+            selectedKeys.add(itemKey)
+        } else {
+            selectedKeys.remove(itemKey)
+        }
+
+        notifyItemChanged(pos)
+    }
+
+    fun selectAllItem() {
+        val cnt = itemCount
+        for (i in 0 until cnt) {
+            toggleItemSelection(true, i)
+        }
+    }
+
+    fun deSelectAllItem() {
+        val cnt = itemCount
+        for (i in 0 until cnt) {
+            toggleItemSelection(false, i)
+        }
+    }
+
     private fun setupThumbnail(view: View, medium: Medium, position: Int) {
         val isSelected = selectedKeys.contains(medium.path.hashCode())
         val relMain = view.findViewById<RelativeLayout>(R.id.relMain)
@@ -249,8 +296,12 @@ class MediaAdapter(
                         KeyEvent.ACTION_UP -> {
                             longHandler.removeCallbacksAndMessages(null)
                             if (!isLongPressed) {
-                                // Handle normal press here
-                                itemCLickListener.onItemClick(mediumThumbnail, path, true)
+                                if(isSelection){
+                                    toggleItemSelection(!isSelected, position)
+                                }else{
+                                    // Handle normal press here
+                                    itemCLickListener.onItemClick(mediumThumbnail, path, true)
+                                }
                             }
                             true
                         }

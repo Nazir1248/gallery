@@ -21,21 +21,26 @@
             android:layout_height="match_parent"
             android:adjustViewBounds="true"
             android:focusable="false"/>
-    </RelativeLayout>
 
-    <RelativeLayout
-        android:id="@+id/relSelected"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/bg_image_selection"
-        android:focusable="false"
-        android:visibility="gone">
+        <RelativeLayout
+            android:id="@+id/relSelected"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_alignTop="@id/medium_thumbnail"
+            android:layout_alignBottom="@id/medium_thumbnail"
+            android:layout_alignStart="@id/medium_thumbnail"
+            android:layout_alignEnd="@id/medium_thumbnail"
+            android:background="@drawable/bg_image_selection"
+            android:focusable="false"
+            android:visibility="gone">
 
-        <ImageView
-            android:layout_width="27dp"
-            android:layout_height="27dp"
-            android:layout_centerInParent="true"
-            android:src="@drawable/ic_select"/>
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_centerInParent="true"
+                android:src="@drawable/ic_select"/>
+        </RelativeLayout>
+
     </RelativeLayout>
 
 </RelativeLayout>

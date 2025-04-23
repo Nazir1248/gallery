@@ -1,10 +1,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="28dp"
-    android:height="28dp"
-    android:viewportWidth="28"
-    android:viewportHeight="28">
+    android:width="36dp"
+    android:height="37dp"
+    android:viewportWidth="36"
+    android:viewportHeight="37">
   <path
-      android:pathData="M14,27.5C21.456,27.5 27.5,21.456 27.5,14C27.5,6.544 21.456,0.5 14,0.5C6.544,0.5 0.5,6.544 0.5,14C0.5,21.456 6.544,27.5 14,27.5ZM21.152,10.46C21.683,9.824 21.597,8.878 20.96,8.348C20.324,7.817 19.378,7.903 18.848,8.54L12.75,15.857C12.561,16.083 12.22,16.099 12.012,15.891L9.061,12.939C8.475,12.354 7.525,12.354 6.939,12.939C6.354,13.525 6.354,14.475 6.939,15.061L9.891,18.012C11.346,19.467 13.737,19.359 15.054,17.778L21.152,10.46Z"
+      android:pathData="M18,33.66C26.284,33.66 33,26.944 33,18.66C33,10.376 26.284,3.66 18,3.66C9.716,3.66 3,10.376 3,18.66C3,26.944 9.716,33.66 18,33.66ZM25.819,14.62L23.514,12.7L16.233,21.438L12.394,17.599L10.273,19.721L16.434,25.882L25.819,14.62Z"
       android:fillColor="#ffffff"
       android:fillType="evenOdd"/>
 </vector>

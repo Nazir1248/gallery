@@ -166,21 +166,21 @@
                         android:id="@+id/menuFocusTop"
                         android:layout_width="match_parent"
                         android:nextFocusUp="@id/menuFocusTop"
-                        android:nextFocusDown="@id/llDetails"
+                        android:nextFocusDown="@id/llSelect"
                         android:layout_marginTop="-1dp"
                         android:layout_height="1dp"/>
 
                     <LinearLayout
-                        android:id="@+id/llDetails"
+                        android:id="@+id/llSelect"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:background="@drawable/more_bg_home_selector"
                         android:clickable="true"
                         android:focusable="true"
-                        android:nextFocusUp="@id/llDetails"
-                        android:nextFocusDown="@id/llDetails"
-                        android:nextFocusLeft="@id/llDetails"
-                        android:nextFocusRight="@id/llDetails"
+                        android:nextFocusUp="@id/llSelect"
+                        android:nextFocusDown="@id/llSelect"
+                        android:nextFocusLeft="@id/llSelect"
+                        android:nextFocusRight="@id/llSelect"
                         android:paddingStart="16dp"
                         android:paddingEnd="16dp"
                         android:orientation="horizontal">
