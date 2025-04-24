@@ -128,7 +128,7 @@ class MediaAdapter(
         }
     }
 
-    override fun getSelectableItemCount() = media.filter { it is Medium }.size
+    override fun getSelectableItemCount() = media.filterIsInstance<Medium>().size
 
     override fun getIsItemSelectable(position: Int) = !isASectionTitle(position)
 
@@ -169,7 +169,7 @@ class MediaAdapter(
     }
 
 
-    private fun getSelectedItems() =
+    fun getSelectedItems() =
         selectedKeys.mapNotNull { getItemWithKey(it) } as ArrayList<Medium>
 
 
@@ -186,8 +186,18 @@ class MediaAdapter(
         }
     }
 
+    fun getSelectedPaths() =
+        selectedKeys.mapNotNull { getItemWithPath(it) } as ArrayList<String>
+
+    private fun getItemWithPath(key: Int) =
+        (media.firstOrNull { (it as? Medium)?.path?.hashCode() == key } as? Medium)?.path
+
+    fun getItemWithPosition(key: Int) =
+        media.indexOfFirst { (it as? Medium)?.path?.hashCode() == key }
+
     fun updateSelection(){
         isSelection = !isSelection
+//        notifyDataSetChanged()
     }
 
     fun isSelection(): Boolean{
@@ -216,6 +226,8 @@ class MediaAdapter(
         }
 
         notifyItemChanged(pos)
+
+        itemCLickListener.onUpdateSelected(getSelectedCount())
     }
 
     fun selectAllItem() {
@@ -230,6 +242,29 @@ class MediaAdapter(
         for (i in 0 until cnt) {
             toggleItemSelection(false, i)
         }
+    }
+
+    fun removeSelection(){
+        selectedKeys.clear()
+        notifyDataSetChanged()
+
+        itemCLickListener.onUpdateSelected(getSelectedCount())
+    }
+
+    fun getSelectedCount(): Int{
+        return selectedKeys.size
+    }
+
+    fun getTotalItemCount(): Int{
+        var count = 0
+        media.forEach {
+            if (it is Medium) {
+                if(it.headerTitle.isEmpty()){
+                    count++
+                }
+            }
+        }
+        return count
     }
 
     private fun setupThumbnail(view: View, medium: Medium, position: Int) {
@@ -254,6 +289,12 @@ class MediaAdapter(
             ).toInt()
 
             mediaItemHolder.setPadding(marginInDp, marginInDp, marginInDp, marginInDp)
+
+//            val marginInDpMain = if (isSelection) resources.getDimension(R.dimen.thumb_margin).toInt() else 0
+//
+//            val params = relMain.layoutParams as ViewGroup.MarginLayoutParams
+//            params.setMargins(marginInDpMain, marginInDpMain, marginInDpMain, marginInDpMain)
+//            relMain.layoutParams = params
 
             playPortraitOutline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
             if (medium.isVideo()) {
@@ -288,6 +329,9 @@ class MediaAdapter(
                             isLongPressed = false
                             longHandler.postDelayed({
                                 isLongPressed = true
+                                if(isSelection){
+                                    return@postDelayed
+                                }
                                 // Handle long press here
                                 itemCLickListener.onItemLongPress(path,medium,position,true)
                             }, longPressTimeout)
@@ -300,7 +344,7 @@ class MediaAdapter(
                                     toggleItemSelection(!isSelected, position)
                                 }else{
                                     // Handle normal press here
-                                    itemCLickListener.onItemClick(mediumThumbnail, path, true)
+                                    itemCLickListener.onItemClick(mediumThumbnail, path, position)
                                 }
                             }
                             true

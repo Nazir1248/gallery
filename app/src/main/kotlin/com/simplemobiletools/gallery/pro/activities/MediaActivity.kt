@@ -74,6 +74,7 @@ import com.simplemobiletools.gallery.pro.extensions.loadImage
 import com.simplemobiletools.gallery.pro.extensions.mediaDB
 import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
+import com.simplemobiletools.gallery.pro.extensions.shareMediumPaths
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.helpers.DIRECTORY
 import com.simplemobiletools.gallery.pro.helpers.GET_ANY_INTENT
@@ -137,6 +138,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var mLoadingAsync = false
     private var isCallOnCreate = false
     private lateinit var binding: ActivityMediaBinding
+    private var isSelection = false
+    private var isItemWithTouch = false
+    private var isRunningMultiDelete = false
 
     private val pathUpdateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -227,6 +231,14 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                     closeMorePopup()
                     return
                 }
+                if(binding.relMultiDelete.isVisible()){
+                    binding.tvHideMultiDelete.performClick()
+                    return
+                }
+                if(binding.llSelectBottom.isVisible()){
+                    binding.relSelectBack.performClick()
+                    return
+                }
                 if(mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent){
                     finishAffinity()
                 }else{
@@ -265,7 +277,22 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             closeDeletePopup()
         }
         binding.deleteSingleDialog.tvDelete.setOnClickListener {
-            checkDeleteConfirmation()
+            if(binding.llSelectBottom.isVisible()){
+                if(isRunningMultiDelete){
+                    binding.relMultiDelete.beVisible()
+                }else{
+                    closeDeletePopup()
+                    val mediums = getMediaAdapter()?.getSelectedItems()
+                    Log.e("Medium : ", mediums.toString())
+                    if (mediums != null) {
+                        handleMediaManagementPrompt {
+                            multiDeleteConfirmed(mediums)
+                        }
+                    }
+                }
+            }else{
+                checkDeleteConfirmation()
+            }
         }
 
         binding.deleteSingleDialog.relDeleteBack.setOnTouchListener { v, event ->
@@ -282,6 +309,23 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             requestFocusOnItem(selectedPos)
 
             shareMediumPath(selectedLPPath)
+        }
+
+        binding.llLPSelectMultiple.setOnClickListener {
+            removeFitWindow()
+            binding.relLPMenu.visibility = View.GONE
+            requestFocusOnItem(selectedPos)
+
+            updateSelection()
+
+            val adapter = getMediaAdapter()
+            if (adapter != null) {
+                if(adapter.isSelection()){
+                    binding.mediaGrid.suppressLayout(true)
+                    adapter.toggleItemSelection(!adapter.isItemSelected(selectedLPPath),selectedPos)
+                    requestFocusOnItem(selectedPos)
+                }
+            }
         }
 
         binding.llCamera.setOnClickListener {
@@ -303,6 +347,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()
             } else {
+                updateMenuDetail()
                 binding.llMorePopup.beVisible()
                 binding.llSelect.isFocusable = true
                 binding.menuFocusTop.isFocusableInTouchMode = true
@@ -314,7 +359,64 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         binding.llSelect.setOnClickListener {
             binding.llMorePopup.beGone()
-            getMediaAdapter()?.updateSelection()
+            updateSelection()
+        }
+
+        binding.relSelectBack.setOnClickListener {
+            cancelSelection()
+        }
+
+        binding.llSelectShare.setOnClickListener {
+            val count = getMediaAdapter()?.getSelectedCount() ?: 0
+            if(count > 0){
+                val paths = getMediaAdapter()?.getSelectedPaths()
+                Log.e("Paths : ", paths.toString())
+                if (paths != null) {
+                    shareMediumPaths(paths)
+                }
+            }
+        }
+
+        binding.llSelectDelete.setOnClickListener {
+            val count = getMediaAdapter()?.getSelectedCount() ?: 0
+            if(count > 0){
+                refreshWindows()
+
+                addFitWindows()
+
+                WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
+
+                binding.deleteSingleDialog.relDelete.beVisible()
+            }
+
+//            if(isRunningMultiDelete){
+//                binding.relMultiDelete.beVisible()
+//            }else{
+//                val mediums = getMediaAdapter()?.getSelectedItems()
+//                Log.e("Medium : ", mediums.toString())
+//                if (mediums != null) {
+//                    handleMediaManagementPrompt {
+//                        multiDeleteConfirmed(mediums)
+//                    }
+//                }
+//            }
+        }
+
+        binding.tvCancelMultiDelete.setOnClickListener {
+            isRunningMultiDelete = false
+            binding.relMultiDelete.beGone()
+        }
+
+        binding.tvHideMultiDelete.setOnClickListener {
+            binding.relMultiDelete.beGone()
+        }
+
+        binding.llBackMultiDelete.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                binding.tvHideMultiDelete.performClick()
+            }
+            return@setOnTouchListener false
         }
 
         binding.llBackMenu.setOnTouchListener { v, event ->
@@ -326,6 +428,41 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
     }
 
+    private fun updateSelection(){
+        binding.mediaGrid.isFocusable = true
+
+        isSelection = getMediaAdapter()?.isSelection() ?: false
+        val totalCount = getMediaAdapter()?.getTotalItemCount() ?: 0
+        if(isSelection){
+            val count = getMediaAdapter()?.getSelectedCount() ?: 0
+            if(totalCount != count){
+                getMediaAdapter()?.selectAllItem()
+            }else{
+                getMediaAdapter()?.deSelectAllItem()
+            }
+        }else{
+            if(totalCount > 0){
+                getMediaAdapter()?.updateSelection()
+                binding.relCameraMain.beGone()
+                binding.llSelectBottom.beVisible()
+                binding.tvSelected.beVisible()
+            }
+        }
+        binding.mediaGrid.isFocusable = false
+    }
+
+    private fun cancelSelection(){
+        binding.mediaGrid.isFocusable = true
+
+        getMediaAdapter()?.updateSelection()
+        binding.relCameraMain.beVisible()
+        binding.llSelectBottom.beGone()
+        binding.tvSelected.beGone()
+        getMediaAdapter()?.removeSelection()
+
+        binding.mediaGrid.isFocusable = false
+    }
+
     private fun requestFocusOnItem(position: Int) {
         binding.mediaGrid.clearFocus()
 
@@ -333,13 +470,35 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
             val viewHolder = binding.mediaGrid.findViewHolderForAdapterPosition(position)
             viewHolder?.itemView?.let { itemView ->
-                itemView.isFocusable = true
-                itemView.isFocusableInTouchMode = true
-                itemView.requestFocus()
+                if(!isItemWithTouch){
+                    itemView.isFocusableInTouchMode = true
+                    itemView.isFocusable = true
+                    itemView.requestFocus()
+                    itemView.isFocusableInTouchMode = false
+                }
                 binding.mediaGrid.smoothScrollToPosition(position)
             }
 
             binding.mediaGrid.suppressLayout(false)
+        }
+    }
+
+    private fun updateMenuDetail(){
+        val isSelection = getMediaAdapter()?.isSelection() ?: false
+        if(isSelection){
+            val count = getMediaAdapter()?.getSelectedCount() ?: 0
+            val totalCount = getMediaAdapter()?.getTotalItemCount() ?: 0
+            Log.e("updateMenuDetail : ", "$count $totalCount")
+            if(totalCount != count){
+                binding.ivSelect.setImageResource(R.drawable.ic_menu_select_all)
+                binding.tvSelect.text = "Select all"
+            }else{
+                binding.ivSelect.setImageResource(R.drawable.ic_menu_deselect_all)
+                binding.tvSelect.text = "Deselect all"
+            }
+        }else{
+            binding.ivSelect.setImageResource(R.drawable.ic_menu_select)
+            binding.tvSelect.text = "Select"
         }
     }
 
@@ -380,14 +539,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         super.onResume()
         updateMenuColors()
 
-        // when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
-        val windowInsetsController =
-            WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        window.decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
-            view.onApplyWindowInsets(windowInsets)
-        }
+        refreshWindows()
 
 //        if (mShowAll) {
 ////            registerFileUpdateListener()
@@ -401,17 +553,21 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 mediaFetcher.sortMedia(media as ArrayList<Medium>, config.getFolderSorting(SHOW_ALL))
                 val newMedia = mediaFetcher.groupMediaTitle(media, "")
                 val oldMedia = mMedia.clone() as ArrayList<ThumbnailItem>
+                Log.e("onResume ", "1 " + oldMedia.size + " " + newMedia.size)
                 if(newMedia.isNotEmpty() && oldMedia.size != newMedia.size){
                     saveJsonToFile(this,Gson().toJson(newMedia))
-                    gotMedia(newMedia as ArrayList<ThumbnailItem>,true)
+                    if (!mIsGettingMedia) {
+                        gotMedia(newMedia as ArrayList<ThumbnailItem>,true)
+                    }
                 }
 //                val newMedia1 = mediaFetcher.groupMediaTitle(media, "")
 //                saveJsonToFile(this,Gson().toJson(newMedia1))
-            }else{
-                runOnUiThread {
-                    tryLoadGallery()
-                }
             }
+//            else{
+//                runOnUiThread {
+//                    tryLoadGallery()
+//                }
+//            }
         }
 
 //        media_refresh_layout.isEnabled = config.enablePullToRefresh
@@ -421,11 +577,22 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         // do not refresh Random sorted files after opening a fullscreen image and going Back
-//        val isRandomSorting = config.getFolderSorting(mPath) and SORT_BY_RANDOM != 0
-//        if (mMedia.isEmpty() || !isRandomSorting || (isRandomSorting && !mWasFullscreenViewOpen)) {
-//            tryLoadGallery()
-//        }
+        val isRandomSorting = config.getFolderSorting(mPath) and SORT_BY_RANDOM != 0
+        if (mMedia.isEmpty() || !isRandomSorting || (isRandomSorting && !mWasFullscreenViewOpen)) {
+            tryLoadGallery()
+        }
         isCallOnCreate = false
+    }
+
+    private fun refreshWindows(){
+//      when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
+        val windowInsetsController =
+            WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        window.decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
+            view.onApplyWindowInsets(windowInsets)
+        }
     }
 
     override fun onPause() {
@@ -507,7 +674,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         handlePermission(getPermissionToRequest()) {
             if (it) {
                 getMedia()
-                setupGridLayoutManager()
+//                setupGridLayoutManager()
             } else {
                 toast(com.simplemobiletools.commons.R.string.no_storage_permissions)
                 finish()
@@ -632,9 +799,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 val oldMedia = mMedia.clone() as ArrayList<ThumbnailItem>
                 val newMedia = it
                 try {
-                    Log.e("startAsyncTask ", "1")
+                    Log.e("startAsyncTask ", "1 " + oldMedia.size + " " + newMedia.size)
                     mLoadingAsync = false
-                    if(oldMedia.size != newMedia.size){
+                    if(oldMedia.size != (newMedia.size + 1)){
+                        Log.e("startAsyncTask ", "2")
                         gotMedia(newMedia, false)
 
                         // remove cached files that are no longer valid for whatever reason
@@ -797,6 +965,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     }
 
     private fun itemClicked(path: String, pos: Int) {
+        isItemWithTouch = true
         hideKeyboard()
         val adapter = getMediaAdapter()
         if (adapter != null) {
@@ -827,8 +996,16 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
     }
 
-    private fun itemClicked(view: View, path: String, hide: Boolean) {
+    private fun itemClicked(view: View, path: String, pos: Int) {
+        isItemWithTouch = false
         hideKeyboard()
+        val adapter = getMediaAdapter()
+        if (adapter != null) {
+            if(adapter.isSelection()){
+                adapter.toggleItemSelection(!adapter.isItemSelected(path),pos)
+                return
+            }
+        }
         if (mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent) {
             Intent().apply {
                 data = Uri.parse(path)
@@ -882,13 +1059,25 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
     }
 
+    override fun onUpdateSelected(count: Int) {
+        binding.tvSelected.text = "$count Selected"
+    }
 
-    override fun onItemClick(view: View, medium: String, hide: Boolean) {
-        itemClicked(view, medium, hide)
+    override fun onItemClick(view: View, medium: String, position: Int) {
+        itemClicked(view, medium, position)
     }
 
     override fun onItemLongPress(path: String, medium: Medium, position: Int, isDpad: Boolean) {
         Log.e("Selected Pos : ", position.toString())
+        val adapter = getMediaAdapter()
+        if (adapter != null) {
+            if(adapter.isSelection()){
+                adapter.toggleItemSelection(!adapter.isItemSelected(path),position)
+                return
+            }
+        }
+
+        isItemWithTouch = !isDpad
         addFitWindows()
         selectedPos = position
         selectedLPPath = path
@@ -1107,9 +1296,149 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             closeDeletePopup()
             if (mMedia.isEmpty()) {
                 deleteDirectoryIfEmpty()
-                finish()
+//                finish()
             }
         }
+    }
+
+//    private fun multiDeleteConfirmed(mediums: ArrayList<Medium>) {
+//        isRunningMultiDelete = true
+//        val totalCount = mediums.size
+//        var count = 0
+//        binding.relMultiDelete.beVisible()
+//        binding.tvCountMultiDelete.text = "0 / 0"
+//        binding.tvPercentMultiDelete.text = "0%"
+//        binding.progressMultiDelete.setProgress(count)
+//        binding.progressMultiDelete.setMax(totalCount)
+//        mediums.forEach { medium ->
+//            if(!isRunningMultiDelete){
+//                binding.relMultiDelete.beGone()
+//                return@forEach
+//            }
+//            tryDeleteFileDirItem(medium.toFileDirItem(), false, true) {
+//                val selectedPos = getMediaAdapter()?.getItemWithPosition(medium.path.hashCode())
+//                if(selectedPos != null && selectedPos != -1){
+//                    mMedia.removeAt(selectedPos)
+//                    var isPrevThumb = false
+//                    var isNextThumb = false
+//                    val previousPos = selectedPos - 1
+//                    if(previousPos >= 0 && previousPos < mMedia.size){
+//                        if(getMediaAdapter()?.isASectionTitle(previousPos) == true){
+//                            isPrevThumb = true
+//                        }
+//                    }
+//                    val nextPos = selectedPos + 1
+//                    if(nextPos >= 0 && nextPos < mMedia.size){
+//                        if(getMediaAdapter()?.isASectionTitle(nextPos) == true){
+//                            isNextThumb = true
+//                        }
+//                    }
+//                    if(isPrevThumb && isNextThumb){
+//                        mMedia.removeAt(previousPos)
+//                    }
+//                }
+//                count++
+//                binding.progressMultiDelete.setProgress(count)
+//                binding.tvCountMultiDelete.text = "$count / $totalCount"
+//                val percentage = (count.toDouble() / totalCount.toDouble()) * 100
+//                binding.tvPercentMultiDelete.text = percentage.toInt().toString() + "%"
+//                Log.e("Delete : ", "Delete $count")
+//                if(count == totalCount){
+//                    Log.e("Delete : ", "Delete Done")
+//                    isRunningMultiDelete = false
+//                    cancelSelection()
+//                    binding.relMultiDelete.beGone()
+//                    getMediaAdapter()?.updateMedia(mMedia)
+//                }
+//                if (mMedia.isEmpty()) {
+//                    deleteDirectoryIfEmpty()
+//                    finish()
+//                }
+//            }
+//        }
+//    }
+
+    private fun multiDeleteConfirmed(mediums: ArrayList<Medium>) {
+        isRunningMultiDelete = true
+        val totalCount = mediums.size
+        var count = 0
+
+        binding.relMultiDelete.beVisible()
+        binding.tvCountMultiDelete.text = "0 / $totalCount"
+        binding.tvPercentMultiDelete.text = "0%"
+        binding.progressMultiDelete.setMax(totalCount)
+
+        fun deleteNext(index: Int) {
+            if (!isRunningMultiDelete || index >= totalCount) {
+                Log.e("Delete : ", "Delete Done")
+                isRunningMultiDelete = false
+                cancelSelection()
+                binding.relMultiDelete.beGone()
+                getMediaAdapter()?.updateMedia(mMedia)
+
+                if (mMedia.isEmpty()) {
+                    deleteDirectoryIfEmpty()
+//                    finish()
+                }
+                return
+            }
+
+            val medium = mediums[index]
+
+            val selectedPos = mMedia.indexOfFirst { (it as? Medium)?.path?.hashCode() == medium.path.hashCode() }
+
+            tryDeleteFileDirItem(medium.toFileDirItem(), false, true) {
+                if (selectedPos != -1) {
+                    mMedia.removeAt(selectedPos)
+
+                    var isPrevThumb = false
+                    var isNextThumb = false
+
+                    val previousPos = selectedPos - 1
+                    if (previousPos >= 0 && previousPos < mMedia.size) {
+                        if (isASectionTitle(previousPos)) {
+                            isPrevThumb = true
+                        }
+                    }
+
+                    val nextPos = selectedPos + 1
+                    if (nextPos >= 0 && nextPos < mMedia.size) {
+                        if (isASectionTitle(nextPos)) {
+                            isNextThumb = true
+                        }
+                    }
+
+                    if (isPrevThumb && isNextThumb) {
+                        mMedia.removeAt(previousPos)
+                    }
+                }
+
+                count++
+                binding.progressMultiDelete.setProgress(count)
+                binding.tvCountMultiDelete.text = "$count / $totalCount"
+                val percentage = (count.toDouble() / totalCount.toDouble()) * 100
+                binding.tvPercentMultiDelete.text = "${percentage.toInt()}%"
+                Log.e("Delete : ", "Delete $count")
+
+                // ✅ Call next deletion only after current one completes
+                deleteNext(index + 1)
+            }
+        }
+
+        // Start the chain
+        deleteNext(0)
+    }
+
+    private fun isASectionTitle(position: Int): Boolean {
+        val tmbItem = mMedia.getOrNull(position)
+        if (tmbItem is Medium) {
+            if(tmbItem.headerTitle.isNotEmpty()){
+                return true
+            }
+        }else if (tmbItem is ThumbnailSection){
+            return mMedia.getOrNull(position) is ThumbnailSection
+        }
+        return false
     }
 
     private fun getStatusBarHeight(activity: AppCompatActivity): Int {
@@ -1154,13 +1483,26 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if(binding.deleteSingleDialog.relDelete.isVisible()){
                 binding.deleteSingleDialog.tvCancel.performClick()
                 return false
-            }else{
+            }else if(binding.relMultiDelete.isVisible()){
+                binding.tvCancelMultiDelete.performClick()
+                return false
+            }else if(binding.llSelectBottom.isVisible()){
+                binding.llSelectShare.performClick()
+                return false
+            }else if(binding.relCameraMain.isVisible()){
                 binding.llCamera.performClick()
+                return false
             }
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
             if(binding.deleteSingleDialog.relDelete.isVisible()){
                 binding.deleteSingleDialog.tvDelete.performClick()
+                return false
+            }else if(binding.relMultiDelete.isVisible()){
+                binding.tvHideMultiDelete.performClick()
+                return false
+            }else if(binding.llSelectBottom.isVisible()){
+                binding.llSelectDelete.performClick()
                 return false
             }
         }
@@ -1168,6 +1510,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()
             } else {
+                updateMenuDetail()
                 binding.llMorePopup.beVisible()
                 binding.llSelect.isFocusableInTouchMode = true
                 binding.llSelect.isFocusable = true

@@ -27,4 +27,5 @@
     <dimen name="full_brush_size">40dp</dimen>
     <dimen name="lock_padding">30dp</dimen>
     <dimen name="sample_thumbnail_size">180dp</dimen>
+    <dimen name="thumb_margin">5dp</dimen>
 </resources>

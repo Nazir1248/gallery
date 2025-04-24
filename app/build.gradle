@@ -134,5 +134,7 @@ dependencies {
     implementation("com.google.firebase:firebase-perf-ktx"){
         exclude group: "com.squareup.okhttp3"
     }
+
+    implementation 'com.akexorcist:round-corner-progress-bar:2.2.1'
 }
 

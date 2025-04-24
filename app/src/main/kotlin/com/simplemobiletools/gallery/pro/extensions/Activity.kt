@@ -43,6 +43,10 @@ fun Activity.shareMediumPath(path: String) {
     sharePath(path)
 }
 
+fun Activity.shareMediumPaths(paths: ArrayList<String>) {
+    sharePaths(paths)
+}
+
 
 fun Activity.openPath(path: String, forceChooser: Boolean, extras: HashMap<String, Boolean> = HashMap()) {
     openPathIntent(path, forceChooser, BuildConfig.APPLICATION_ID, extras = extras)
