@@ -46,6 +46,7 @@ import com.simplemobiletools.commons.extensions.getLatestMediaId
 import com.simplemobiletools.commons.extensions.getLongValue
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hideKeyboard
+import com.simplemobiletools.commons.extensions.isGone
 import com.simplemobiletools.commons.extensions.isMediaFile
 import com.simplemobiletools.commons.extensions.isVideoSlow
 import com.simplemobiletools.commons.extensions.isVisible
@@ -556,9 +557,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 Log.e("onResume ", "1 " + oldMedia.size + " " + newMedia.size)
                 if(newMedia.isNotEmpty() && oldMedia.size != newMedia.size){
                     saveJsonToFile(this,Gson().toJson(newMedia))
-                    if (!mIsGettingMedia) {
-                        gotMedia(newMedia as ArrayList<ThumbnailItem>,true)
-                    }
+                    gotMedia(newMedia as ArrayList<ThumbnailItem>,true)
                 }
 //                val newMedia1 = mediaFetcher.groupMediaTitle(media, "")
 //                saveJsonToFile(this,Gson().toJson(newMedia1))
@@ -716,8 +715,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             setupGridLayoutManager()
             handleGridSpacing()
         } else {
-            (currAdapter as MediaAdapter).updateMedia(mMedia)
-            handleGridSpacing()
+            if(binding.relLPMenu.isGone()){
+                (currAdapter as MediaAdapter).updateMedia(mMedia)
+                handleGridSpacing()
+            }
         }
     }
 
