@@ -434,8 +434,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
         isSelection = getMediaAdapter()?.isSelection() ?: false
         val totalCount = getMediaAdapter()?.getTotalItemCount() ?: 0
+        val count = getMediaAdapter()?.getSelectedCount() ?: 0
         if(isSelection){
-            val count = getMediaAdapter()?.getSelectedCount() ?: 0
             if(totalCount != count){
                 getMediaAdapter()?.selectAllItem()
             }else{
@@ -447,6 +447,11 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 binding.relCameraMain.beGone()
                 binding.llSelectBottom.beVisible()
                 binding.tvSelected.beVisible()
+                if(count > 0){
+                    binding.relBottomShareDelete.beVisible()
+                }else{
+                    binding.relBottomShareDelete.beGone()
+                }
             }
         }
         binding.mediaGrid.isFocusable = false
@@ -459,6 +464,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         binding.relCameraMain.beVisible()
         binding.llSelectBottom.beGone()
         binding.tvSelected.beGone()
+        binding.relBottomShareDelete.beGone()
         getMediaAdapter()?.removeSelection()
 
         binding.mediaGrid.isFocusable = false
@@ -1062,6 +1068,13 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
     override fun onUpdateSelected(count: Int) {
         binding.tvSelected.text = "$count Selected"
+        if(binding.llSelectBottom.isVisible()){
+            if(count > 0){
+                binding.relBottomShareDelete.beVisible()
+            }else{
+                binding.relBottomShareDelete.beGone()
+            }
+        }
     }
 
     override fun onItemClick(view: View, medium: String, position: Int) {
