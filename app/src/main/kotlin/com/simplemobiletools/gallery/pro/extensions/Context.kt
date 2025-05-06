@@ -1,14 +1,24 @@
 package com.simplemobiletools.gallery.pro.extensions
+import android.app.PendingIntent
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.graphics.Bitmap
 import android.graphics.drawable.PictureDrawable
 import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.provider.MediaStore.*
 import android.provider.MediaStore.Files
 import android.provider.MediaStore.Images
 import android.util.Log
 import android.widget.ImageView
+import androidx.annotation.RequiresApi
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
@@ -38,6 +48,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import kotlin.math.abs
 
 
 val Context.audioManager get() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -624,5 +635,150 @@ fun Context.deleteMediumWithPath(path: String) {
     try {
         mediaDB.deleteMediumPath(path)
     } catch (ignored: Exception) {
+    }
+}
+
+fun Context.updateDBMediaPath(oldPath: String, newPath: String) {
+    val newFilename = newPath.getFilenameFromPath()
+    val newParentPath = newPath.getParentPath()
+    try {
+        mediaDB.updateMedium(newFilename, newPath, newParentPath, oldPath)
+    } catch (ignored: Exception) {
+    }
+}
+fun Context.updateInMediaStore(oldPath: String, newPath: String, callback: (() -> Unit)? = null) {
+    try {
+
+        if (!areSameVolume(oldPath, newPath)) {
+            Log.d("updateInMediaStore : ", "Cannot rename across volumes: $oldPath to $newPath")
+            return
+        }
+        val uri = getFileUriNew(oldPath)
+
+        if (uri == null) {
+            Log.d("updateInMediaStore : ", "File not found in MediaStore: $oldPath")
+            return
+        }
+
+        val isOwnedByApp = isFileOwnedByApp(uri)
+
+        if (isOwnedByApp) {
+            renameFileAndUpdateMediaStore(uri, oldPath, newPath){
+                callback?.invoke()
+            }
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+    }
+}
+
+fun Context.getFileUriNew(filePath: String): Uri? {
+    val projection = arrayOf(MediaColumns._ID, MediaColumns.DATA)
+    val selection = "${MediaColumns.DATA} = ?"
+    val selectionArgs = arrayOf(filePath)
+
+    contentResolver.query(
+        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+        projection,
+        selection,
+        selectionArgs,
+        null
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaColumns._ID))
+//            val storedPath = cursor.getString(cursor.getColumnIndexOrThrow(MediaColumns.DATA))
+//            println("Found file in MediaStore: ID=$id, StoredPath=$storedPath")
+            return ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+        }
+    }
+    return null
+}
+
+private fun Context.isFileOwnedByApp(uri: Uri): Boolean {
+    contentResolver.query(uri, arrayOf(MediaColumns.IS_PENDING), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val isPending = cursor.getInt(cursor.getColumnIndexOrThrow(MediaColumns.IS_PENDING))
+            return isPending == 0 // If IS_PENDING is 0, the file is likely owned by your app
+        }
+    }
+    return false
+}
+
+private fun Context.renameFileAndUpdateMediaStore(uri: Uri, oldPath: String, newPath: String, callback: (() -> Unit)? = null) {
+    val oldFile = File(oldPath)
+    val newFile = File(newPath)
+    if (oldFile.renameTo(newFile)) {
+
+//        val newTimestampMillis = System.currentTimeMillis()
+//        if (!newFile.setLastModified(newTimestampMillis)) {
+//            println("Warning: Failed to set filesystem last modified time")
+//        }
+
+        if(!isOnSdCard(newPath)){
+            val newTimestamp = newFile.lastModified() / 1000
+
+            val values = ContentValues().apply {
+                put(MediaColumns.DATA, newPath)
+                put(MediaColumns.DISPLAY_NAME, newPath.getFilenameFromPath())
+                put(MediaColumns.TITLE, newPath.getFilenameFromPath())
+                put(MediaColumns.DATE_MODIFIED, newTimestamp)
+            }
+            val rowsUpdated = contentResolver.update(uri, values, null, null)
+            if (rowsUpdated > 0) {
+                Log.d("renameFileAndUpdateMediaStore : ", "MediaStore updated successfully for $newPath")
+
+//                val updatedTimestamp = getDateModified(uri)
+//                if (updatedTimestamp != null && updatedTimestamp == newTimestamp) {
+//                    println("DATE_MODIFIED successfully updated to $updatedTimestamp")
+//                } else if (updatedTimestamp != null && abs(updatedTimestamp - newTimestamp) <= 2) {
+//                    println("DATE_MODIFIED is close enough: Expected $newTimestamp, Found $updatedTimestamp")
+//                } else {
+//                    println("DATE_MODIFIED not updated. Expected: $newTimestamp, Found: $updatedTimestamp")
+//                }
+                callback?.invoke()
+            }
+        }else{
+            callback?.invoke()
+        }
+    } else {
+        Log.d("renameFileAndUpdateMediaStore : ", "Failed to rename file from $oldPath to $newPath")
+    }
+}
+
+private fun Context.getDateModified(uri: Uri): Long? {
+    contentResolver.query(uri, arrayOf(MediaColumns.DATE_MODIFIED), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val dateModified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaColumns.DATE_MODIFIED))
+            return dateModified
+        }
+    }
+    return null
+}
+private fun areSameVolume(oldPath: String, newPath: String): Boolean {
+    return try {
+        val oldRoot = File(oldPath).canonicalPath.split("/")[2]
+        val newRoot = File(newPath).canonicalPath.split("/")[2]
+        oldRoot == newRoot
+    } catch (e: Exception) {
+        e.printStackTrace()
+        false
+    }
+}
+fun isOnSdCard(filePath: String): Boolean {
+    return filePath.startsWith("/storage/") && !filePath.startsWith("/storage/emulated/0")
+}
+fun Context.deleteFromMediaStorePath(filePath: String) {
+    try {
+        val uri = getFileUriNew(filePath)
+        if (uri != null) {
+            val rowsDeleted = contentResolver.delete(uri, null, null)
+            if (rowsDeleted > 0) {
+                Log.d("deleteFromMediaStorePath : ", "Successfully deleted MediaStore entry for $filePath")
+            } else {
+                Log.d("deleteFromMediaStorePath : ", "No MediaStore entry found to delete for $filePath")
+            }
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
     }
 }

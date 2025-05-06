@@ -100,6 +100,12 @@
             android:theme="@style/MainTheme"
             android:screenOrientation="portrait" />
 
+        <activity
+            android:name=".activities.CropImageActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize"
+            android:exported="false"
+            android:theme="@style/MainTheme"
+            android:screenOrientation="portrait" />
 
         <activity
             android:name=".activities.ViewPagerActivity"

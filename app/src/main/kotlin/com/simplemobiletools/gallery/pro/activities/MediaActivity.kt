@@ -147,7 +147,18 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         override fun onReceive(context: Context, intent: Intent) {
             val newPath = intent.getStringExtra("newPath")
             if (newPath != null) {
-                updateAdapter(newPath)
+                val isFromSavedImage = intent.getBooleanExtra("isFromSavedImage",false)
+                val originalPath = intent.getStringExtra("originalPath")
+                Log.e("pathUpdateReceiver ", "call $isFromSavedImage")
+                if(isFromSavedImage && originalPath != null){
+                    updateSavedImage(newPath,originalPath)
+                }else{
+                    updateAdapter(newPath)
+                }
+            }
+            val updateMedia = intent.getBooleanExtra("updateMedia",false)
+            if(updateMedia){
+                getMedia()
             }
         }
     }
@@ -824,6 +835,45 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         mCurrAsyncTask!!.startFetching()
+    }
+
+    private fun updateSavedImage(newPath: String, originalPath: String){
+        if (isDestroyed) {
+            return
+        }
+        ensureBackgroundThread {
+            try {
+                val file = File(newPath)
+                if (!file.exists()) {
+                    Log.e("updateSavedImage", "File does not exist: $newPath")
+                    return@ensureBackgroundThread
+                }
+
+                runOnUiThread {
+                    val index = mMedia.indexOfFirst { it is Medium && it.path == originalPath }
+                    if (index != -1 && mMedia[index] is Medium) {
+                        val oldMedium = mMedia[index] as Medium
+                        mMedia[index] = oldMedium.copy(
+                            path = newPath,
+                            name = file.name,
+                            modified = file.lastModified(),
+                            size = file.length()
+                        )
+                    }
+
+                    val adapter = getMediaAdapter()
+                    if (adapter != null) {
+                        adapter.updateMedia(mMedia)
+                        handleGridSpacing(mMedia)
+                    }
+
+                    saveJsonToFile(this@MediaActivity, Gson().toJson(mMedia))
+                }
+            } catch (e: Exception) {
+                Log.e("updateSavedImage", "Error: ${e.message}")
+                e.printStackTrace()
+            }
+        }
     }
 
     private fun updateAdapter(path: String) {

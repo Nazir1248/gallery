@@ -3,6 +3,7 @@ package com.simplemobiletools.gallery.pro.activities
 import android.animation.Animator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -22,13 +23,18 @@ import android.text.format.DateFormat
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.setPadding
 import androidx.exifinterface.media.ExifInterface
 import androidx.viewpager.widget.ViewPager
 import com.bumptech.glide.Glide
@@ -49,6 +55,7 @@ import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hasPermission
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.isGif
+import com.simplemobiletools.commons.extensions.isGone
 import com.simplemobiletools.commons.extensions.isMediaFile
 import com.simplemobiletools.commons.extensions.isPortrait
 import com.simplemobiletools.commons.extensions.isRawFast
@@ -59,6 +66,7 @@ import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.extensions.navigationBarHeight
 import com.simplemobiletools.commons.extensions.onGlobalLayout
 import com.simplemobiletools.commons.extensions.recycleBinPath
+import com.simplemobiletools.commons.extensions.rescanPaths
 import com.simplemobiletools.commons.extensions.scanPathRecursively
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.statusBarHeight
@@ -78,14 +86,16 @@ import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
 import com.simplemobiletools.gallery.pro.Util.CountryLocator
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
-import com.simplemobiletools.gallery.pro.databinding.ActivityMediaBinding
 import com.simplemobiletools.gallery.pro.databinding.ActivityMediumBinding
 import com.simplemobiletools.gallery.pro.extensions.config
+import com.simplemobiletools.gallery.pro.extensions.deleteFromMediaStorePath
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
 import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
+import com.simplemobiletools.gallery.pro.extensions.updateDBMediaPath
+import com.simplemobiletools.gallery.pro.extensions.updateInMediaStore
 import com.simplemobiletools.gallery.pro.fragments.PhotoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
@@ -178,8 +188,12 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             closeMorePopup()
         }else if(binding.deleteSingleDialog.relDelete.isVisible()){
             closeDeletePopup()
+        }else if(binding.renameDialog.relRename.isVisible()){
+            closeRenamePopup()
         }else if(currentScale != 1F){
             (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.resetZoom()
+        }else if(binding.relEditMenu.isVisible()){
+            binding.relEditMenu.beGone()
         }else{
 //            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
@@ -201,6 +215,23 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         Handler(Looper.getMainLooper()).postDelayed({
             isLoadPage = true
         },500)
+
+        val rootView = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
+            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val keyboardHeight = imeInsets.bottom
+
+            if (keyboardHeight > 0) {
+                Log.d("KeyboardHeight", "Keyboard height: $keyboardHeight")
+            } else {
+                Log.d("KeyboardHeight", "Keyboard is hidden")
+            }
+            if(binding.renameDialog.relRename.isVisible()){
+                updateRenameBackViewPadding(keyboardHeight > 0,keyboardHeight)
+            }
+
+            insets
+        }
 
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
@@ -655,8 +686,78 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             return@setOnKeyListener false
         }
+        binding.llEdit.setOnClickListener {
+            binding.relEditMenu.beVisible()
+            binding.llEditRename.isFocusable = true
+            binding.llEditMenuFocusTop.isFocusableInTouchMode = true
+            binding.llEditMenuFocusTop.isFocusable = true
+            binding.llEditMenuFocusTop.requestFocus()
+            binding.llEditMenuFocusTop.isFocusableInTouchMode = false
+        }
+        binding.llEditMenuBack.setOnClickListener {
+            binding.relEditMenu.beGone()
+        }
+        binding.llEditRename.setOnClickListener {
+            binding.relEditMenu.beGone()
+
+            WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
+
+            binding.renameDialog.relRename.beVisible()
+
+            updateRenameBackViewPadding(false,0)
+
+            val oldPath = getCurrentPath()
+
+            val fullName = oldPath.getFilenameFromPath()
+            val dotAt = fullName.lastIndexOf(".")
+            var name = fullName
+
+            if (dotAt > 0) {
+                name = fullName.substring(0, dotAt)
+            }
+
+            binding.renameDialog.edtFileName.setText(name)
+            binding.renameDialog.edtFileName.setSelection(name.length)
+            binding.renameDialog.edtFileName.requestFocus()
+
+            binding.renameDialog.edtFileName.setOnFocusChangeListener { _, hasFocus ->
+                if(!hasFocus){
+                    hideKeyboard()
+                }
+            }
+        }
+
+        binding.llEditRotate.setOnClickListener {
+            binding.relEditMenu.beGone()
+
+            (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.moveTop()
+            (getCurrentFragment() as? PhotoFragment)?.rotateImage()
+        }
+
+        binding.llEditCrop.setOnClickListener {
+            binding.relEditMenu.beGone()
+
+            try {
+                Intent(this, CropImageActivity::class.java).apply {
+                    putExtra(MEDIUM, getCurrentMedium())
+                    activityLauncher.launch(this)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
+        binding.renameDialog.tvCancel.setOnClickListener {
+            closeRenamePopup()
+        }
+
+        binding.renameDialog.tvRename.setOnClickListener {
+            checkMediaManagementAndRename(binding.renameDialog.edtFileName.text.toString())
+        }
+
         binding.llDelete.setOnClickListener {
-//            hideSystemUI()
+            binding.llMorePopup.beGone()
+
             WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
 
             binding.deleteSingleDialog.relDelete.beVisible()
@@ -711,6 +812,14 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             return@setOnTouchListener false
         }
+
+        binding.renameDialog.relRenameBack.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                closeRenamePopup()
+            }
+            return@setOnTouchListener false
+        }
 //
 //        view_pager.isFocusableInTouchMode = true
 //        view_pager.isFocusable = true
@@ -727,16 +836,70 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 binding.relVideoDuration.beGone()
             }
         },500)
+    }
 
-        // when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
-        val windowInsetsController =
-            WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        window.decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
-            view.onApplyWindowInsets(windowInsets)
+    private val activityLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    )
+    { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val data: Intent? = result.data
+            data?.let {
+                val savedImagePath = it.getStringExtra("SAVED_IMAGE_PATH")
+                val saveAsCopy = it.getBooleanExtra("SAVE_AS_COPY", false)
+                savedImagePath?.let { path ->
+                    ensureBackgroundThread {
+                        if (saveAsCopy) {
+                            val file = File(path)
+                            val newMedium = Medium(
+                                id = null,
+                                name = file.name,
+                                path = path,
+                                parentPath = file.parent ?: "",
+                                modified = file.lastModified(),
+                                taken = System.currentTimeMillis(),
+                                size = file.length(),
+                                type = getTypeFromPath(path),
+                                videoDuration = 0,
+                                isFavorite = false,
+                                deletedTS = 0L,
+                                mediaStoreId = 0L
+                            )
+                            mMediaFiles.add(mPos + 1, newMedium)
+                        } else {
+                            val currentMedium = getCurrentMedium()
+                            currentMedium?.let { medium ->
+                                medium.path = path
+                                medium.name = File(path).name
+                                medium.modified = File(path).lastModified()
+                                medium.size = File(path).length()
+                            }
+                        }
+
+                        runOnUiThread {
+                            refreshUI(mMediaFiles, false)
+                            Toast.makeText(this, "Image updated!", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
         }
+    }
 
+    private fun updateRenameBackViewPadding(isUpdate: Boolean, updatePadding: Int){
+        val padding = resources.getDimension(R.dimen.back_view_padding).toInt()
+        if(isUpdate){
+            binding.renameDialog.relRenameBack.setPadding(padding,padding,padding,updatePadding + 20)
+        }else{
+            binding.renameDialog.relRenameBack.setPadding(padding)
+        }
+    }
+
+    private fun closeRenamePopup() {
+        hideKeyboard()
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        binding.renameDialog.relRename.beGone()
+        refreshWindows()
     }
 
     private fun closeMorePopup() {
@@ -747,10 +910,25 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 //        showSystemUI()
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         binding.deleteSingleDialog.relDelete.beGone()
+        refreshWindows()
+    }
+
+    private fun refreshWindows(){
+        // when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
+        val windowInsetsController =
+            WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        window.decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
+            view.onApplyWindowInsets(windowInsets)
+        }
     }
 
     override fun onResume() {
         super.onResume()
+
+        refreshWindows()
+
         updateMenuColors()
         if (!hasPermission(getPermissionToRequest())) {
             finish()
@@ -940,6 +1118,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
         }
     }
+
+    private fun getPagerAdapter() = binding.viewPager.adapter as? MyPagerAdapter
 
     private fun updatePagerItems(media: MutableList<Medium>) {
         val pagerAdapter = MyPagerAdapter(this, supportFragmentManager, media)
@@ -1486,6 +1666,46 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
+    private fun checkMediaManagementAndRename(newName: String) {
+        handleMediaManagementPrompt {
+            closeRenamePopup()
+            val oldPath = getCurrentPath()
+
+            val fullName = oldPath.getFilenameFromPath()
+            val dotAt = fullName.lastIndexOf(".")
+            var extension = ""
+
+            if (dotAt > 0) {
+                extension = fullName.substring(dotAt + 1)
+            }
+
+            val newPath = "${oldPath.getParentPath()}/$newName.$extension"
+
+            Log.d("Paths : ", "$oldPath $newPath")
+            renameFile(oldPath, newPath)
+        }
+    }
+
+    private fun renameFile(oldPath: String, newPath: String){
+        ensureBackgroundThread {
+            updateInMediaStore(oldPath, newPath) {
+                rescanPaths(arrayListOf(oldPath, newPath)) {
+                    deleteFromMediaStorePath(oldPath)
+
+                    getCurrentMedia().getOrNull(mPos)?.apply {
+                        path = newPath
+                        name = newPath.getFilenameFromPath()
+                    }
+                    updateDBMediaPath(oldPath, newPath)
+
+                    val intent = Intent("com.update.PATH_UPDATED")
+                    intent.putExtra("updateMedia", true)
+                    sendBroadcast(intent)
+                }
+            }
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
 //        Log.e("OnKey : ", currentFocus.toString() + " 0")
 //        Log.e("OnKey", "$event")
@@ -1536,8 +1756,12 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             if (event.action == MotionEvent.ACTION_DOWN) {
                 if(binding.deleteSingleDialog.relDelete.isVisible()){
                     binding.deleteSingleDialog.tvCancel.performClick()
-                }else{
-                    binding.llDelete.performClick()
+                }else if(binding.relEditMenu.isGone()){
+                    binding.relEditMenu.beVisible()
+                    binding.llEditRename.isFocusableInTouchMode = true
+                    binding.llEditRename.isFocusable = true
+                    binding.llEditRename.requestFocus()
+                    binding.llEditRename.isFocusableInTouchMode = false
                 }
                 return false
             }

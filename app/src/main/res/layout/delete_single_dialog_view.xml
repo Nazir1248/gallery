@@ -84,7 +84,7 @@
                     android:gravity="center"
                     android:layout_alignParentEnd="true"
                     android:text="Delete"
-                    android:textColor="@color/black"
+                    android:textColor="@color/red"
                     android:textSize="16sp"
                     app:fontname="@string/font_regular" />
 
