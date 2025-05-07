@@ -145,11 +145,11 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
 
     private val pathUpdateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            Log.e("pathUpdateReceiver ", "call")
             val newPath = intent.getStringExtra("newPath")
             if (newPath != null) {
                 val isFromSavedImage = intent.getBooleanExtra("isFromSavedImage",false)
                 val originalPath = intent.getStringExtra("originalPath")
-                Log.e("pathUpdateReceiver ", "call $isFromSavedImage")
                 if(isFromSavedImage && originalPath != null){
                     updateSavedImage(newPath,originalPath)
                 }else{

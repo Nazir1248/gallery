@@ -849,24 +849,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 val saveAsCopy = it.getBooleanExtra("SAVE_AS_COPY", false)
                 savedImagePath?.let { path ->
                     ensureBackgroundThread {
-                        if (saveAsCopy) {
-                            val file = File(path)
-                            val newMedium = Medium(
-                                id = null,
-                                name = file.name,
-                                path = path,
-                                parentPath = file.parent ?: "",
-                                modified = file.lastModified(),
-                                taken = System.currentTimeMillis(),
-                                size = file.length(),
-                                type = getTypeFromPath(path),
-                                videoDuration = 0,
-                                isFavorite = false,
-                                deletedTS = 0L,
-                                mediaStoreId = 0L
-                            )
-                            mMediaFiles.add(mPos + 1, newMedium)
-                        } else {
+                        if (!saveAsCopy) {
                             val currentMedium = getCurrentMedium()
                             currentMedium?.let { medium ->
                                 medium.path = path
@@ -874,11 +857,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                                 medium.modified = File(path).lastModified()
                                 medium.size = File(path).length()
                             }
-                        }
 
-                        runOnUiThread {
-                            refreshUI(mMediaFiles, false)
-                            Toast.makeText(this, "Image updated!", Toast.LENGTH_SHORT).show()
+                            runOnUiThread {
+                                refreshUI(mMediaFiles, false)
+                            }
                         }
                     }
                 }
@@ -1590,14 +1572,14 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         if (getIsPathDirectory(path) || !path.isMediaFile()) {
             return
         }
-        try {
-            //remove deleted item from mMedia when open photos app in third party
-            ensureBackgroundThread {
-                (MediaActivity.mMedia).removeAll { it is Medium && it.path == path }
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+//        try {
+//            //remove deleted item from mMedia when open photos app in third party
+//            ensureBackgroundThread {
+//                (MediaActivity.mMedia).removeAll { it is Medium && it.path == path }
+//            }
+//        } catch (e: Exception) {
+//            e.printStackTrace()
+//        }
         val fileDirItem = currentMedium.toFileDirItem()
         if (config.useRecycleBin && !skipRecycleBin && !getCurrentMedium()!!.getIsInRecycleBin()) {
             checkManageMediaOrHandleSAFDialogSdk30(fileDirItem.path) {
@@ -1619,7 +1601,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
                 movePathsInRecycleBin(arrayListOf(path)) {
                     if (it) {
-                        tryDeleteFileDirItem(fileDirItem, false, false) {
+                        tryDeleteFileDirItem(fileDirItem, false, true) {
                             closeDeletePopup()
                             mIgnoredPaths.remove(fileDirItem.path)
                             if (media.isEmpty()) {

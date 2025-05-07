@@ -111,6 +111,9 @@ class CropImageActivity : SimpleActivity() {
                 if(binding.llMorePopup.isVisible()){
                     closeMorePopup()
                 }else{
+                    if(binding.clProgressBar.isVisible()){
+                        return
+                    }
                     finish()
                 }
             }
@@ -124,6 +127,9 @@ class CropImageActivity : SimpleActivity() {
     @Suppress("DEPRECATION")
     private fun saveImage() {
         try {
+            runOnUiThread {
+                binding.clProgressBar.beVisible()
+            }
             val bitmapToSave = binding.cropImageView.getCroppedImage()
             val outputFile: File = if (saveAsCopy) {
                 val parentDir = originalFile.parentFile ?: throw Exception("Invalid file path")
@@ -184,13 +190,6 @@ class CropImageActivity : SimpleActivity() {
                 null
             )
 
-            runOnUiThread {
-                Toast.makeText(
-                    this,
-                    "Image Saved Successfully",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
             val resultIntent = Intent().apply {
                 putExtra("SAVED_IMAGE_PATH", outputFile.absolutePath)
                 putExtra("SAVE_AS_COPY", saveAsCopy)
@@ -206,10 +205,19 @@ class CropImageActivity : SimpleActivity() {
                 sendBroadcast(broadcastIntent)
             }
 
+            runOnUiThread {
+                binding.clProgressBar.beGone()
+                Toast.makeText(
+                    this,
+                    "Image Saved Successfully",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
             finish()
         } catch (e: Exception) {
             e.printStackTrace()
             runOnUiThread {
+                binding.clProgressBar.beGone()
                 Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
@@ -282,6 +290,13 @@ class CropImageActivity : SimpleActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         val keyEvent = event as KeyEvent
+        if(binding.clProgressBar.isVisible()){
+            return false
+        }
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
+            onBackPressedDispatcher.onBackPressed()
+            return false
+        }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_MENU) {
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()
