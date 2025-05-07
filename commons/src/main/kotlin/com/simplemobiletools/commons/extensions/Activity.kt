@@ -114,8 +114,50 @@ fun Activity.sharePathsIntent(paths: List<String>, applicationId: String) {
 fun Activity.setAsIntent(path: String, applicationId: String) {
     ensureBackgroundThread {
         val newUri = getFinalUriFromPath(path, applicationId) ?: return@ensureBackgroundThread
+        val intent = Intent(Intent.ACTION_ATTACH_DATA).apply {
+            setDataAndType(newUri, getUriMimeType(path, newUri))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+//            val chooser = Intent.createChooser(this, getString(R.string.set_as))
+//
+//            try {
+//                startActivityForResult(chooser, REQUEST_SET_AS)
+//            } catch (e: ActivityNotFoundException) {
+//                toast(R.string.no_app_found)
+//            } catch (e: Exception) {
+//                showErrorToast(e)
+//            }
+        }
+
+        val contactsPackage = "com.android.contacts"
+        val pm = packageManager
+        val resolvedIntent = intent.clone() as Intent
+        resolvedIntent.setPackage(contactsPackage)
+
+        if (resolvedIntent.resolveActivity(pm) != null) {
+            try {
+                startActivity(resolvedIntent)
+            } catch (e: ActivityNotFoundException) {
+                toast(R.string.no_app_found)
+            } catch (e: Exception) {
+                showErrorToast(e)
+            }
+        } else {
+            try {
+                startActivity(Intent.createChooser(intent, "Set as contact photo"))
+            } catch (e: ActivityNotFoundException) {
+                toast(R.string.no_app_found)
+            } catch (e: Exception) {
+                showErrorToast(e)
+            }
+        }
+    }
+}
+
+fun Activity.setAsIntentWallpaper(path: String, applicationId: String) {
+    ensureBackgroundThread {
+        val newUri = getFinalUriFromPath(path, applicationId) ?: return@ensureBackgroundThread
         Intent().apply {
-            action = Intent.ACTION_ATTACH_DATA
+            action = Intent.ACTION_SET_WALLPAPER
             setDataAndType(newUri, getUriMimeType(path, newUri))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             val chooser = Intent.createChooser(this, getString(R.string.set_as))

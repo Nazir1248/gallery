@@ -92,6 +92,8 @@ import com.simplemobiletools.gallery.pro.extensions.deleteFromMediaStorePath
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
 import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
+import com.simplemobiletools.gallery.pro.extensions.setAs
+import com.simplemobiletools.gallery.pro.extensions.setAsWallpaper
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
 import com.simplemobiletools.gallery.pro.extensions.updateDBMediaPath
@@ -792,9 +794,19 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
 
             setDetailsData(this,getCurrentPath())
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                binding.viewPager.isFocusable = false
-            }
+            binding.viewPager.isFocusable = false
+        }
+
+        binding.llSetContactPhoto.setOnClickListener {
+            binding.llMorePopup.beGone()
+
+            setAs(getCurrentPath())
+        }
+
+        binding.llSetWallpaper.setOnClickListener {
+            binding.llMorePopup.beGone()
+
+            setAsWallpaper(getCurrentPath())
         }
 
         binding.llBackMenu.setOnTouchListener { v, event ->

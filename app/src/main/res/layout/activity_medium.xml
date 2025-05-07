@@ -739,7 +739,7 @@
 
             <LinearLayout
                 android:id="@+id/llMenu"
-                android:layout_width="190dp"
+                android:layout_width="220dp"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_more_popup"
                 android:orientation="vertical">
@@ -796,7 +796,7 @@
                     android:nextFocusLeft="@id/llDelete"
                     android:nextFocusRight="@id/llDelete"
                     android:nextFocusUp="@id/llDetails"
-                    android:nextFocusDown="@id/llDelete"
+                    android:nextFocusDown="@id/llSetContactPhoto"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:orientation="horizontal">
@@ -805,7 +805,6 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:layout_gravity="center"
-                        android:padding="2dp"
                         android:tint="@color/black"
                         android:src="@drawable/ic_delete"/>
 
@@ -814,6 +813,76 @@
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
                         android:text="Delete"
+                        android:layout_gravity="center"
+                        android:layout_marginStart="8dp"
+                        android:textColor="@color/black"
+                        android:textSize="16sp"
+                        app:fontname="@string/font_regular"/>
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/llSetContactPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="@drawable/more_bg_home_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusLeft="@id/llSetContactPhoto"
+                    android:nextFocusRight="@id/llSetContactPhoto"
+                    android:nextFocusUp="@id/llDelete"
+                    android:nextFocusDown="@id/llSetWallpaper"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:tint="@color/black"
+                        android:src="@drawable/ic_set_contact_photo"/>
+
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:text="Set as Contact Photo"
+                        android:layout_gravity="center"
+                        android:layout_marginStart="8dp"
+                        android:textColor="@color/black"
+                        android:textSize="16sp"
+                        app:fontname="@string/font_regular"/>
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:id="@+id/llSetWallpaper"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="@drawable/more_bg_home_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusLeft="@id/llSetWallpaper"
+                    android:nextFocusRight="@id/llSetWallpaper"
+                    android:nextFocusUp="@id/llSetContactPhoto"
+                    android:nextFocusDown="@id/llSetWallpaper"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:tint="@color/black"
+                        android:src="@drawable/ic_set_wallpaper"/>
+
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:text="Set as Wallpaper"
                         android:layout_gravity="center"
                         android:layout_marginStart="8dp"
                         android:textColor="@color/black"

@@ -276,12 +276,12 @@ class PhotoFragment : ViewPagerFragment() {
         }
 
         mLoadZoomableViewHandler.removeCallbacksAndMessages(null)
-        if (mCurrentRotationDegrees != 0) {
-            ensureBackgroundThread {
-                val path = mMedium.path
-                (activity as? BaseSimpleActivity)?.saveRotatedImageToFile(path, path, mCurrentRotationDegrees, false) {}
-            }
-        }
+//        if (mCurrentRotationDegrees != 0) {
+//            ensureBackgroundThread {
+//                val path = mMedium.path
+//                (activity as? BaseSimpleActivity)?.saveRotatedImageToFile(path, path, mCurrentRotationDegrees, false) {}
+//            }
+//        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -695,10 +695,16 @@ class PhotoFragment : ViewPagerFragment() {
 
         if(binding.ivZoomImage.currentZoom <= 1F){
             binding.ivZoomImage.currentZoom = 1.0f
-            rotation = if(rotation == 0){
-                90
-            }else{
-                0
+//            rotation = if(rotation == 0){
+//                90
+//            }else{
+//                0
+//            }
+            rotation = when (rotation) {
+                0 -> 90
+                90 -> 180
+                180 -> 270
+                else -> 0
             }
             mCurrentRotationDegrees = rotation
             loadImage()

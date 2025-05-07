@@ -47,6 +47,13 @@ fun Activity.shareMediumPaths(paths: ArrayList<String>) {
     sharePaths(paths)
 }
 
+fun Activity.setAs(path: String) {
+    setAsIntent(path, BuildConfig.APPLICATION_ID)
+}
+
+fun Activity.setAsWallpaper(path: String) {
+    setAsIntentWallpaper(path, BuildConfig.APPLICATION_ID)
+}
 
 fun Activity.openPath(path: String, forceChooser: Boolean, extras: HashMap<String, Boolean> = HashMap()) {
     openPathIntent(path, forceChooser, BuildConfig.APPLICATION_ID, extras = extras)
