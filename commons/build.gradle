@@ -5,12 +5,12 @@ apply plugin: "kotlin-kapt"
 apply plugin: "org.jetbrains.kotlin.plugin.parcelize"
 
 android {
-    compileSdk 34
+    compileSdk 35
     namespace 'com.simplemobiletools.commons'
 
     defaultConfig {
         minSdk 28
-        targetSdk 34
+        targetSdk 35
     }
 
     buildTypes {

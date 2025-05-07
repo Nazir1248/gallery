@@ -35,13 +35,13 @@ android {
             keyAlias 'platform'
         }
     }
-    compileSdk 34
+    compileSdk 35
     namespace "com.simplemobiletools.gallery.pro"
 
     defaultConfig {
         applicationId "com.lighko.photos"
         minSdk 28
-        targetSdk 34
+        targetSdk 35
         versionCode = generateVersionCode()
         versionName = generateVersionName()
         vectorDrawables.useSupportLibrary = true
