@@ -689,6 +689,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             return@setOnKeyListener false
         }
         binding.llEdit.setOnClickListener {
+
+            handleEditMenuForVideo()
+
             binding.relEditMenu.beVisible()
             binding.llEditRename.isFocusable = true
             binding.llEditMenuFocusTop.isFocusableInTouchMode = true
@@ -775,6 +778,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()
             } else {
+
+                handleMoreMenuForVideo()
+
                 binding.llMorePopup.beVisible()
                 binding.llDetails.isFocusable = true
                 binding.menuFocusTop.isFocusableInTouchMode = true
@@ -905,6 +911,51 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         binding.deleteSingleDialog.relDelete.beGone()
         refreshWindows()
+    }
+
+    private fun handleEditMenuForVideo(){
+        if(isVideo){
+            binding.llEditCrop.beGone()
+            binding.llEditRotate.nextFocusLeftId = R.id.llEditRotate
+            binding.llEditRotate.nextFocusRightId = R.id.llEditRotate
+            binding.llEditRotate.nextFocusUpId = R.id.llEditRename
+            binding.llEditRotate.nextFocusDownId = R.id.llEditRotate
+        }else{
+            binding.llEditCrop.beVisible()
+            binding.llEditRotate.nextFocusLeftId = R.id.llEditRotate
+            binding.llEditRotate.nextFocusRightId = R.id.llEditRotate
+            binding.llEditRotate.nextFocusUpId = R.id.llEditRename
+            binding.llEditRotate.nextFocusDownId = R.id.llEditCrop
+        }
+    }
+
+    private fun handleMoreMenuForVideo(){
+        if(isVideo){
+            val width = resources.getDimension(R.dimen.more_width_video).toInt()
+            binding.llMenu.layoutParams.width = width
+
+            binding.llSetContactPhoto.beGone()
+            binding.llSetWallpaper.beGone()
+            binding.llDelete.nextFocusLeftId = R.id.llDelete
+            binding.llDelete.nextFocusRightId = R.id.llDelete
+            binding.llDelete.nextFocusUpId = R.id.llDetails
+            binding.llDelete.nextFocusDownId = R.id.llDelete
+        }else{
+            val width = resources.getDimension(R.dimen.more_width_image).toInt()
+            binding.llMenu.layoutParams.width = width
+
+            binding.llSetContactPhoto.beVisible()
+            binding.llSetWallpaper.beVisible()
+            binding.llDelete.nextFocusLeftId = R.id.llDelete
+            binding.llDelete.nextFocusRightId = R.id.llDelete
+            binding.llDelete.nextFocusUpId = R.id.llDetails
+            binding.llDelete.nextFocusDownId = R.id.llSetContactPhoto
+
+            binding.llSetContactPhoto.nextFocusLeftId = R.id.llSetContactPhoto
+            binding.llSetContactPhoto.nextFocusRightId = R.id.llSetContactPhoto
+            binding.llSetContactPhoto.nextFocusUpId = R.id.llDelete
+            binding.llSetContactPhoto.nextFocusDownId = R.id.llSetWallpaper
+        }
     }
 
     private fun refreshWindows(){
@@ -1751,6 +1802,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 if(binding.deleteSingleDialog.relDelete.isVisible()){
                     binding.deleteSingleDialog.tvCancel.performClick()
                 }else if(binding.relEditMenu.isGone()){
+
+                    handleEditMenuForVideo()
+
                     binding.relEditMenu.beVisible()
                     binding.llEditRename.isFocusableInTouchMode = true
                     binding.llEditRename.isFocusable = true
@@ -1775,6 +1829,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 if (binding.llMorePopup.isVisible()) {
                     binding.llMorePopup.beGone()
                 } else {
+
+                    handleMoreMenuForVideo()
+
                     binding.llMorePopup.beVisible()
                     binding.llDetails.isFocusableInTouchMode = true
                     binding.llDetails.isFocusable = true

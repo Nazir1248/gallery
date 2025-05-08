@@ -19,9 +19,11 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.setPadding
 import androidx.exifinterface.media.ExifInterface
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -44,12 +46,19 @@ import com.simplemobiletools.commons.extensions.getIsPathDirectory
 import com.simplemobiletools.commons.extensions.getLatestMediaByDateId
 import com.simplemobiletools.commons.extensions.getLatestMediaId
 import com.simplemobiletools.commons.extensions.getLongValue
+import com.simplemobiletools.commons.extensions.getParentPath
 import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hideKeyboard
+import com.simplemobiletools.commons.extensions.isGif
 import com.simplemobiletools.commons.extensions.isGone
 import com.simplemobiletools.commons.extensions.isMediaFile
+import com.simplemobiletools.commons.extensions.isPortrait
+import com.simplemobiletools.commons.extensions.isRawFast
+import com.simplemobiletools.commons.extensions.isSvg
+import com.simplemobiletools.commons.extensions.isVideoFast
 import com.simplemobiletools.commons.extensions.isVideoSlow
 import com.simplemobiletools.commons.extensions.isVisible
+import com.simplemobiletools.commons.extensions.rescanPaths
 import com.simplemobiletools.commons.extensions.showErrorToast
 import com.simplemobiletools.commons.extensions.toast
 import com.simplemobiletools.commons.extensions.updateLastModified
@@ -68,6 +77,8 @@ import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.databases.GalleryDatabase
 import com.simplemobiletools.gallery.pro.databinding.ActivityMediaBinding
 import com.simplemobiletools.gallery.pro.extensions.config
+import com.simplemobiletools.gallery.pro.extensions.deleteDBPath
+import com.simplemobiletools.gallery.pro.extensions.deleteFromMediaStorePath
 import com.simplemobiletools.gallery.pro.extensions.getCachedMedia
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
@@ -77,6 +88,8 @@ import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPath
 import com.simplemobiletools.gallery.pro.extensions.shareMediumPaths
 import com.simplemobiletools.gallery.pro.extensions.tryDeleteFileDirItem
+import com.simplemobiletools.gallery.pro.extensions.updateDBMediaPath
+import com.simplemobiletools.gallery.pro.extensions.updateInMediaStore
 import com.simplemobiletools.gallery.pro.helpers.DIRECTORY
 import com.simplemobiletools.gallery.pro.helpers.GET_ANY_INTENT
 import com.simplemobiletools.gallery.pro.helpers.GET_IMAGE_INTENT
@@ -89,6 +102,12 @@ import com.simplemobiletools.gallery.pro.helpers.SHOW_ALL
 import com.simplemobiletools.gallery.pro.helpers.SHOW_FAVORITES
 import com.simplemobiletools.gallery.pro.helpers.SHOW_RECYCLE_BIN
 import com.simplemobiletools.gallery.pro.helpers.SHOW_TEMP_HIDDEN_DURATION
+import com.simplemobiletools.gallery.pro.helpers.TYPE_GIFS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_IMAGES
+import com.simplemobiletools.gallery.pro.helpers.TYPE_PORTRAITS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_RAWS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_SVGS
+import com.simplemobiletools.gallery.pro.helpers.TYPE_VIDEOS
 import com.simplemobiletools.gallery.pro.helpers.getPermissionToRequest
 import com.simplemobiletools.gallery.pro.interfaces.OnItemClickListener
 import com.simplemobiletools.gallery.pro.models.Medium
@@ -142,9 +161,14 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private var isSelection = false
     private var isItemWithTouch = false
     private var isRunningMultiDelete = false
+    private var isRunningRename = false
+    private var isForceRefresh = false //TODO: when you release build at that moment change to "false"
 
     private val pathUpdateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if(isRunningRename){
+                return
+            }
             Log.e("pathUpdateReceiver ", "call")
             val newPath = intent.getStringExtra("newPath")
             if (newPath != null) {
@@ -176,6 +200,23 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         isCallOnCreate = true;
         val intentFilter = IntentFilter("com.update.PATH_UPDATED")
         registerReceiver(pathUpdateReceiver, intentFilter, RECEIVER_NOT_EXPORTED)
+
+        val rootView = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
+            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val keyboardHeight = imeInsets.bottom
+
+            if (keyboardHeight > 0) {
+                Log.d("KeyboardHeight", "Keyboard height: $keyboardHeight")
+            } else {
+                Log.d("KeyboardHeight", "Keyboard is hidden")
+            }
+            if(binding.renameDialog.relRename.isVisible()){
+                updateRenameBackViewPadding(keyboardHeight > 0,keyboardHeight)
+            }
+
+            insets
+        }
 
         binding.llMorePopup.beGone()
 
@@ -251,6 +292,10 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                     binding.relSelectBack.performClick()
                     return
                 }
+                if(binding.renameDialog.relRename.isVisible()){
+                    closeRenamePopup()
+                    return
+                }
                 if(mIsGetImageIntent || mIsGetVideoIntent || mIsGetAnyIntent){
                     finishAffinity()
                 }else{
@@ -311,6 +356,53 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if (event.action == MotionEvent.ACTION_UP) {
             } else if (event.action == MotionEvent.ACTION_DOWN) {
                 closeDeletePopup()
+            }
+            return@setOnTouchListener false
+        }
+
+        binding.llLPRename.setOnClickListener {
+            binding.relLPMenu.visibility = View.GONE
+            requestFocusOnItem(selectedPos)
+
+            WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.navigationBars())
+
+            binding.renameDialog.relRename.beVisible()
+
+            updateRenameBackViewPadding(false,0)
+
+            val oldPath = selectedLPPath
+
+            val fullName = oldPath.getFilenameFromPath()
+            val dotAt = fullName.lastIndexOf(".")
+            var name = fullName
+
+            if (dotAt > 0) {
+                name = fullName.substring(0, dotAt)
+            }
+
+            binding.renameDialog.edtFileName.setText(name)
+            binding.renameDialog.edtFileName.setSelection(name.length)
+            binding.renameDialog.edtFileName.requestFocus()
+
+            binding.renameDialog.edtFileName.setOnFocusChangeListener { _, hasFocus ->
+                if(!hasFocus){
+                    hideKeyboard()
+                }
+            }
+        }
+
+        binding.renameDialog.tvCancel.setOnClickListener {
+            closeRenamePopup()
+        }
+
+        binding.renameDialog.tvRename.setOnClickListener {
+            checkMediaManagementAndRename(binding.renameDialog.edtFileName.text.toString())
+        }
+
+        binding.renameDialog.relRenameBack.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                closeRenamePopup()
             }
             return@setOnTouchListener false
         }
@@ -819,7 +911,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 try {
                     Log.e("startAsyncTask ", "1 " + oldMedia.size + " " + newMedia.size)
                     mLoadingAsync = false
-                    if(oldMedia.size != (newMedia.size + 1)){
+                    if(oldMedia.size != (newMedia.size + 1) || isForceRefresh){
                         Log.e("startAsyncTask ", "2")
                         gotMedia(newMedia, false)
 
@@ -833,6 +925,8 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                                 mediaDB.deleteMediumPath(it.path)
                             }
                         }
+                    }else{
+                        mIsGettingMedia = false
                     }
                 } catch (e: Exception) {
                     mLoadingAsync = false
@@ -873,7 +967,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                         handleGridSpacing(mMedia)
                     }
 
-                    saveJsonToFile(this@MediaActivity, Gson().toJson(mMedia))
+//                    saveJsonToFile(this@MediaActivity, Gson().toJson(mMedia))
                 }
             } catch (e: Exception) {
                 Log.e("updateSavedImage", "Error: ${e.message}")
@@ -1108,6 +1202,7 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             val mediaToInsert = (mMedia).filter { it is Medium && it.deletedTS == 0L }.map { it as Medium }
             Thread {
                 try {
+                    mediaDB.deleteAll()
                     mediaDB.insertAll(mediaToInsert)
                 } catch (e: Exception) {
                 }
@@ -1299,10 +1394,27 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         binding.llMorePopup.beGone()
     }
 
+    private fun updateRenameBackViewPadding(isUpdate: Boolean, updatePadding: Int){
+        val padding = resources.getDimension(R.dimen.back_view_padding).toInt()
+        if(isUpdate){
+            binding.renameDialog.relRenameBack.setPadding(padding,padding,padding,updatePadding + 20)
+        }else{
+            binding.renameDialog.relRenameBack.setPadding(padding)
+        }
+    }
+
+    private fun closeRenamePopup() {
+        hideKeyboard()
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        binding.renameDialog.relRename.beGone()
+        refreshWindows()
+    }
+
     private fun closeDeletePopup() {
         removeFitWindow()
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         binding.deleteSingleDialog.relDelete.beGone()
+        refreshWindows()
     }
 
     private fun checkDeleteConfirmation() {
@@ -1532,6 +1644,104 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             } else {
                 0
             }
+        }
+    }
+
+    private fun checkMediaManagementAndRename(newName: String) {
+        handleMediaManagementPrompt {
+            isRunningRename = true
+            closeRenamePopup()
+            val oldPath = selectedLPPath
+
+            val fullName = oldPath.getFilenameFromPath()
+            val dotAt = fullName.lastIndexOf(".")
+            var extension = ""
+
+            if (dotAt > 0) {
+                extension = fullName.substring(dotAt + 1)
+            }
+
+            val newPath = "${oldPath.getParentPath()}/$newName.$extension"
+
+            Log.d("Paths : ", "$oldPath $newPath")
+            renameFile(oldPath, newPath)
+        }
+    }
+
+    private fun renameFile(oldPath: String, newPath: String){
+        ensureBackgroundThread {
+            updateInMediaStore(oldPath, newPath) {
+                rescanPaths(arrayListOf(oldPath, newPath)) {
+                    deleteFromMediaStorePath(oldPath)
+
+//                    updateDBMediaPath(oldPath, newPath)
+
+                    isRunningRename = false
+//                    runOnUiThread {
+//                        val index = mMedia.indexOfFirst { it is Medium && it.path == oldPath }
+//                        val indexNew = mMedia.indexOfFirst { it is Medium && it.path == newPath }
+//                        Log.d("Index : ", "$index $indexNew")
+//                        if (index != -1 && mMedia[index] is Medium) {
+//                            mMedia.removeAt(index)
+//                        }
+//                        Log.d("Medias : ", "${mMedia.size}")
+//                        getMedia()
+//                    }
+                    deleteDBPath(oldPath)
+                    try {
+                        val file = File(newPath)
+                        if (!file.exists()) {
+                            Log.e("renameFile", "File does not exist: $newPath")
+                            return@rescanPaths
+                        }
+
+                        val newMedium = Medium(
+                            id = null,
+                            name = file.name,
+                            path = newPath,
+                            parentPath = file.parent ?: "",
+                            modified = file.lastModified(),
+                            taken = System.currentTimeMillis(),
+                            size = file.length(),
+                            type = getTypeFromPath(newPath),
+                            videoDuration = 0,
+                            isFavorite = false,
+                            deletedTS = 0L,
+                            mediaStoreId = 0L
+                        )
+
+                        runOnUiThread {
+                            val insertPosition = mMedia.indexOfFirst { it is Medium && it.path == oldPath }
+                            if (insertPosition != -1) {
+                                mMedia.add(insertPosition + 1, newMedium)
+                                mMedia.removeAt(insertPosition)
+                            } else {
+                                mMedia.add(0, newMedium)
+                            }
+
+                            val adapter = getMediaAdapter()
+                            if (adapter != null) {
+                                adapter.updateMedia(mMedia)
+                                handleGridSpacing(mMedia)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.e("renameFile", "Error: ${e.message}")
+                        e.printStackTrace()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun getTypeFromPath(path: String): Int {
+        return when {
+            path.isVideoFast() -> TYPE_VIDEOS
+            path.isGif() -> TYPE_GIFS
+            path.isSvg() -> TYPE_SVGS
+            path.isRawFast() -> TYPE_RAWS
+            path.isPortrait() -> TYPE_PORTRAITS
+            else -> TYPE_IMAGES
         }
     }
 

@@ -29,4 +29,6 @@
     <dimen name="sample_thumbnail_size">180dp</dimen>
     <dimen name="thumb_margin">5dp</dimen>
     <dimen name="back_view_padding">24dp</dimen>
+    <dimen name="more_width_image">220dp</dimen>
+    <dimen name="more_width_video">170dp</dimen>
 </resources>

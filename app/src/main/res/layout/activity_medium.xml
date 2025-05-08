@@ -1033,6 +1033,7 @@
                         android:nextFocusLeft="@id/llEditCrop"
                         android:nextFocusRight="@id/llEditCrop"
                         android:nextFocusDown="@id/llEditCrop"
+                        android:nextFocusUp="@id/llEditRotate"
                         android:paddingStart="16dp"
                         android:paddingEnd="16dp"
                         android:background="@drawable/bg_lp_menu_item">

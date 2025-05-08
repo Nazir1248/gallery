@@ -635,6 +635,7 @@ fun Context.deleteMediumWithPath(path: String) {
     try {
         mediaDB.deleteMediumPath(path)
     } catch (ignored: Exception) {
+        ignored.printStackTrace()
     }
 }
 

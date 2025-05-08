@@ -714,4 +714,8 @@
         android:id="@+id/deleteSingleDialog"
         layout="@layout/delete_single_dialog_view"/>
 
+    <include
+        android:id="@+id/renameDialog"
+        layout="@layout/rename_dialog_view"/>
+
 </RelativeLayout>
