@@ -425,158 +425,6 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         return ""
     }
 
-    @Suppress("DEPRECATION")
-    private fun getAddressFromLatLong(path: String): String {
-        var latitude : Double? = null
-        var longitude :Double? = null
-
-        val exif = try {
-            ExifInterface(path)
-        } catch (e: Exception) {
-            return ""
-        }
-
-        val latLon = exif.latLong
-
-        latLon?.let {
-            if (it.isNotEmpty()){
-                latitude = it[0]
-                longitude = it[1]
-            }
-        }
-
-        if (latitude == null){
-            return ""
-        }
-
-        if(!Geocoder.isPresent()){
-            return ""
-        }
-        Log.e("Location : ", "$latitude $longitude")
-
-        var fullAddress = ""
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val thread: Thread = object : Thread() {
-                override fun run() {
-                    val geocoder = Geocoder(this@ViewPagerActivity)
-                    try {
-                        geocoder.getFromLocation(latitude!!,
-                            longitude!!,1, Geocoder.GeocodeListener { addressList ->
-//                                Log.e("Location1 : ", "$addressList")
-                                if(addressList.isNotEmpty()){
-                                    val address = addressList[0]
-                                    val name = address.featureName
-                                    val city = address.locality
-                                    val state = address.adminArea
-                                    val country = address.countryName
-
-                                    if (name.isNotEmpty()){
-                                        fullAddress = name
-                                    }
-                                    if (city.isNotEmpty()){
-                                        fullAddress += if (fullAddress.isEmpty())  city else ", $city"
-                                    }
-                                    if (state.isNotEmpty()){
-                                        fullAddress += if (fullAddress.isEmpty())  state else ", $state"
-                                    }
-                                    if (country.isNotEmpty()){
-                                        fullAddress += if (fullAddress.isEmpty())  country else ", $country"
-                                    }
-                                }
-                            })
-                    } catch (e: IOException) {
-                        e.printStackTrace()
-                    } finally {
-                        runOnUiThread {
-                            if(binding.detailsDialog.relDetails.isVisible()){
-                                if(fullAddress.isNotEmpty()){
-                                    binding.detailsDialog.llLocation.beVisible()
-                                    binding.detailsDialog.tvLocation.text = fullAddress
-                                }else{
-                                    if(addressInfo.isEmpty()){
-                                        val countryLocator = CountryLocator(this@ViewPagerActivity)
-                                        val country = countryLocator.getCountryFromLatLon(
-                                            latitude!!,
-                                            longitude!!
-                                        )
-                                        if(country.isNotEmpty()){
-                                            binding.detailsDialog.llLocation.beVisible()
-                                            binding.detailsDialog.tvLocation.text = country
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            thread.start()
-        }else{
-            val thread: Thread = object : Thread() {
-                override fun run() {
-                    val geocoder = Geocoder(this@ViewPagerActivity)
-                    try {
-                        val addresses: List<Address>? = geocoder.getFromLocation(
-                            latitude!!,
-                            longitude!!,
-                            1
-                        )
-//                        Log.e("Location1 : ", "$addresses")
-                        addresses?.let { addressList ->
-                            if (addressList.isNotEmpty()) {
-                                val address = addressList[0]
-                                val name = address.featureName
-                                val city = address.locality
-                                val state = address.adminArea
-                                val country = address.countryName
-
-                                if (name.isNotEmpty()){
-                                    fullAddress = name
-                                }
-                                if (city.isNotEmpty()){
-                                    fullAddress += if (fullAddress.isEmpty())  city else ", $city"
-                                }
-                                if (state.isNotEmpty()){
-                                    fullAddress += if (fullAddress.isEmpty())  state else ", $state"
-                                }
-                                if (country.isNotEmpty()){
-                                    fullAddress += if (fullAddress.isEmpty())  country else ", $country"
-                                }
-
-                            }
-                        }
-                    } catch (e: IOException) {
-                        e.printStackTrace()
-                    } finally {
-                        runOnUiThread {
-                            if(binding.detailsDialog.relDetails.isVisible()){
-                                if(fullAddress.isNotEmpty()){
-                                    binding.detailsDialog.llLocation.beVisible()
-                                    binding.detailsDialog.tvLocation.text = fullAddress
-                                }else{
-                                    if(addressInfo.isEmpty()){
-                                        val countryLocator = CountryLocator(this@ViewPagerActivity)
-                                        val country = countryLocator.getCountryFromLatLon(
-                                            latitude!!,
-                                            longitude!!
-                                        )
-                                        if(country.isNotEmpty()){
-                                            binding.detailsDialog.llLocation.beVisible()
-                                            binding.detailsDialog.tvLocation.text = country
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            thread.start()
-        }
-        return fullAddress
-    }
-
     private val DOUBLE_CLICK_TIME_DELTA: Long = 300 //milliseconds
     var lastClickTime: Long = 0
     var handler = Handler(Looper.getMainLooper())
@@ -1363,9 +1211,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                     showAll = mShowAll
             ) {
                 Log.e("refreshViewPager : ", "1")
-                if(!action){
-                    gotMedia(it, refetchViewPagerPosition = refetchPosition)
-                }
+//                if(!action){
+//                    gotMedia(it, refetchViewPagerPosition = refetchPosition)
+//                }
+                gotMedia(it, refetchViewPagerPosition = refetchPosition)
             }.startFetching()
         }
     }
@@ -1376,7 +1225,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             refetchViewPagerPosition: Boolean = false
     ) {
         val media = thumbnailItems.asSequence().filter {
-            it is Medium && !mIgnoredPaths.contains(it.path)
+            it is Medium && !mIgnoredPaths.contains(it.path) && it.headerTitle.isEmpty()
         }.map { it as Medium }.toMutableList() as ArrayList<Medium>
 
         if (isDirEmpty(media) || media.hashCode() == mPrevHashcode) {
