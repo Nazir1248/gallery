@@ -569,9 +569,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 name = fullName.substring(0, dotAt)
             }
 
-            binding.renameDialog.edtFileName.setText(name)
-            binding.renameDialog.edtFileName.setSelection(name.length)
-            binding.renameDialog.edtFileName.requestFocus()
+            binding.renameDialog.edtFileName.post {
+                binding.renameDialog.edtFileName.setText(name)
+                binding.renameDialog.edtFileName.setSelection(name.length)
+                binding.renameDialog.edtFileName.requestFocus()
+            }
 
             binding.renameDialog.edtFileName.setOnFocusChangeListener { _, hasFocus ->
                 if(!hasFocus){
@@ -748,6 +750,12 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         binding.renameDialog.relRename.beGone()
         refreshWindows()
+
+        binding.renameDialog.edtFileName.clearFocus()
+        binding.viewPager.isFocusableInTouchMode = true
+        binding.viewPager.isFocusable = true
+        binding.viewPager.requestFocus()
+        binding.viewPager.isFocusableInTouchMode = false
     }
 
     private fun closeMorePopup() {
@@ -1650,6 +1658,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             if (event.action == MotionEvent.ACTION_DOWN) {
                 if(binding.deleteSingleDialog.relDelete.isVisible()){
                     binding.deleteSingleDialog.tvCancel.performClick()
+                }else if(binding.renameDialog.relRename.isVisible()){
+                    binding.renameDialog.tvCancel.performClick()
                 }else if(binding.relEditMenu.isGone()){
 
                     handleEditMenuForVideo()
@@ -1667,6 +1677,8 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             if (event.action == MotionEvent.ACTION_DOWN) {
                 if(binding.deleteSingleDialog.relDelete.isVisible()){
                     binding.deleteSingleDialog.tvDelete.performClick()
+                }else if(binding.renameDialog.relRename.isVisible()){
+                    binding.renameDialog.tvRename.performClick()
                 }else{
                     binding.llShare.performClick()
                 }

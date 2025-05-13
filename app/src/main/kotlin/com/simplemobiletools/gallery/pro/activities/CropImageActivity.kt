@@ -297,6 +297,14 @@ class CropImageActivity : SimpleActivity() {
             onBackPressedDispatcher.onBackPressed()
             return false
         }
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+            binding.tvCancel.performClick()
+            return false
+        }
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+            binding.tvSave.performClick()
+            return false
+        }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_MENU) {
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()

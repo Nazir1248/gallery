@@ -380,9 +380,11 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
                 name = fullName.substring(0, dotAt)
             }
 
-            binding.renameDialog.edtFileName.setText(name)
-            binding.renameDialog.edtFileName.setSelection(name.length)
-            binding.renameDialog.edtFileName.requestFocus()
+            binding.renameDialog.edtFileName.post {
+                binding.renameDialog.edtFileName.setText(name)
+                binding.renameDialog.edtFileName.setSelection(name.length)
+                binding.renameDialog.edtFileName.requestFocus()
+            }
 
             binding.renameDialog.edtFileName.setOnFocusChangeListener { _, hasFocus ->
                 if(!hasFocus){
@@ -1408,6 +1410,12 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         binding.renameDialog.relRename.beGone()
         refreshWindows()
+
+        binding.renameDialog.edtFileName.clearFocus()
+        binding.mediaGrid.isFocusableInTouchMode = true
+        binding.mediaGrid.isFocusable = true
+        binding.mediaGrid.requestFocus()
+        binding.mediaGrid.isFocusableInTouchMode = false
     }
 
     private fun closeDeletePopup() {
@@ -1757,6 +1765,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if(binding.deleteSingleDialog.relDelete.isVisible()){
                 binding.deleteSingleDialog.tvCancel.performClick()
                 return false
+            }else if(binding.renameDialog.relRename.isVisible()){
+                binding.renameDialog.tvCancel.performClick()
+                return false
             }else if(binding.relMultiDelete.isVisible()){
                 binding.tvCancelMultiDelete.performClick()
                 return false
@@ -1771,6 +1782,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
             if(binding.deleteSingleDialog.relDelete.isVisible()){
                 binding.deleteSingleDialog.tvDelete.performClick()
+                return false
+            }else if(binding.renameDialog.relRename.isVisible()){
+                binding.renameDialog.tvRename.performClick()
                 return false
             }else if(binding.relMultiDelete.isVisible()){
                 binding.tvHideMultiDelete.performClick()
