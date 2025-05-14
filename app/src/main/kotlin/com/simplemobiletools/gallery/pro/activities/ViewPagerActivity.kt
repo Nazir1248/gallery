@@ -11,8 +11,6 @@ import android.content.res.Configuration
 import android.database.Cursor
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.location.Address
-import android.location.Geocoder
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -26,7 +24,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
@@ -146,7 +143,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private var mIsSlideshowActive = false
     private var mPrevHashcode = 0
 
-    private var mSlideshowHandler = Handler()
+    private var mSlideshowHandler = Handler(Looper.getMainLooper())
     private var mSlideshowInterval = SLIDESHOW_DEFAULT_INTERVAL
     private var mSlideshowMoveBackwards = false
     private var mSlideshowMedia = mutableListOf<Medium>()
@@ -425,10 +422,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         return ""
     }
 
-    private val DOUBLE_CLICK_TIME_DELTA: Long = 300 //milliseconds
-    var lastClickTime: Long = 0
-    var handler = Handler(Looper.getMainLooper())
-    var r = Runnable {
+    private val doubleClickTime: Long = 300 //milliseconds
+    private var lastClickTime: Long = 0
+    private var handler = Handler(Looper.getMainLooper())
+    private var runnerClicked = Runnable {
         fragmentClicked()
     }
 
@@ -455,11 +452,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 if (event.action == MotionEvent.ACTION_DOWN) {
 //                    fragmentClicked()
                     val clickTime = System.currentTimeMillis()
-                    if (clickTime - lastClickTime < DOUBLE_CLICK_TIME_DELTA) {
-                        handler.removeCallbacks(r)
+                    if (clickTime - lastClickTime < doubleClickTime) {
+                        handler.removeCallbacks(runnerClicked)
                         (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.doubleTap()
                     } else {
-                        handler.postDelayed(r,DOUBLE_CLICK_TIME_DELTA)
+                        handler.postDelayed(runnerClicked,doubleClickTime)
                     }
                     lastClickTime = clickTime
                 }
@@ -524,11 +521,11 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
                     if (event.action == MotionEvent.ACTION_UP && isLoadPage) {
                         val clickTime = System.currentTimeMillis()
-                        if (clickTime - lastClickTime < DOUBLE_CLICK_TIME_DELTA) {
-                            handler.removeCallbacks(r)
+                        if (clickTime - lastClickTime < doubleClickTime) {
+                            handler.removeCallbacks(runnerClicked)
                             (getCurrentFragment() as? PhotoFragment)?.binding?.ivZoomImage?.doubleTap()
                         } else {
-                            handler.postDelayed(r,DOUBLE_CLICK_TIME_DELTA)
+                            handler.postDelayed(runnerClicked,doubleClickTime)
                         }
                         lastClickTime = clickTime
                     }
