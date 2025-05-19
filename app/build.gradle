@@ -11,7 +11,7 @@ ext {
     startVersion = 100000000 // 100,000,000
     versionMajor = 1
     versionMinor = 0
-    versionPatch = 25
+    versionPatch = 26
 }
 
 @SuppressWarnings('GrMethodMayBeStatic')
