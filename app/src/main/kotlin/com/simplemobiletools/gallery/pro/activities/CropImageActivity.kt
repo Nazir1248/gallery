@@ -61,12 +61,24 @@ class CropImageActivity : SimpleActivity() {
 
         binding.cropImageView.setImageUriAsync(uri)
 
-        binding.tvCancel.setOnClickListener {
+        binding.tvZoomOut.setOnClickListener {
+            binding.cropImageView.zoomOut()
+        }
+
+        binding.tvZoomIn.setOnClickListener {
+            binding.cropImageView.zoomIn()
+        }
+
+        binding.llCancel.setOnClickListener {
+            closeMorePopup()
+
             onBackPressedDispatcher.onBackPressed()
         }
 
-        binding.tvSave.setOnClickListener {
+        binding.llSave.setOnClickListener {
             handleMediaManagementPrompt {
+                closeMorePopup()
+
                 ensureBackgroundThread {
                     saveAsCopy = false
                     saveImage()
@@ -79,7 +91,7 @@ class CropImageActivity : SimpleActivity() {
                 binding.llMorePopup.beGone()
             } else {
                 binding.llMorePopup.beVisible()
-                binding.llSaveAsCopy.isFocusable = true
+                binding.llSave.isFocusable = true
                 binding.menuFocusTop.isFocusableInTouchMode = true
                 binding.menuFocusTop.isFocusable = true
                 binding.menuFocusTop.requestFocus()
@@ -298,11 +310,11 @@ class CropImageActivity : SimpleActivity() {
             return false
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
-            binding.tvCancel.performClick()
+            binding.tvZoomOut.performClick()
             return false
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
-            binding.tvSave.performClick()
+            binding.tvZoomIn.performClick()
             return false
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_MENU) {
@@ -310,10 +322,10 @@ class CropImageActivity : SimpleActivity() {
                 binding.llMorePopup.beGone()
             } else {
                 binding.llMorePopup.beVisible()
-                binding.llSaveAsCopy.isFocusableInTouchMode = true
-                binding.llSaveAsCopy.isFocusable = true
-                binding.llSaveAsCopy.requestFocus()
-                binding.llSaveAsCopy.isFocusableInTouchMode = false
+                binding.llSave.isFocusableInTouchMode = true
+                binding.llSave.isFocusable = true
+                binding.llSave.requestFocus()
+                binding.llSave.isFocusableInTouchMode = false
             }
             return false
         }

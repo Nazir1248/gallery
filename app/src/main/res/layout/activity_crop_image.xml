@@ -12,11 +12,14 @@
         android:focusable="false"
         android:orientation="vertical">
 
-        <com.canhub.cropper.CropImageView
+        <com.simplemobiletools.gallery.pro.views.cropper.CropImageView
             android:id="@+id/cropImageView"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:defaultFocusHighlightEnabled="false"
             app:cropShowProgressBar="false"
             app:cropGuidelines="onTouch"
             app:cropAutoZoomEnabled="true"
@@ -49,12 +52,12 @@
                     android:orientation="horizontal">
 
                     <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                        android:id="@+id/tvCancel"
+                        android:id="@+id/tvZoomOut"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
                         android:layout_marginStart="10dp"
-                        android:text="Cancel"
+                        android:text="Zoom out"
                         android:textColor="@color/black"
                         android:textSize="16sp"
                         android:padding="10dp"
@@ -65,12 +68,12 @@
                         app:fontname="@string/font_regular" />
 
                     <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                        android:id="@+id/tvSave"
+                        android:id="@+id/tvZoomIn"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
                         android:layout_marginEnd="10dp"
-                        android:text="Save"
+                        android:text="Zoom in"
                         android:textColor="@color/black"
                         android:textSize="16sp"
                         android:padding="10dp"
@@ -156,15 +159,44 @@
                     android:id="@+id/llMenu"
                     android:layout_width="200dp"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_more_popup"
                     android:orientation="vertical">
 
                     <View
                         android:id="@+id/menuFocusTop"
                         android:layout_width="match_parent"
                         android:nextFocusUp="@id/menuFocusTop"
-                        android:nextFocusDown="@id/llSaveAsCopy"
+                        android:nextFocusDown="@id/llSave"
                         android:layout_marginTop="-1dp"
                         android:layout_height="1dp"/>
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/llSave"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:background="@drawable/more_bg_home_selector"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusUp="@id/llSave"
+                        android:nextFocusDown="@id/llSaveAsCopy"
+                        android:nextFocusLeft="@id/llSave"
+                        android:nextFocusRight="@id/llSave"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:orientation="horizontal">
+
+                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="Save"
+                            android:layout_gravity="center"
+                            android:layout_marginStart="8dp"
+                            android:textColor="@color/black"
+                            android:textSize="16sp"
+                            app:fontname="@string/font_regular"/>
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
 
                     <androidx.appcompat.widget.LinearLayoutCompat
                         android:id="@+id/llSaveAsCopy"
@@ -173,8 +205,8 @@
                         android:background="@drawable/more_bg_home_selector"
                         android:clickable="true"
                         android:focusable="true"
-                        android:nextFocusUp="@id/llSaveAsCopy"
-                        android:nextFocusDown="@id/llSaveAsCopy"
+                        android:nextFocusUp="@id/llSave"
+                        android:nextFocusDown="@id/llCancel"
                         android:nextFocusLeft="@id/llSaveAsCopy"
                         android:nextFocusRight="@id/llSaveAsCopy"
                         android:paddingStart="16dp"
@@ -186,6 +218,34 @@
                             android:layout_height="wrap_content"
                             android:includeFontPadding="false"
                             android:text="Save as copy"
+                            android:layout_gravity="center"
+                            android:layout_marginStart="8dp"
+                            android:textColor="@color/black"
+                            android:textSize="16sp"
+                            app:fontname="@string/font_regular"/>
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/llCancel"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:background="@drawable/more_bg_home_selector"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusUp="@id/llSaveAsCopy"
+                        android:nextFocusDown="@id/llCancel"
+                        android:nextFocusLeft="@id/llCancel"
+                        android:nextFocusRight="@id/llCancel"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:orientation="horizontal">
+
+                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="Cancel"
                             android:layout_gravity="center"
                             android:layout_marginStart="8dp"
                             android:textColor="@color/black"
