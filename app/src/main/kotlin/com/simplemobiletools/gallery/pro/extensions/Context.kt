@@ -241,6 +241,7 @@ fun Context.loadPng(
 ) {
     val options = RequestOptions()
             .signature(signature)
+            .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
             .placeholder(R.drawable.bg_placeholder)
             .diskCacheStrategy(DiskCacheStrategy.ALL)
@@ -292,6 +293,7 @@ fun Context.loadJpg(
 ) {
     val options = RequestOptions()
             .signature(signature)
+            .skipMemoryCache(skipMemoryCacheAtPaths?.contains(path) == true)
             .priority(Priority.LOW)
             .placeholder(R.drawable.bg_placeholder)
             .diskCacheStrategy(DiskCacheStrategy.ALL)

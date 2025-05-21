@@ -20,6 +20,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface.*
 import com.alexvasilkov.gestures.GestureController
@@ -45,10 +46,12 @@ import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.commons.helpers.isRPlus
 import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.activities.ViewPagerActivity
 import com.simplemobiletools.gallery.pro.databinding.ActivityMediumBinding
 import com.simplemobiletools.gallery.pro.databinding.PagerPhotoItemBinding
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.saveRotatedImageToFile
+import com.simplemobiletools.gallery.pro.extensions.updateDBMediaPath
 import com.simplemobiletools.gallery.pro.helpers.*
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.svg.SvgSoftwareLayerSetter
@@ -276,10 +279,13 @@ class PhotoFragment : ViewPagerFragment() {
         }
 
         mLoadZoomableViewHandler.removeCallbacksAndMessages(null)
+//        Log.e("Rotate Save : ", mCurrentRotationDegrees.toString())
 //        if (mCurrentRotationDegrees != 0) {
 //            ensureBackgroundThread {
 //                val path = mMedium.path
-//                (activity as? BaseSimpleActivity)?.saveRotatedImageToFile(path, path, mCurrentRotationDegrees, false) {}
+//                (activity as? BaseSimpleActivity)?.saveRotatedImageToFile(path, path, mCurrentRotationDegrees, false) {
+//                    Log.e("Rotate Save : ", "call")
+//                }
 //            }
 //        }
     }
@@ -675,6 +681,30 @@ class PhotoFragment : ViewPagerFragment() {
                 dataSource: DataSource,
                 isFirstResource: Boolean
             ): Boolean {
+                if(isRotate){
+                    ensureBackgroundThread {
+                        isRotate = false
+                        if(mCurrentRotationDegrees != 0){
+                            val path = mMedium.path
+                            (activity as? BaseSimpleActivity)?.saveRotatedImageToFile(path, path, mCurrentRotationDegrees, false) {
+                                (activity as? ViewPagerActivity)?.refreshRotateImage(path)
+                                activity?.runOnUiThread {
+                                    handlerRotate.removeCallbacks(runnerRotate)
+                                    mMedium.path = path
+                                    mImageOrientation = -1
+                                    rotation = 0
+                                    mCurrentRotationDegrees = 0
+                                    loadImage()
+                                    Toast.makeText(
+                                        activity,
+                                        "Image Saved Successfully",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        }
+                    }
+                }
                 //do something when picture already loaded
                 binding.ivZoomImage.background = ColorDrawable(ContextCompat.getColor(mView.context,R.color.bg_detail))
                 return false
@@ -691,7 +721,34 @@ class PhotoFragment : ViewPagerFragment() {
 //        }
     }
 
+    private var handlerRotate = Handler(Looper.getMainLooper())
+    private var runnerRotate = Runnable {
+        isRotate = false
+//        ensureBackgroundThread {
+//            if(mCurrentRotationDegrees != 0){
+//                val path = mMedium.path
+//                (activity as? BaseSimpleActivity)?.saveRotatedImageToFile(path, path, mCurrentRotationDegrees, false) {
+//                    activity?.runOnUiThread {
+//                        (activity as? ViewPagerActivity)?.refreshRotateImage(path)
+//                        mMedium.path = path
+//                        mImageOrientation = -1
+//                        rotation = 0
+//                        mCurrentRotationDegrees = 0
+//                        loadImage()
+//                        Log.e("Rotate Save : ", "call")
+//                    }
+//                }
+//            }
+//        }
+    }
+
+    var isRotate = false
     fun rotateImage(){
+
+        if(isRotate){
+            Log.e("rotateImage : ", "return")
+            return
+        }
 
         if(binding.ivZoomImage.currentZoom <= 1F){
             binding.ivZoomImage.currentZoom = 1.0f
@@ -700,14 +757,15 @@ class PhotoFragment : ViewPagerFragment() {
 //            }else{
 //                0
 //            }
-            rotation = when (rotation) {
-                0 -> 90
-                90 -> 180
-                180 -> 270
-                else -> 0
-            }
+            rotation = (rotation + 90) % 360
             mCurrentRotationDegrees = rotation
+            Log.e("rotateImage : ", "$rotation $mCurrentRotationDegrees")
+            isRotate = true
             loadImage()
+
+            handlerRotate.removeCallbacks(runnerRotate)
+            handlerRotate.postDelayed(runnerRotate,3000)
+
 //            val priority = if (mIsFragmentVisible) Priority.IMMEDIATE else Priority.NORMAL
 //            val options = RequestOptions()
 //                .signature(mMedium.getKey())

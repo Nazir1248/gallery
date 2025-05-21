@@ -1605,6 +1605,13 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
+    fun refreshRotateImage(newPath: String){
+        val intent = Intent("com.update.PATH_UPDATED")
+        intent.putExtra("refreshPath", newPath)
+        intent.putExtra("refreshMedia", true)
+        sendBroadcast(intent)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
 //        Log.e("OnKey : ", currentFocus.toString() + " 0")
 //        Log.e("OnKey", "$event")

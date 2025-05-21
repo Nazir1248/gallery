@@ -184,6 +184,12 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             if(updateMedia){
                 getMedia()
             }
+
+            val refreshMedia = intent.getBooleanExtra("refreshMedia",false)
+            val refreshPath = intent.getStringExtra("refreshPath")
+            if(refreshMedia && refreshPath != null){
+                updateRotatedImage(refreshPath)
+            }
         }
     }
 
@@ -937,6 +943,44 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
 
         mCurrAsyncTask!!.startFetching()
+    }
+
+    fun updateRotatedImage(newPath: String){
+        if (isDestroyed) {
+            return
+        }
+        ensureBackgroundThread {
+            try {
+                val file = File(newPath)
+                if (!file.exists()) {
+                    Log.e("updateRotatedImage", "File does not exist: $newPath")
+                    return@ensureBackgroundThread
+                }
+
+                runOnUiThread {
+                    val index = mMedia.indexOfFirst { it is Medium && it.path == newPath }
+                    if (index != -1 && mMedia[index] is Medium) {
+                        val oldMedium = mMedia[index] as Medium
+                        mMedia[index] = oldMedium.copy(
+                            path = newPath,
+                            name = file.name,
+                            modified = file.lastModified(),
+                            size = file.length()
+                        )
+                    }
+
+                    val adapter = getMediaAdapter()
+                    if (adapter != null) {
+                        adapter.notifyItemChanged(index)
+                        adapter.rotatedImagePaths.add(newPath)
+                        handleGridSpacing(mMedia)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("updateRotatedImage", "Error: ${e.message}")
+                e.printStackTrace()
+            }
+        }
     }
 
     private fun updateSavedImage(newPath: String, originalPath: String){

@@ -55,7 +55,7 @@ class MediaAdapter(
 
     private val config = activity.config
     private var visibleItemPaths = ArrayList<String>()
-    private var rotatedImagePaths = ArrayList<String>()
+    var rotatedImagePaths = ArrayList<String>()
     private var currentMediaHash = media.hashCode()
     private val hasOTGConnected = activity.hasOTGConnected()
 
@@ -309,6 +309,10 @@ class MediaAdapter(
                 path = path.getOTGPublicPath(context)
             }
 
+            if (path in rotatedImagePaths) {
+                Glide.with(activity).clear(mediumThumbnail)
+            }
+
 //            Glide.with(context).load(path).placeholder(R.drawable.bg_placeholder).into(medium_thumbnail)
             activity.loadImage(
                 medium.type,
@@ -321,6 +325,10 @@ class MediaAdapter(
                 medium.getKey(),
                 rotatedImagePaths
             )
+
+            if (path in rotatedImagePaths) {
+                rotatedImagePaths.remove(path)
+            }
 
             relMain.setOnKeyListener(View.OnKeyListener { v, keyCode, event ->
                 if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
