@@ -1,5 +1,6 @@
 package com.simplemobiletools.gallery.pro.activities
 
+import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
@@ -14,18 +15,24 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import com.simplemobiletools.commons.extensions.beGone
 import com.simplemobiletools.commons.extensions.beVisible
-import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
+import com.simplemobiletools.gallery.pro.R
 import com.simplemobiletools.gallery.pro.databinding.ActivityCropImageBinding
 import com.simplemobiletools.gallery.pro.extensions.getFileUriNew
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isOnSdCard
+import com.simplemobiletools.gallery.pro.helpers.IS_FOR_SET_WALLPAPER
 import com.simplemobiletools.gallery.pro.helpers.MEDIUM
+import com.simplemobiletools.gallery.pro.helpers.PATH
 import com.simplemobiletools.gallery.pro.models.Medium
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -35,6 +42,7 @@ class CropImageActivity : SimpleActivity() {
     private lateinit var binding: ActivityCropImageBinding
     private lateinit var mMedium: Medium
     private var saveAsCopy = false
+    private var isForSetWallpaper = false
     private lateinit var originalFile: File
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,6 +51,8 @@ class CropImageActivity : SimpleActivity() {
         setContentView(binding.root)
 
         binding.llMorePopup.beGone()
+
+        isForSetWallpaper = intent.getBooleanExtra(IS_FOR_SET_WALLPAPER,false)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             mMedium = intent.getSerializableExtra(MEDIUM,Medium::class.java)!!
@@ -90,8 +100,15 @@ class CropImageActivity : SimpleActivity() {
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()
             } else {
+
+                handleMoreMenuForWallpaper()
+
                 binding.llMorePopup.beVisible()
-                binding.llSave.isFocusable = true
+                if(isForSetWallpaper){
+                    binding.llSetWallpaper.isFocusable = true
+                }else{
+                    binding.llSave.isFocusable = true
+                }
                 binding.menuFocusTop.isFocusableInTouchMode = true
                 binding.menuFocusTop.isFocusable = true
                 binding.menuFocusTop.requestFocus()
@@ -107,6 +124,44 @@ class CropImageActivity : SimpleActivity() {
                     saveAsCopy = true
                     saveImage()
                 }
+            }
+        }
+
+        binding.llSetWallpaper.setOnClickListener {
+            handleMediaManagementPrompt {
+                closeMorePopup()
+
+                SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
+                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+                    activityLauncher.launch(this)
+                }
+
+//                ensureBackgroundThread {
+//                    runOnUiThread {
+//                        binding.clProgressBar.beVisible()
+//                    }
+//
+//                    try {
+//                        val imageFile = File(cacheDir, "shared_image.png")
+//
+//                        FileOutputStream(imageFile).use { out ->
+//                            binding.cropImageView.getCroppedImage()
+//                                ?.compress(Bitmap.CompressFormat.PNG, 100, out)
+//                            out.flush()
+//                        }
+//
+//                        runOnUiThread {
+//                            binding.clProgressBar.beGone()
+//
+//                            Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+//                                putExtra(PATH, Uri.fromFile(imageFile).toString())
+//                                activityLauncher.launch(this)
+//                            }
+//                        }
+//                    } catch (e: Exception) {
+//                        e.printStackTrace()
+//                    }
+//                }
             }
         }
 
@@ -132,8 +187,37 @@ class CropImageActivity : SimpleActivity() {
         })
     }
 
+    private val activityLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    )
+    { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            Toast.makeText(this, "Wallpaper set successfully", Toast.LENGTH_SHORT).show()
+            SetWallpaperActivity.imageBitmap = null
+            onBackPressedDispatcher.onBackPressed()
+        }
+    }
+
     private fun closeMorePopup() {
         binding.llMorePopup.beGone()
+    }
+
+    private fun handleMoreMenuForWallpaper(){
+        if(isForSetWallpaper){
+            binding.llSave.beGone()
+            binding.llSaveAsCopy.beGone()
+            binding.llSetWallpaper.beVisible()
+
+            binding.menuFocusTop.nextFocusUpId = R.id.menuFocusTop
+            binding.menuFocusTop.nextFocusDownId = R.id.llSetWallpaper
+        }else{
+            binding.llSave.beVisible()
+            binding.llSaveAsCopy.beVisible()
+            binding.llSetWallpaper.beGone()
+
+            binding.menuFocusTop.nextFocusUpId = R.id.menuFocusTop
+            binding.menuFocusTop.nextFocusDownId = R.id.llSave
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -321,11 +405,20 @@ class CropImageActivity : SimpleActivity() {
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()
             } else {
+                handleMoreMenuForWallpaper()
+
                 binding.llMorePopup.beVisible()
-                binding.llSave.isFocusableInTouchMode = true
-                binding.llSave.isFocusable = true
-                binding.llSave.requestFocus()
-                binding.llSave.isFocusableInTouchMode = false
+                if(isForSetWallpaper){
+                    binding.llSetWallpaper.isFocusableInTouchMode = true
+                    binding.llSetWallpaper.isFocusable = true
+                    binding.llSetWallpaper.requestFocus()
+                    binding.llSetWallpaper.isFocusableInTouchMode = false
+                }else{
+                    binding.llSave.isFocusableInTouchMode = true
+                    binding.llSave.isFocusable = true
+                    binding.llSave.requestFocus()
+                    binding.llSave.isFocusableInTouchMode = false
+                }
             }
             return false
         }

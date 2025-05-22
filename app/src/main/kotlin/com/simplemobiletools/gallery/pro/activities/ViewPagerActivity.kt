@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.database.Cursor
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -98,6 +99,7 @@ import com.simplemobiletools.gallery.pro.extensions.updateInMediaStore
 import com.simplemobiletools.gallery.pro.fragments.PhotoFragment
 import com.simplemobiletools.gallery.pro.fragments.ViewPagerFragment
 import com.simplemobiletools.gallery.pro.helpers.DefaultPageTransformer
+import com.simplemobiletools.gallery.pro.helpers.IS_FOR_SET_WALLPAPER
 import com.simplemobiletools.gallery.pro.helpers.IS_VIEW_INTENT
 import com.simplemobiletools.gallery.pro.helpers.MEDIUM
 import com.simplemobiletools.gallery.pro.helpers.PATH
@@ -659,7 +661,17 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         binding.llSetWallpaper.setOnClickListener {
             binding.llMorePopup.beGone()
 
-            setAsWallpaper(getCurrentPath())
+//            setAsWallpaper(getCurrentPath())
+
+            try {
+                Intent(this, CropImageActivity::class.java).apply {
+                    putExtra(MEDIUM, getCurrentMedium())
+                    putExtra(IS_FOR_SET_WALLPAPER, true)
+                    activityLauncher.launch(this)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
 
         binding.llBackMenu.setOnTouchListener { v, event ->
@@ -783,6 +795,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     }
 
     private fun handleMoreMenuForVideo(){
+        val mScreenWidth = Resources.getSystem().displayMetrics.widthPixels
         if(isVideo){
             val width = resources.getDimension(R.dimen.more_width_video).toInt()
             binding.llMenu.layoutParams.width = width
@@ -795,7 +808,14 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             binding.llDelete.nextFocusDownId = R.id.llDelete
         }else{
             val width = resources.getDimension(R.dimen.more_width_image).toInt()
-            binding.llMenu.layoutParams.width = width
+            val padding = resources.getDimension(R.dimen.more_bottom_padding).toInt()
+            val availableWidth = mScreenWidth - (padding * 2)
+            Log.d("handleMoreMenuForVideo : ", "$mScreenWidth $width $padding $availableWidth")
+            if(availableWidth < width){
+                binding.llMenu.layoutParams.width = availableWidth
+            }else{
+                binding.llMenu.layoutParams.width = width
+            }
 
             binding.llSetContactPhoto.beVisible()
             binding.llSetWallpaper.beVisible()

@@ -165,8 +165,6 @@
                     <View
                         android:id="@+id/menuFocusTop"
                         android:layout_width="match_parent"
-                        android:nextFocusUp="@id/menuFocusTop"
-                        android:nextFocusDown="@id/llSave"
                         android:layout_marginTop="-1dp"
                         android:layout_height="1dp"/>
 
@@ -218,6 +216,34 @@
                             android:layout_height="wrap_content"
                             android:includeFontPadding="false"
                             android:text="Save as copy"
+                            android:layout_gravity="center"
+                            android:layout_marginStart="8dp"
+                            android:textColor="@color/black"
+                            android:textSize="16sp"
+                            app:fontname="@string/font_regular"/>
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/llSetWallpaper"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:background="@drawable/more_bg_home_selector"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusUp="@id/llSetWallpaper"
+                        android:nextFocusDown="@id/llCancel"
+                        android:nextFocusLeft="@id/llSetWallpaper"
+                        android:nextFocusRight="@id/llSetWallpaper"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:orientation="horizontal">
+
+                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="Set wallpaper"
                             android:layout_gravity="center"
                             android:layout_marginStart="8dp"
                             android:textColor="@color/black"
