@@ -808,7 +808,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             binding.llDelete.nextFocusDownId = R.id.llDelete
         }else{
             val width = resources.getDimension(R.dimen.more_width_image).toInt()
-            val padding = resources.getDimension(R.dimen.more_bottom_padding).toInt()
+            val padding = resources.getDimension(R.dimen.more_width_image_padding).toInt()
             val availableWidth = mScreenWidth - (padding * 2)
             Log.d("handleMoreMenuForVideo : ", "$mScreenWidth $width $padding $availableWidth")
             if(availableWidth < width){
