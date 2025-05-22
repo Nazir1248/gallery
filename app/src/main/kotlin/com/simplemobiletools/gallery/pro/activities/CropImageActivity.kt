@@ -136,32 +136,6 @@ class CropImageActivity : SimpleActivity() {
                     activityLauncher.launch(this)
                 }
 
-//                ensureBackgroundThread {
-//                    runOnUiThread {
-//                        binding.clProgressBar.beVisible()
-//                    }
-//
-//                    try {
-//                        val imageFile = File(cacheDir, "shared_image.png")
-//
-//                        FileOutputStream(imageFile).use { out ->
-//                            binding.cropImageView.getCroppedImage()
-//                                ?.compress(Bitmap.CompressFormat.PNG, 100, out)
-//                            out.flush()
-//                        }
-//
-//                        runOnUiThread {
-//                            binding.clProgressBar.beGone()
-//
-//                            Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
-//                                putExtra(PATH, Uri.fromFile(imageFile).toString())
-//                                activityLauncher.launch(this)
-//                            }
-//                        }
-//                    } catch (e: Exception) {
-//                        e.printStackTrace()
-//                    }
-//                }
             }
         }
 

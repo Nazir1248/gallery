@@ -3,9 +3,6 @@ package com.simplemobiletools.gallery.pro.activities
 import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -16,15 +13,12 @@ import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.gallery.pro.databinding.ActivitySetWallpaperBinding
-import com.simplemobiletools.gallery.pro.helpers.PATH
-import java.io.File
 import java.io.IOException
 
 
 class SetWallpaperActivity : SimpleActivity() {
 
     private lateinit var binding: ActivitySetWallpaperBinding
-    private var imageFile: File? = null
 
     companion object {
         var imageBitmap: Bitmap? = null
@@ -40,19 +34,6 @@ class SetWallpaperActivity : SimpleActivity() {
                 View.SYSTEM_UI_FLAG_FULLSCREEN
                         or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 )
-
-//        val imageUriString = intent.getStringExtra(PATH)
-//        if (imageUriString != null) {
-//            val uri = Uri.parse(imageUriString)
-//            imageFile = File(uri.path ?: "")
-//
-//            val inputStream = contentResolver.openInputStream(uri) ?: imageFile!!.inputStream()
-//            imageBitmap = BitmapFactory.decodeStream(inputStream)
-//            binding.ivImage.setImageBitmap(imageBitmap)
-//            inputStream.close()
-//
-//            // imageFile?.delete()
-//        }
 
         if(imageBitmap != null){
             binding.ivImage.setImageBitmap(imageBitmap)
