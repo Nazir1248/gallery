@@ -3,6 +3,7 @@ package com.simplemobiletools.gallery.pro.activities
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.media.ExifInterface
 import android.media.MediaScannerConnection
@@ -10,12 +11,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore.MediaColumns
+import android.util.DisplayMetrics
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import com.google.common.math.IntMath.gcd
 import com.simplemobiletools.commons.extensions.beGone
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.isVisible
@@ -27,12 +30,7 @@ import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isOnSdCard
 import com.simplemobiletools.gallery.pro.helpers.IS_FOR_SET_WALLPAPER
 import com.simplemobiletools.gallery.pro.helpers.MEDIUM
-import com.simplemobiletools.gallery.pro.helpers.PATH
 import com.simplemobiletools.gallery.pro.models.Medium
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -68,6 +66,20 @@ class CropImageActivity : SimpleActivity() {
         val uri = Uri.fromFile(file)
 
         Log.e("CropImageActivity: ",uri.toString())
+
+        if(isForSetWallpaper){
+            val displayMetrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getMetrics(displayMetrics)
+            val screenWidth = displayMetrics.widthPixels
+            val screenHeight = displayMetrics.heightPixels
+            val gcdValue = gcd(screenWidth, screenHeight)
+            val aspectX = screenWidth / gcdValue
+            val aspectY = screenHeight / gcdValue
+
+            binding.cropImageView.setFixedAspectRatio(true)
+            binding.cropImageView.setAspectRatio(aspectX,aspectY)
+        }
 
         binding.cropImageView.setImageUriAsync(uri)
 
