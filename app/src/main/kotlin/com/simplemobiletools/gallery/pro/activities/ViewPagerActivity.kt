@@ -282,10 +282,10 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun initBottomActionsLayout() {
         binding.relBottomBar.layoutParams.height = resources.getDimension(R.dimen.bottom_actions_height).toInt() + navigationBarHeight
 
-        val rightMargin = resources.getDimension(R.dimen.more_bottom_padding).toInt()
+//        val rightMargin = resources.getDimension(R.dimen.more_bottom_padding).toInt()
         val bottomMargin = resources.getDimension(R.dimen.bottom_actions_height).toInt() + resources.getDimension(R.dimen.more_bottom_padding).toInt() + navigationBarHeight
 
-        binding.llMenuSet.setPadding(0,0,rightMargin,bottomMargin)
+        binding.llMenuSet.setPadding(0,0,0,bottomMargin)
     }
 
     private fun setupBlurView() {
@@ -748,9 +748,9 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
     private fun updateRenameBackViewPadding(isUpdate: Boolean, updatePadding: Int){
         val padding = resources.getDimension(R.dimen.back_view_padding).toInt()
         if(isUpdate){
-            binding.renameDialog.relRenameBack.setPadding(padding,padding,padding,updatePadding + 20)
+            binding.renameDialog.shadowContentView.setPadding(padding,padding,padding,updatePadding + 20)
         }else{
-            binding.renameDialog.relRenameBack.setPadding(padding)
+            binding.renameDialog.shadowContentView.setPadding(padding)
         }
     }
 

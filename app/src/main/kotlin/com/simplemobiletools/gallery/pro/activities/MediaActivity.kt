@@ -1445,9 +1445,9 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
     private fun updateRenameBackViewPadding(isUpdate: Boolean, updatePadding: Int){
         val padding = resources.getDimension(R.dimen.back_view_padding).toInt()
         if(isUpdate){
-            binding.renameDialog.relRenameBack.setPadding(padding,padding,padding,updatePadding + 20)
+            binding.renameDialog.shadowContentView.setPadding(padding,padding,padding,updatePadding + 20)
         }else{
-            binding.renameDialog.relRenameBack.setPadding(padding)
+            binding.renameDialog.shadowContentView.setPadding(padding)
         }
     }
 

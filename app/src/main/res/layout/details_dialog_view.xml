@@ -24,132 +24,249 @@
 
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp">
+        android:layout_height="match_parent">
 
-        <androidx.appcompat.widget.LinearLayoutCompat
+        <net.orandja.shadowlayout.ShadowLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:background="@drawable/bg_detail_main"
-            android:clickable="true"
-            android:focusable="false"
-            android:orientation="vertical">
+            android:padding="16dp"
+            app:shadow_color="#40000000"
+            app:shadow_downscale="2.56"
+            app:shadow_radius="16"
+            app:shadow_x_shift="0dp"
+            app:shadow_y_shift="0dp"
+            app:shadow_with_color="false"
+            app:shadow_with_content="true"
+            app:shadow_with_css_scale="false"
+            app:shadow_with_dpi_scale="true">
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_detail_main"
                 android:clickable="true"
                 android:focusable="false"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:orientation="vertical">
 
-                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="14dp"
-                    android:gravity="center"
-                    android:text="Details"
-                    android:textColor="@color/black"
-                    android:textSize="16sp"
-                    app:fontname="@string/font_medium" />
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <com.simplemobiletools.gallery.pro.Util.NonFocusingScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scrollbars="none"
-                    android:focusable="false">
-
-                    <androidx.appcompat.widget.LinearLayoutCompat
+                    <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:clickable="true"
-                        android:focusable="false"
-                        android:orientation="vertical">
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="14dp"
+                        android:gravity="center"
+                        android:text="Details"
+                        android:textColor="@color/black"
+                        android:textSize="16sp"
+                        app:fontname="@string/font_medium" />
+
+                    <com.simplemobiletools.gallery.pro.Util.NonFocusingScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scrollbars="none"
+                        android:focusable="false">
 
                         <androidx.appcompat.widget.LinearLayoutCompat
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="false"
+                            android:orientation="vertical">
 
-                            <androidx.cardview.widget.CardView
-                                android:layout_width="53dp"
-                                android:layout_height="53dp"
-                                android:layout_marginStart="5dp"
-                                android:layout_marginTop="5dp"
-                                android:layout_marginEnd="5dp"
-                                android:layout_marginBottom="5dp"
-                                app:cardCornerRadius="15dp">
+                            <androidx.appcompat.widget.LinearLayoutCompat
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
 
-                                <com.simplemobiletools.commons.views.MySquareImageView
-                                    android:id="@+id/medium_thumbnail"
+                                <androidx.cardview.widget.CardView
+                                    android:layout_width="53dp"
+                                    android:layout_height="53dp"
+                                    android:layout_marginStart="5dp"
+                                    android:layout_marginTop="5dp"
+                                    android:layout_marginEnd="5dp"
+                                    android:layout_marginBottom="5dp"
+                                    app:cardCornerRadius="15dp">
+
+                                    <com.simplemobiletools.commons.views.MySquareImageView
+                                        android:id="@+id/medium_thumbnail"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:scaleType="centerCrop" />
+                                </androidx.cardview.widget.CardView>
+
+                                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                    android:id="@+id/tvIvName"
                                     android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:scaleType="centerCrop" />
-                            </androidx.cardview.widget.CardView>
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_vertical"
+                                    android:layout_marginStart="5dp"
+                                    android:gravity="center_vertical"
+                                    android:text="Details"
+                                    android:textColor="@color/black"
+                                    android:textSize="16sp"
+                                    app:fontname="@string/font_regular" />
+
+                            </androidx.appcompat.widget.LinearLayoutCompat>
 
                             <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                                android:id="@+id/tvIvName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical"
+                                android:text="Size"
+                                android:textColor="@color/black_50"
+                                android:textSize="12sp"
+                                app:fontname="@string/font_regular" />
+
+                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                android:id="@+id/tvSize"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center_vertical"
                                 android:layout_marginStart="5dp"
                                 android:gravity="center_vertical"
-                                android:text="Details"
                                 android:textColor="@color/black"
                                 android:textSize="16sp"
-                                app:fontname="@string/font_regular" />
+                                app:fontname="@string/font_regular"
+                                tools:text="Details" />
 
-                        </androidx.appcompat.widget.LinearLayoutCompat>
+                            <androidx.appcompat.widget.LinearLayoutCompat
+                                android:id="@+id/llDuration"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginTop="10dp"
+                                android:orientation="vertical">
 
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginTop="10dp"
-                            android:gravity="center_vertical"
-                            android:text="Size"
-                            android:textColor="@color/black_50"
-                            android:textSize="12sp"
-                            app:fontname="@string/font_regular" />
+                                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_vertical"
+                                    android:gravity="center_vertical"
+                                    android:text="Duration"
+                                    android:textColor="@color/black_50"
+                                    android:textSize="12sp"
+                                    app:fontname="@string/font_regular" />
 
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:id="@+id/tvSize"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:gravity="center_vertical"
-                            android:textColor="@color/black"
-                            android:textSize="16sp"
-                            app:fontname="@string/font_regular"
-                            tools:text="Details" />
+                                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                    android:id="@+id/tvDuration"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_vertical"
+                                    android:gravity="center_vertical"
+                                    android:textColor="@color/black"
+                                    android:textSize="16sp"
+                                    app:fontname="@string/font_regular"
+                                    tools:text="Details" />
 
-                        <androidx.appcompat.widget.LinearLayoutCompat
-                            android:id="@+id/llDuration"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginTop="10dp"
-                            android:orientation="vertical">
+                            </androidx.appcompat.widget.LinearLayoutCompat>
 
                             <com.simplemobiletools.gallery.pro.views.CustomFontTextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center_vertical"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginTop="10dp"
                                 android:gravity="center_vertical"
-                                android:text="Duration"
+                                android:text="Resolution"
                                 android:textColor="@color/black_50"
                                 android:textSize="12sp"
                                 app:fontname="@string/font_regular" />
 
                             <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                                android:id="@+id/tvDuration"
+                                android:id="@+id/tvResolution"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center_vertical"
+                                android:layout_marginStart="5dp"
+                                android:gravity="center_vertical"
+                                android:textColor="@color/black"
+                                android:textSize="16sp"
+                                app:fontname="@string/font_regular"
+                                tools:text="Details" />
+
+                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical"
+                                android:text="Date"
+                                android:textColor="@color/black_50"
+                                android:textSize="12sp"
+                                app:fontname="@string/font_regular" />
+
+                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                android:id="@+id/tvLastModified"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:layout_marginStart="5dp"
+                                android:gravity="center_vertical"
+                                android:textColor="@color/black"
+                                android:textSize="16sp"
+                                app:fontname="@string/font_regular"
+                                tools:text="Details" />
+
+                            <androidx.appcompat.widget.LinearLayoutCompat
+                                android:id="@+id/llLocation"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginTop="10dp"
+                                android:orientation="vertical">
+
+                                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_vertical"
+                                    android:gravity="center_vertical"
+                                    android:text="Location"
+                                    android:textColor="@color/black_50"
+                                    android:textSize="12sp"
+                                    app:fontname="@string/font_regular" />
+
+                                <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                    android:id="@+id/tvLocation"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_vertical"
+                                    android:gravity="center_vertical"
+                                    android:textColor="@color/black"
+                                    android:textSize="16sp"
+                                    app:fontname="@string/font_regular"
+                                    tools:text="Details" />
+
+                            </androidx.appcompat.widget.LinearLayoutCompat>
+
+                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical"
+                                android:text="Path"
+                                android:textColor="@color/black_50"
+                                android:textSize="12sp"
+                                app:fontname="@string/font_regular" />
+
+                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                                android:id="@+id/tvPath"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:layout_marginStart="5dp"
                                 android:gravity="center_vertical"
                                 android:textColor="@color/black"
                                 android:textSize="16sp"
@@ -158,116 +275,13 @@
 
                         </androidx.appcompat.widget.LinearLayoutCompat>
 
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginTop="10dp"
-                            android:gravity="center_vertical"
-                            android:text="Resolution"
-                            android:textColor="@color/black_50"
-                            android:textSize="12sp"
-                            app:fontname="@string/font_regular" />
+                    </com.simplemobiletools.gallery.pro.Util.NonFocusingScrollView>
 
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:id="@+id/tvResolution"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:gravity="center_vertical"
-                            android:textColor="@color/black"
-                            android:textSize="16sp"
-                            app:fontname="@string/font_regular"
-                            tools:text="Details" />
-
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginTop="10dp"
-                            android:gravity="center_vertical"
-                            android:text="Date"
-                            android:textColor="@color/black_50"
-                            android:textSize="12sp"
-                            app:fontname="@string/font_regular" />
-
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:id="@+id/tvLastModified"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:gravity="center_vertical"
-                            android:textColor="@color/black"
-                            android:textSize="16sp"
-                            app:fontname="@string/font_regular"
-                            tools:text="Details" />
-
-                        <androidx.appcompat.widget.LinearLayoutCompat
-                            android:id="@+id/llLocation"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginTop="10dp"
-                            android:orientation="vertical">
-
-                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center_vertical"
-                                android:gravity="center_vertical"
-                                android:text="Location"
-                                android:textColor="@color/black_50"
-                                android:textSize="12sp"
-                                app:fontname="@string/font_regular" />
-
-                            <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                                android:id="@+id/tvLocation"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center_vertical"
-                                android:gravity="center_vertical"
-                                android:textColor="@color/black"
-                                android:textSize="16sp"
-                                app:fontname="@string/font_regular"
-                                tools:text="Details" />
-
-                        </androidx.appcompat.widget.LinearLayoutCompat>
-
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginTop="10dp"
-                            android:gravity="center_vertical"
-                            android:text="Path"
-                            android:textColor="@color/black_50"
-                            android:textSize="12sp"
-                            app:fontname="@string/font_regular" />
-
-                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
-                            android:id="@+id/tvPath"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginStart="5dp"
-                            android:gravity="center_vertical"
-                            android:textColor="@color/black"
-                            android:textSize="16sp"
-                            app:fontname="@string/font_regular"
-                            tools:text="Details" />
-
-                    </androidx.appcompat.widget.LinearLayoutCompat>
-
-                </com.simplemobiletools.gallery.pro.Util.NonFocusingScrollView>
+                </androidx.appcompat.widget.LinearLayoutCompat>
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-        </androidx.appcompat.widget.LinearLayoutCompat>
+        </net.orandja.shadowlayout.ShadowLayout>
 
     </RelativeLayout>
 

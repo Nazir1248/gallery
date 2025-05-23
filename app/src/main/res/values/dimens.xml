@@ -28,8 +28,8 @@
     <dimen name="lock_padding">30dp</dimen>
     <dimen name="sample_thumbnail_size">180dp</dimen>
     <dimen name="thumb_margin">5dp</dimen>
-    <dimen name="back_view_padding">24dp</dimen>
-    <dimen name="more_width_image_padding">22dp</dimen>
+    <dimen name="back_view_padding">16dp</dimen>
+    <dimen name="more_width_image_padding">16dp</dimen>
     <dimen name="more_width_image">280dp</dimen>
     <dimen name="more_width_video">190dp</dimen>
 </resources>
