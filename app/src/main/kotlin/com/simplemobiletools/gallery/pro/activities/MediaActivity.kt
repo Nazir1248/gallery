@@ -80,6 +80,8 @@ import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.deleteDBPath
 import com.simplemobiletools.gallery.pro.extensions.deleteFromMediaStorePath
 import com.simplemobiletools.gallery.pro.extensions.getCachedMedia
+import com.simplemobiletools.gallery.pro.extensions.getNavigationBarHeight
+import com.simplemobiletools.gallery.pro.extensions.getStatusBarHeight
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
 import com.simplemobiletools.gallery.pro.extensions.loadImage
@@ -1667,36 +1669,6 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
             return mMedia.getOrNull(position) is ThumbnailSection
         }
         return false
-    }
-
-    private fun getStatusBarHeight(activity: AppCompatActivity): Int {
-        val windowInsets = activity.window.decorView.rootWindowInsets
-        return if (windowInsets != null) {
-            val insets = WindowInsetsCompat.toWindowInsetsCompat(windowInsets)
-            insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-        } else {
-            val resourceId = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
-            if (resourceId > 0) {
-                activity.resources.getDimensionPixelSize(resourceId)
-            } else {
-                0
-            }
-        }
-    }
-
-    private fun getNavigationBarHeight(activity: AppCompatActivity): Int {
-        val windowInsets = activity.window.decorView.rootWindowInsets
-        return if (windowInsets != null) {
-            val insets = WindowInsetsCompat.toWindowInsetsCompat(windowInsets)
-            insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-        } else {
-            val resourceId = activity.resources.getIdentifier("navigation_bar_height", "dimen", "android")
-            if (resourceId > 0) {
-                activity.resources.getDimensionPixelSize(resourceId)
-            } else {
-                0
-            }
-        }
     }
 
     private fun checkMediaManagementAndRename(newName: String) {

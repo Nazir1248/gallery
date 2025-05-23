@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.ExifInterface
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -18,14 +19,19 @@ import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.common.math.IntMath.gcd
 import com.simplemobiletools.commons.extensions.beGone
 import com.simplemobiletools.commons.extensions.beVisible
 import com.simplemobiletools.commons.extensions.isVisible
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.gallery.pro.R
+import com.simplemobiletools.gallery.pro.activities.SetWallpaperActivity.WallpaperType
 import com.simplemobiletools.gallery.pro.databinding.ActivityCropImageBinding
 import com.simplemobiletools.gallery.pro.extensions.getFileUriNew
+import com.simplemobiletools.gallery.pro.extensions.getNavigationBarHeight
+import com.simplemobiletools.gallery.pro.extensions.getStatusBarHeight
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isOnSdCard
 import com.simplemobiletools.gallery.pro.helpers.IS_FOR_SET_WALLPAPER
@@ -139,16 +145,99 @@ class CropImageActivity : SimpleActivity() {
             }
         }
 
-        binding.llSetWallpaper.setOnClickListener {
-            handleMediaManagementPrompt {
+//        binding.llSetWallpaper.setOnClickListener {
+//            handleMediaManagementPrompt {
+//                closeMorePopup()
+//
+//                SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
+//                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+//                    activityLauncher.launch(this)
+//                }
+//
+//            }
+//        }
+
+        binding.llSetWallpaper.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN &&
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
                 closeMorePopup()
 
+                addFitWindows()
+
+                binding.relSWMenu.beVisible()
+                binding.llHomeLockScreen.isFocusableInTouchMode = true
+                binding.llHomeLockScreen.isFocusable = true
+                binding.llHomeLockScreen.requestFocus()
+                binding.llHomeLockScreen.isFocusableInTouchMode = false
+
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.llSetWallpaper.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                closeMorePopup()
+
+                addFitWindows()
+
+                binding.relSWMenu.beVisible()
+                binding.llHomeLockScreen.isFocusable = true
+                binding.llSWMenuFocusTop.isFocusableInTouchMode = true
+                binding.llSWMenuFocusTop.isFocusable = true
+                binding.llSWMenuFocusTop.requestFocus()
+                binding.llSWMenuFocusTop.isFocusableInTouchMode = false
+
+            }
+            return@setOnTouchListener false
+        }
+
+        binding.llHomeLockScreen.setOnClickListener {
+            handleMediaManagementPrompt {
+                closeSetWallpaperPopup()
+
                 SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
+                SetWallpaperActivity.wallpaperType = WallpaperType.BOTH
                 Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
                     activityLauncher.launch(this)
                 }
 
             }
+        }
+
+        binding.llHomeScreen.setOnClickListener {
+            handleMediaManagementPrompt {
+                closeSetWallpaperPopup()
+
+                SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
+                SetWallpaperActivity.wallpaperType = WallpaperType.HOME
+                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+                    activityLauncher.launch(this)
+                }
+
+            }
+        }
+
+        binding.llLockScreen.setOnClickListener {
+            handleMediaManagementPrompt {
+                closeSetWallpaperPopup()
+
+                SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
+                SetWallpaperActivity.wallpaperType = WallpaperType.LOCK
+                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+                    activityLauncher.launch(this)
+                }
+
+            }
+        }
+
+        binding.llSWMenuBack.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+            } else if (event.action == MotionEvent.ACTION_DOWN) {
+                closeSetWallpaperPopup()
+            }
+            return@setOnTouchListener false
         }
 
         binding.llBackMenu.setOnTouchListener { v, event ->
@@ -163,6 +252,8 @@ class CropImageActivity : SimpleActivity() {
             override fun handleOnBackPressed() {
                 if(binding.llMorePopup.isVisible()){
                     closeMorePopup()
+                }else if(binding.relSWMenu.isVisible()){
+                    closeSetWallpaperPopup()
                 }else{
                     if(binding.clProgressBar.isVisible()){
                         return
@@ -171,6 +262,34 @@ class CropImageActivity : SimpleActivity() {
                 }
             }
         })
+    }
+
+    private fun refreshWindows(){
+//      when show navigation bar for add this line but when once hide navigation and tap anywhere to not working onClickListener so
+        val windowInsetsController =
+            WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        window.decorView.setOnApplyWindowInsetsListener { view, windowInsets ->
+            view.onApplyWindowInsets(windowInsets)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun addFitWindows(){
+        window.navigationBarColor = Color.TRANSPARENT
+        window.statusBarColor = Color.TRANSPARENT
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding.cropImageView.setPadding(0, getStatusBarHeight(this),0,0)
+        binding.clBottomBar.setPadding(0,0,0, getNavigationBarHeight(this))
+    }
+
+    private fun removeFitWindow(){
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        binding.cropImageView.setPadding(0,0,0,0)
+        binding.clBottomBar.setPadding(0,0,0,0)
     }
 
     private val activityLauncher = registerForActivityResult(
@@ -182,6 +301,12 @@ class CropImageActivity : SimpleActivity() {
             SetWallpaperActivity.imageBitmap = null
             onBackPressedDispatcher.onBackPressed()
         }
+    }
+
+    private fun closeSetWallpaperPopup() {
+        removeFitWindow()
+
+        binding.relSWMenu.beGone()
     }
 
     private fun closeMorePopup() {
@@ -356,6 +481,8 @@ class CropImageActivity : SimpleActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        refreshWindows()
     }
 
     override fun onPause() {
@@ -380,14 +507,23 @@ class CropImageActivity : SimpleActivity() {
             return false
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+            if(binding.relSWMenu.isVisible() || binding.llMorePopup.isVisible()){
+                return false
+            }
             binding.tvZoomOut.performClick()
             return false
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+            if(binding.relSWMenu.isVisible() || binding.llMorePopup.isVisible()){
+                return false
+            }
             binding.tvZoomIn.performClick()
             return false
         }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_MENU) {
+            if(binding.relSWMenu.isVisible()){
+                return false
+            }
             if (binding.llMorePopup.isVisible()) {
                 binding.llMorePopup.beGone()
             } else {

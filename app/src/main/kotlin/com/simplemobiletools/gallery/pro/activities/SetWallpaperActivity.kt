@@ -22,6 +22,7 @@ class SetWallpaperActivity : SimpleActivity() {
 
     companion object {
         var imageBitmap: Bitmap? = null
+        var wallpaperType: WallpaperType = WallpaperType.BOTH
     }
 
     @Suppress("DEPRECATION")
@@ -40,7 +41,9 @@ class SetWallpaperActivity : SimpleActivity() {
         }
 
         binding.tvSetWallpaper.setOnClickListener {
-            showWallpaperOptionsDialog()
+//            showWallpaperOptionsDialog()
+
+            setWallpaper(wallpaperType)
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -65,7 +68,7 @@ class SetWallpaperActivity : SimpleActivity() {
             .show()
     }
 
-    private enum class WallpaperType {
+    enum class WallpaperType {
         HOME, LOCK, BOTH
     }
 

@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowInsetsCompat
 import androidx.exifinterface.media.ExifInterface
 import com.bumptech.glide.Glide
 import com.simplemobiletools.commons.activities.BaseSimpleActivity
@@ -419,5 +420,35 @@ fun BaseSimpleActivity.movePathsInRecycleBin(paths: ArrayList<String>, callback:
             }
         }
         callback?.invoke(pathsCnt == 0)
+    }
+}
+
+fun getStatusBarHeight(activity: AppCompatActivity): Int {
+    val windowInsets = activity.window.decorView.rootWindowInsets
+    return if (windowInsets != null) {
+        val insets = WindowInsetsCompat.toWindowInsetsCompat(windowInsets)
+        insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+    } else {
+        val resourceId = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (resourceId > 0) {
+            activity.resources.getDimensionPixelSize(resourceId)
+        } else {
+            0
+        }
+    }
+}
+
+fun getNavigationBarHeight(activity: AppCompatActivity): Int {
+    val windowInsets = activity.window.decorView.rootWindowInsets
+    return if (windowInsets != null) {
+        val insets = WindowInsetsCompat.toWindowInsetsCompat(windowInsets)
+        insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+    } else {
+        val resourceId = activity.resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        if (resourceId > 0) {
+            activity.resources.getDimensionPixelSize(resourceId)
+        } else {
+            0
+        }
     }
 }

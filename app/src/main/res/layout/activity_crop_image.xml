@@ -288,6 +288,152 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <RelativeLayout
+        android:id="@+id/relSWMenu"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="false"
+        android:layout_centerInParent="true">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#0D000000"/>
+
+        <com.github.mmin18.widget.RealtimeBlurView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:realtimeDownsampleFactor="1"
+            app:realtimeBlurRadius="15dp"
+            app:realtimeOverlayColor="#33FFFFFF"/>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/llSWMenuBack"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_centerInParent="true">
+
+            <net.orandja.shadowlayout.ShadowLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="16dp"
+                app:shadow_color="#40000000"
+                app:shadow_downscale="1"
+                app:shadow_radius="16"
+                app:shadow_with_color="false"
+                app:shadow_with_content="true"
+                app:shadow_with_css_scale="false"
+                app:shadow_with_dpi_scale="true">
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:layout_width="220dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_lp_menu">
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/llSWMenuFocusTop"
+                        android:layout_width="match_parent"
+                        android:nextFocusLeft="@id/llSWMenuFocusTop"
+                        android:nextFocusRight="@id/llSWMenuFocusTop"
+                        android:nextFocusUp="@id/llSWMenuFocusTop"
+                        android:nextFocusDown="@id/llHomeLockScreen"
+                        android:layout_marginTop="-1dp"
+                        android:layout_height="1dp"/>
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/llHomeLockScreen"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/llHomeLockScreen"
+                        android:nextFocusRight="@id/llHomeLockScreen"
+                        android:nextFocusUp="@id/llHomeLockScreen"
+                        android:nextFocusDown="@id/llHomeScreen"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:background="@drawable/bg_lp_menu_item">
+
+                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="Home &amp; lock screen"
+                            android:layout_gravity="center"
+                            android:textColor="@color/black"
+                            android:textSize="16sp"
+                            app:fontname="@string/font_regular"/>
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/llHomeScreen"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/llHomeScreen"
+                        android:nextFocusRight="@id/llHomeScreen"
+                        android:nextFocusUp="@id/llHomeLockScreen"
+                        android:nextFocusDown="@id/llLockScreen"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:background="@drawable/bg_lp_menu_item">
+
+                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="Home screen"
+                            android:layout_gravity="center"
+                            android:textColor="@color/black"
+                            android:textSize="16sp"
+                            app:fontname="@string/font_regular"/>
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
+
+                    <androidx.appcompat.widget.LinearLayoutCompat
+                        android:id="@+id/llLockScreen"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/llLockScreen"
+                        android:nextFocusRight="@id/llLockScreen"
+                        android:nextFocusDown="@id/llLockScreen"
+                        android:nextFocusUp="@id/llHomeScreen"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:background="@drawable/bg_lp_menu_item">
+
+                        <com.simplemobiletools.gallery.pro.views.CustomFontTextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="Lock screen"
+                            android:layout_gravity="center"
+                            android:textColor="@color/black"
+                            android:textSize="16sp"
+                            app:fontname="@string/font_regular"/>
+
+                    </androidx.appcompat.widget.LinearLayoutCompat>
+
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+            </net.orandja.shadowlayout.ShadowLayout>
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+    </RelativeLayout>
+
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/clProgressBar"
         android:layout_width="match_parent"
