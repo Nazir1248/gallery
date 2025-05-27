@@ -1,6 +1,7 @@
 package com.simplemobiletools.gallery.pro.activities
 
 import android.app.Activity
+import android.app.WallpaperManager
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Resources
@@ -39,6 +40,7 @@ import com.simplemobiletools.gallery.pro.helpers.MEDIUM
 import com.simplemobiletools.gallery.pro.models.Medium
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 
 
 class CropImageActivity : SimpleActivity() {
@@ -199,9 +201,10 @@ class CropImageActivity : SimpleActivity() {
 
                 SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
                 SetWallpaperActivity.wallpaperType = WallpaperType.BOTH
-                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
-                    activityLauncher.launch(this)
-                }
+//                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+//                    activityLauncher.launch(this)
+//                }
+                setWallpaper(SetWallpaperActivity.wallpaperType)
 
             }
         }
@@ -212,9 +215,10 @@ class CropImageActivity : SimpleActivity() {
 
                 SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
                 SetWallpaperActivity.wallpaperType = WallpaperType.HOME
-                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
-                    activityLauncher.launch(this)
-                }
+//                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+//                    activityLauncher.launch(this)
+//                }
+                setWallpaper(SetWallpaperActivity.wallpaperType)
 
             }
         }
@@ -225,9 +229,10 @@ class CropImageActivity : SimpleActivity() {
 
                 SetWallpaperActivity.imageBitmap = binding.cropImageView.getCroppedImage()
                 SetWallpaperActivity.wallpaperType = WallpaperType.LOCK
-                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
-                    activityLauncher.launch(this)
-                }
+//                Intent(this@CropImageActivity, SetWallpaperActivity::class.java).apply {
+//                    activityLauncher.launch(this)
+//                }
+                setWallpaper(SetWallpaperActivity.wallpaperType)
 
             }
         }
@@ -292,14 +297,54 @@ class CropImageActivity : SimpleActivity() {
         binding.clBottomBar.setPadding(0,0,0,0)
     }
 
-    private val activityLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    )
-    { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            Toast.makeText(this, "Wallpaper set successfully", Toast.LENGTH_SHORT).show()
-            SetWallpaperActivity.imageBitmap = null
-            onBackPressedDispatcher.onBackPressed()
+//    private val activityLauncher = registerForActivityResult(
+//        ActivityResultContracts.StartActivityForResult()
+//    )
+//    { result ->
+//        if (result.resultCode == Activity.RESULT_OK) {
+//            Toast.makeText(this, "Wallpaper set successfully", Toast.LENGTH_SHORT).show()
+//            SetWallpaperActivity.imageBitmap = null
+//            onBackPressedDispatcher.onBackPressed()
+//        }
+//    }
+
+    private fun setWallpaper(type: WallpaperType) {
+        SetWallpaperActivity.imageBitmap?.let { bitmap ->
+            ensureBackgroundThread {
+                try {
+                    runOnUiThread {
+                        binding.clProgressBar.beVisible()
+                    }
+                    val wallpaperManager = WallpaperManager.getInstance(this)
+
+                    when (type) {
+                        WallpaperType.HOME -> {
+                            wallpaperManager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+                        }
+                        WallpaperType.LOCK -> {
+                            wallpaperManager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+                        }
+                        WallpaperType.BOTH -> {
+                            wallpaperManager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
+                        }
+                    }
+
+                    runOnUiThread {
+                        binding.clProgressBar.beGone()
+                        Toast.makeText(this, "Wallpaper set successfully", Toast.LENGTH_SHORT).show()
+                        SetWallpaperActivity.imageBitmap = null
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+
+                } catch (e: IOException) {
+                    runOnUiThread {
+                        binding.clProgressBar.beGone()
+                        Toast.makeText(this@CropImageActivity, "Failed to set wallpaper", Toast.LENGTH_SHORT).show()
+                        SetWallpaperActivity.imageBitmap = null
+                    }
+                    e.printStackTrace()
+                }
+            }
         }
     }
 
