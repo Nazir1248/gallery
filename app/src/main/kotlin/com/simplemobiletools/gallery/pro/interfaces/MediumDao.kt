@@ -59,4 +59,8 @@ interface MediumDao {
 
     @Query("DELETE FROM media")
     fun deleteAll()
+
+    @Query("UPDATE media SET last_modified = :timestamp, date_taken = :timestamp WHERE full_path = :path COLLATE NOCASE")
+    fun updateMediumDate(path: String, timestamp: Long)
+
 }

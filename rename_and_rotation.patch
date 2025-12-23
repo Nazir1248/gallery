@@ -1,0 +1,219 @@
+Subject: [PATCH] rename_and_rotation
+---
+Index: app/src/main/kotlin/com/simplemobiletools/gallery/pro/activities/ViewPagerActivity.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/kotlin/com/simplemobiletools/gallery/pro/activities/ViewPagerActivity.kt b/app/src/main/kotlin/com/simplemobiletools/gallery/pro/activities/ViewPagerActivity.kt
+--- a/app/src/main/kotlin/com/simplemobiletools/gallery/pro/activities/ViewPagerActivity.kt	(revision 3ee0fd2c6e5dc3905c75021e6f3357fe7ffdcaaa)
++++ b/app/src/main/kotlin/com/simplemobiletools/gallery/pro/activities/ViewPagerActivity.kt	(date 1766119938510)
+@@ -4,6 +4,8 @@
+ import android.animation.ValueAnimator
+ import android.annotation.SuppressLint
+ import android.app.Activity
++import android.content.ContentUris
++import android.content.ContentValues
+ import android.content.Context
+ import android.content.Intent
+ import android.content.pm.ActivityInfo
+@@ -12,6 +14,7 @@
+ import android.database.Cursor
+ import android.graphics.Color
+ import android.graphics.drawable.ColorDrawable
++import android.net.Uri
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.Handler
+@@ -43,6 +46,7 @@
+ import com.simplemobiletools.commons.extensions.formatAsResolution
+ import com.simplemobiletools.commons.extensions.formatSize
+ import com.simplemobiletools.commons.extensions.getDoesFilePathExist
++import com.simplemobiletools.commons.extensions.getFileUri
+ import com.simplemobiletools.commons.extensions.getFilenameFromPath
+ import com.simplemobiletools.commons.extensions.getIsPathDirectory
+ import com.simplemobiletools.commons.extensions.getLongValue
+@@ -54,6 +58,7 @@
+ import com.simplemobiletools.commons.extensions.hideKeyboard
+ import com.simplemobiletools.commons.extensions.isGif
+ import com.simplemobiletools.commons.extensions.isGone
++import com.simplemobiletools.commons.extensions.isImageFast
+ import com.simplemobiletools.commons.extensions.isMediaFile
+ import com.simplemobiletools.commons.extensions.isPortrait
+ import com.simplemobiletools.commons.extensions.isRawFast
+@@ -82,13 +87,16 @@
+ import com.simplemobiletools.gallery.pro.Util.Blur.RenderEffectBlur
+ import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
+ import com.simplemobiletools.gallery.pro.Util.CountryLocator
++import com.simplemobiletools.gallery.pro.activities.MediaActivity.Companion.mMedia
+ import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
+ import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
+ import com.simplemobiletools.gallery.pro.databinding.ActivityMediumBinding
+ import com.simplemobiletools.gallery.pro.extensions.config
++import com.simplemobiletools.gallery.pro.extensions.deleteDBPath
+ import com.simplemobiletools.gallery.pro.extensions.deleteFromMediaStorePath
+ import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
+ import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
++import com.simplemobiletools.gallery.pro.extensions.mediaDB
+ import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
+ import com.simplemobiletools.gallery.pro.extensions.setAs
+ import com.simplemobiletools.gallery.pro.extensions.setAsWallpaper
+@@ -1605,32 +1613,142 @@
+         }
+     }
+ 
+-    private fun renameFile(oldPath: String, newPath: String){
++
++
++
++    private fun renameFile(oldPath: String, newPath: String) {
++        val currentTime = System.currentTimeMillis()
++        val nowSeconds = currentTime / 1000
++        val exifDateFormat = java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.ENGLISH)
++        val formattedDate = exifDateFormat.format(java.util.Date(currentTime))
++
+         ensureBackgroundThread {
+-            updateInMediaStore(oldPath, newPath) {
+-                rescanPaths(arrayListOf(oldPath, newPath)) {
+-                    deleteFromMediaStorePath(oldPath)
++            val oldFile = File(oldPath)
++            val newFile = File(newPath)
++
++            if (oldFile.renameTo(newFile)) {
++                // 1. Force EXIF to "Today"
++                if (newPath.isImageFast()) {
++                    try {
++                        val exif = androidx.exifinterface.media.ExifInterface(newPath)
++                        exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME, formattedDate)
++                        exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL, formattedDate)
++                        exif.saveAttributes()
++                    } catch (e: Exception) { e.printStackTrace() }
++                }
+ 
+-                    getCurrentMedia().getOrNull(mPos)?.apply {
+-                        path = newPath
+-                        name = newPath.getFilenameFromPath()
++                // 2. MediaStore Sync
++                val uri = getFileUri(oldPath)
++                if (uri != null) {
++                    val values = ContentValues().apply {
++                        put(MediaStore.MediaColumns.DATA, newPath)
++                        put(MediaStore.MediaColumns.DATE_MODIFIED, nowSeconds)
++                        if (newPath.isImageFast() || newPath.isVideoFast()) {
++                            put(MediaStore.Images.Media.DATE_TAKEN, currentTime)
++                        }
+                     }
+-                    updateDBMediaPath(oldPath, newPath)
++                    contentResolver.update(uri, values, null, null)
++                }
++
++                updateDBMediaPath(oldPath, newPath)
+ 
+-                    val intent = Intent("com.update.PATH_UPDATED")
+-                    intent.putExtra("updateMedia", true)
+-                    sendBroadcast(intent)
++                runOnUiThread {
++                    if (!isFinishing && !isDestroyed) {
++                        // Update the item in the local list for the ViewPager
++                        val currentMedium = mMediaFiles.getOrNull(mPos)
++                        if (currentMedium != null) {
++                            currentMedium.path = newPath
++                            currentMedium.name = newPath.getFilenameFromPath()
++                            currentMedium.modified = nowSeconds
++                        }
++
++                        mPath = newPath
++                        mImageName = newFile.name
++
++                        // Force the pager to refresh the current fragment
++                        getPagerAdapter()?.notifyDataSetChanged()
++                        toast("Renamed and moved to Today")
++
++                        // Notify MediaActivity to refresh its grouping when we go back
++                        val intent = Intent("com.update.PATH_UPDATED")
++                        intent.putExtra("updateMedia", true)
++                        intent.putExtra("newPath", newPath)
++                        sendBroadcast(intent)
++                    }
+                 }
++                rescanPaths(arrayListOf(newPath)) {}
+             }
+         }
+     }
++
++
++
++
+ 
+-    fun refreshRotateImage(newPath: String){
+-        val intent = Intent("com.update.PATH_UPDATED")
+-        intent.putExtra("refreshPath", newPath)
+-        intent.putExtra("refreshMedia", true)
+-        sendBroadcast(intent)
++    fun refreshRotateImage(newPath: String) {
++        val currentTime = System.currentTimeMillis()
++        val nowSeconds = currentTime / 1000
++        val exifDateFormat = java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.ENGLISH)
++        val formattedDate = exifDateFormat.format(java.util.Date(currentTime))
++
++        ensureBackgroundThread {
++            try {
++                val file = File(newPath)
++                if (file.exists()) {
++                    file.setLastModified(currentTime)
++                }
++
++                try {
++                    val exif = androidx.exifinterface.media.ExifInterface(newPath)
++                    exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME, formattedDate)
++                    exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL, formattedDate)
++                    exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_DIGITIZED, formattedDate)
++                    exif.saveAttributes()
++                } catch (e: Exception) {
++                    Log.e("RotationFix", "Exif update failed: ${e.message}")
++                }
++
++//                 Update the System MediaStore
++                val uri = getFileUri(newPath)
++                if (uri != null) {
++                    val values = ContentValues().apply {
++                        put(MediaStore.MediaColumns.DATE_MODIFIED, nowSeconds)
++                        put(MediaStore.Images.Media.DATE_TAKEN, currentTime)
++                        put(MediaStore.Images.Media.DATE_ADDED, nowSeconds)
++                    }
++                    contentResolver.update(uri, values, null, null)
++                }
++
++                //  Update YOUR App's internal Database (Room)
++                mediaDB.updateMediumDate(newPath, currentTime)
++
++                runOnUiThread {
++                    // Update local list object for the current ViewPager session
++                    val currentMedium = mMediaFiles.getOrNull(mPos)
++                    if (currentMedium != null && currentMedium.path == newPath) {
++                        currentMedium.modified = nowSeconds
++                    }
++
++                    //  Notify MediaActivity to refresh the grid
++                    val intent = Intent("com.update.PATH_UPDATED")
++                    intent.putExtra("refreshPath", newPath)
++                    intent.putExtra("refreshMedia", true)
++                    intent.putExtra("updateMedia", true)
++                    sendBroadcast(intent)
++
++                    toast("Image saved")
++                }
++
++                // Force a system rescan to finalize changes
++                rescanPaths(arrayListOf(newPath)) {}
++
++            } catch (e: Exception) {
++                Log.e("RotationFix", "Error: ${e.message}")
++            }
++        }
+     }
++
++
+ 
+     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+ //        Log.e("OnKey : ", currentFocus.toString() + " 0")

@@ -1,0 +1,20 @@
+Subject: [PATCH] data_time
+---
+Index: app/src/main/kotlin/com/simplemobiletools/gallery/pro/interfaces/MediumDao.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/kotlin/com/simplemobiletools/gallery/pro/interfaces/MediumDao.kt b/app/src/main/kotlin/com/simplemobiletools/gallery/pro/interfaces/MediumDao.kt
+--- a/app/src/main/kotlin/com/simplemobiletools/gallery/pro/interfaces/MediumDao.kt	(revision 3ee0fd2c6e5dc3905c75021e6f3357fe7ffdcaaa)
++++ b/app/src/main/kotlin/com/simplemobiletools/gallery/pro/interfaces/MediumDao.kt	(date 1766081855796)
+@@ -59,4 +59,9 @@
+ 
+     @Query("DELETE FROM media")
+     fun deleteAll()
++
++
++    @Query("UPDATE media SET last_modified = :timestamp, date_taken = :timestamp WHERE full_path = :path COLLATE NOCASE")
++    fun updateMediumDate(path: String, timestamp: Long)
++
+ }

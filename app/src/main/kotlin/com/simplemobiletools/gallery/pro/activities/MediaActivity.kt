@@ -2,6 +2,7 @@ package com.simplemobiletools.gallery.pro.activities
 
 import android.app.Activity
 import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -41,6 +42,8 @@ import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.formatAsResolution
 import com.simplemobiletools.commons.extensions.formatSize
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
+import com.simplemobiletools.commons.extensions.getDuration
+import com.simplemobiletools.commons.extensions.getFileUri
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.getIsPathDirectory
 import com.simplemobiletools.commons.extensions.getLatestMediaByDateId
@@ -51,6 +54,7 @@ import com.simplemobiletools.commons.extensions.getTimeFormat
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.isGif
 import com.simplemobiletools.commons.extensions.isGone
+import com.simplemobiletools.commons.extensions.isImageFast
 import com.simplemobiletools.commons.extensions.isMediaFile
 import com.simplemobiletools.commons.extensions.isPortrait
 import com.simplemobiletools.commons.extensions.isRawFast
@@ -1531,63 +1535,6 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
     }
 
-//    private fun multiDeleteConfirmed(mediums: ArrayList<Medium>) {
-//        isRunningMultiDelete = true
-//        val totalCount = mediums.size
-//        var count = 0
-//        binding.relMultiDelete.beVisible()
-//        binding.tvCountMultiDelete.text = "0 / 0"
-//        binding.tvPercentMultiDelete.text = "0%"
-//        binding.progressMultiDelete.setProgress(count)
-//        binding.progressMultiDelete.setMax(totalCount)
-//        mediums.forEach { medium ->
-//            if(!isRunningMultiDelete){
-//                binding.relMultiDelete.beGone()
-//                return@forEach
-//            }
-//            tryDeleteFileDirItem(medium.toFileDirItem(), false, true) {
-//                val selectedPos = getMediaAdapter()?.getItemWithPosition(medium.path.hashCode())
-//                if(selectedPos != null && selectedPos != -1){
-//                    mMedia.removeAt(selectedPos)
-//                    var isPrevThumb = false
-//                    var isNextThumb = false
-//                    val previousPos = selectedPos - 1
-//                    if(previousPos >= 0 && previousPos < mMedia.size){
-//                        if(getMediaAdapter()?.isASectionTitle(previousPos) == true){
-//                            isPrevThumb = true
-//                        }
-//                    }
-//                    val nextPos = selectedPos + 1
-//                    if(nextPos >= 0 && nextPos < mMedia.size){
-//                        if(getMediaAdapter()?.isASectionTitle(nextPos) == true){
-//                            isNextThumb = true
-//                        }
-//                    }
-//                    if(isPrevThumb && isNextThumb){
-//                        mMedia.removeAt(previousPos)
-//                    }
-//                }
-//                count++
-//                binding.progressMultiDelete.setProgress(count)
-//                binding.tvCountMultiDelete.text = "$count / $totalCount"
-//                val percentage = (count.toDouble() / totalCount.toDouble()) * 100
-//                binding.tvPercentMultiDelete.text = percentage.toInt().toString() + "%"
-//                Log.e("Delete : ", "Delete $count")
-//                if(count == totalCount){
-//                    Log.e("Delete : ", "Delete Done")
-//                    isRunningMultiDelete = false
-//                    cancelSelection()
-//                    binding.relMultiDelete.beGone()
-//                    getMediaAdapter()?.updateMedia(mMedia)
-//                }
-//                if (mMedia.isEmpty()) {
-//                    deleteDirectoryIfEmpty()
-//                    finish()
-//                }
-//            }
-//        }
-//    }
-
     private fun multiDeleteConfirmed(mediums: ArrayList<Medium>) {
         isRunningMultiDelete = true
         val totalCount = mediums.size
@@ -1692,71 +1639,192 @@ class MediaActivity : SimpleActivity(), OnItemClickListener {
         }
     }
 
-    private fun renameFile(oldPath: String, newPath: String){
-        ensureBackgroundThread {
-            updateInMediaStore(oldPath, newPath) {
-                rescanPaths(arrayListOf(oldPath, newPath)) {
-                    deleteFromMediaStorePath(oldPath)
 
-//                    updateDBMediaPath(oldPath, newPath)
 
-                    isRunningRename = false
+
+
+
+
+
+
+
+
+
+
+
+
+//    private fun renameFile(oldPath: String, newPath: String) {
+//        val currentTime = System.currentTimeMillis()
+//        // Standard EXIF date format: "yyyy:MM:dd HH:mm:ss"
+//        val exifDateFormat = java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.ENGLISH)
+//        val formattedDate = exifDateFormat.format(java.util.Date(currentTime))
+//        val newName = newPath.getFilenameFromPath()
+//
+//        ensureBackgroundThread {
+//            updateInMediaStore(oldPath, newPath) {
+//                val newFile = File(newPath)
+//
+//                // 1. Update the filesystem date
+//                newFile.setLastModified(currentTime)
+//
+//                // 2. Overwrite Internal Metadata (The fix for screenshots)
+//                try {
+//                    // Ensure you use the Correct Constant Names (No underscores in TAG_DATETIME)
+//                    val exif = androidx.exifinterface.media.ExifInterface(newPath)
+//                    exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME, formattedDate)
+//                    exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL, formattedDate)
+//                    exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_DIGITIZED, formattedDate)
+//                    exif.saveAttributes()
+//                } catch (e: Exception) {
+//                    Log.e("RenameFix", "Exif update failed: ${e.message}")
+//                }
+//
+//                rescanPaths(arrayListOf(oldPath, newPath)) {
+//                    // Wait a moment for the system scanner to see the new EXIF data
+//                    Thread.sleep(500)
+//
+//                    deleteFromMediaStorePath(oldPath)
+//                    deleteDBPath(oldPath)
+//
+//                    // 3. Create the object forcing Today's time
+//                    val newMedium = Medium(
+//                        id = null,
+//                        name = newName,
+//                        path = newPath,
+//                        parentPath = newFile.parent ?: "",
+//                        modified = currentTime,
+//                        taken = currentTime,
+//                        size = newFile.length(),
+//                        type = getTypeFromPath(newPath),
+//                        videoDuration = 0,
+//                        isFavorite = false,
+//                        deletedTS = 0L,
+//                        mediaStoreId = 0L
+//                    )
+//
+//                    // 4. Update internal DB
+//                    mediaDB.insert(newMedium)
+//                    isRunningRename = false
+//
 //                    runOnUiThread {
-//                        val index = mMedia.indexOfFirst { it is Medium && it.path == oldPath }
-//                        val indexNew = mMedia.indexOfFirst { it is Medium && it.path == newPath }
-//                        Log.d("Index : ", "$index $indexNew")
-//                        if (index != -1 && mMedia[index] is Medium) {
-//                            mMedia.removeAt(index)
-//                        }
-//                        Log.d("Medias : ", "${mMedia.size}")
+//                        // 5. Clean list and refresh UI
+//                        mMedia.removeAll { it is Medium && it.path == oldPath }
+//
+//                        // This re-runs the grouping logic in MediaFetcher
 //                        getMedia()
+//
+//                        getMediaAdapter()?.updateMedia(mMedia)
+//                        handleGridSpacing(mMedia)
+//                        toast("Renamed to $newName")
 //                    }
-                    deleteDBPath(oldPath)
-                    try {
-                        val file = File(newPath)
-                        if (!file.exists()) {
-                            Log.e("renameFile", "File does not exist: $newPath")
-                            return@rescanPaths
-                        }
+//                }
+//            }
+//        }
+//    }
 
-                        val newMedium = Medium(
-                            id = null,
-                            name = file.name,
-                            path = newPath,
-                            parentPath = file.parent ?: "",
-                            modified = file.lastModified(),
-                            taken = System.currentTimeMillis(),
-                            size = file.length(),
-                            type = getTypeFromPath(newPath),
-                            videoDuration = 0,
-                            isFavorite = false,
-                            deletedTS = 0L,
-                            mediaStoreId = 0L
-                        )
 
-                        runOnUiThread {
-                            val insertPosition = mMedia.indexOfFirst { it is Medium && it.path == oldPath }
-                            if (insertPosition != -1) {
-                                mMedia.add(insertPosition + 1, newMedium)
-                                mMedia.removeAt(insertPosition)
-                            } else {
-                                mMedia.add(0, newMedium)
-                            }
 
-                            val adapter = getMediaAdapter()
-                            if (adapter != null) {
-                                adapter.updateMedia(mMedia)
-                                handleGridSpacing(mMedia)
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e("renameFile", "Error: ${e.message}")
-                        e.printStackTrace()
-                    }
-                }
-            }
-        }
+
+
+
+    private fun renameFile(oldPath: String, newPath: String) {
+//        val currentTimeMillis = System.currentTimeMillis()
+//        val nowSeconds = currentTimeMillis / 1000
+//        val newName = newPath.getFilenameFromPath()
+//
+//        ensureBackgroundThread {
+//            val oldFile = File(oldPath)
+//            val newFile = File(newPath)
+//            val uri = getFileUri(oldPath)
+//
+//            if (oldFile.renameTo(newFile)) {
+//                newFile.setLastModified(currentTimeMillis)
+//
+//                // 1. Force System MediaStore update
+//                if (uri != null) {
+//                    val values = ContentValues().apply {
+//                        put(MediaStore.MediaColumns.DATA, newPath)
+//                        put(MediaStore.MediaColumns.DISPLAY_NAME, newName)
+//                        put(MediaStore.MediaColumns.DATE_MODIFIED, nowSeconds)
+//                        put(MediaStore.Images.Media.DATE_TAKEN, currentTimeMillis)
+//                    }
+//                    try { contentResolver.update(uri, values, null, null) } catch (e: Exception) {}
+//                }
+//
+//                // 2. Room Database Sync
+//                // Delete old path immediately to prevent Primary Key conflicts
+//                mediaDB.deleteMediumPath(oldPath)
+//
+//                val newMedium = Medium(
+//                    id = null,
+//                    name = newName,
+//                    path = newPath,
+//                    parentPath = newFile.parent ?: "",
+//                    modified = nowSeconds,
+//                    taken = currentTimeMillis, // This fixes the Screenshot grouping issue
+//                    size = newFile.length(),
+//                    type = getTypeFromPath(newPath),
+//                    videoDuration = if (newPath.isVideoFast()) (getDuration(newPath) ?: 0) else 0,
+//                    isFavorite = false,
+//                    deletedTS = 0L,
+//                    mediaStoreId = 0L
+//                )
+//                mediaDB.insert(newMedium)
+//
+//                // 3. Handle UI and Cache on Main Thread
+//                runOnUiThread {
+//                    if (!isFinishing && !isDestroyed) {
+//                        // Remove old item from current memory
+//                        mMedia.removeAll { it is Medium && it.path == oldPath }
+//
+//                        // CRITICAL: Delete the JSON cache file so getMedia() pulls fresh data
+//                        deleteFile(applicationContext)
+//
+//                        // Reset flags to allow a fresh fetch
+//                        mIsGettingMedia = false
+//                        isRunningRename = false
+//
+//                        // Re-run grouping logic
+//                        getMedia()
+//
+//                        toast("Renamed to $newName")
+//                    }
+//                }
+//
+//                // 4. Background system rescan
+//                rescanPaths(arrayListOf(newPath)) {}
+//            }
+//        }
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private fun getTypeFromPath(path: String): Int {
         return when {

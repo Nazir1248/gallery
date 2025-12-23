@@ -4,6 +4,8 @@ import android.animation.Animator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -12,6 +14,7 @@ import android.content.res.Resources
 import android.database.Cursor
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -43,6 +46,8 @@ import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.formatAsResolution
 import com.simplemobiletools.commons.extensions.formatSize
 import com.simplemobiletools.commons.extensions.getDoesFilePathExist
+import com.simplemobiletools.commons.extensions.getDuration
+import com.simplemobiletools.commons.extensions.getFileUri
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.getIsPathDirectory
 import com.simplemobiletools.commons.extensions.getLongValue
@@ -54,6 +59,7 @@ import com.simplemobiletools.commons.extensions.hasPermission
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.isGif
 import com.simplemobiletools.commons.extensions.isGone
+import com.simplemobiletools.commons.extensions.isImageFast
 import com.simplemobiletools.commons.extensions.isMediaFile
 import com.simplemobiletools.commons.extensions.isPortrait
 import com.simplemobiletools.commons.extensions.isRawFast
@@ -82,13 +88,16 @@ import com.simplemobiletools.gallery.pro.Util.Blur.BlurAlgorithm
 import com.simplemobiletools.gallery.pro.Util.Blur.RenderEffectBlur
 import com.simplemobiletools.gallery.pro.Util.Blur.RenderScriptBlur
 import com.simplemobiletools.gallery.pro.Util.CountryLocator
+import com.simplemobiletools.gallery.pro.activities.MediaActivity.Companion.mMedia
 import com.simplemobiletools.gallery.pro.adapters.MyPagerAdapter
 import com.simplemobiletools.gallery.pro.asynctasks.GetMediaAsynctask
 import com.simplemobiletools.gallery.pro.databinding.ActivityMediumBinding
 import com.simplemobiletools.gallery.pro.extensions.config
+import com.simplemobiletools.gallery.pro.extensions.deleteDBPath
 import com.simplemobiletools.gallery.pro.extensions.deleteFromMediaStorePath
 import com.simplemobiletools.gallery.pro.extensions.handleMediaManagementPrompt
 import com.simplemobiletools.gallery.pro.extensions.isDownloadsFolder
+import com.simplemobiletools.gallery.pro.extensions.mediaDB
 import com.simplemobiletools.gallery.pro.extensions.movePathsInRecycleBin
 import com.simplemobiletools.gallery.pro.extensions.setAs
 import com.simplemobiletools.gallery.pro.extensions.setAsWallpaper
@@ -697,6 +706,7 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
             }
             return@setOnTouchListener false
         }
+
 //
 //        view_pager.isFocusableInTouchMode = true
 //        view_pager.isFocusable = true
@@ -1605,32 +1615,357 @@ class ViewPagerActivity : SimpleActivity(), ViewPager.OnPageChangeListener,
         }
     }
 
-    private fun renameFile(oldPath: String, newPath: String){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//
+//
+//
+//
+//    private fun renameFile(oldPath: String, newPath: String) {
+//        val currentTimeMillis = System.currentTimeMillis()
+//        val nowSeconds = currentTimeMillis / 1000
+//
+//        ensureBackgroundThread {
+//            val oldFile = File(oldPath)
+//            val newFile = File(newPath)
+//
+//            if (oldFile.renameTo(newFile)) {
+//                newFile.setLastModified(currentTimeMillis)
+//
+//                // Force internal DB synchronization
+//                mediaDB.deleteMediumPath(oldPath)
+//                updateDBMediaPath(oldPath, newPath)
+//                mediaDB.updateMediumDate(newPath, currentTimeMillis)
+//
+//                // Clear system MediaStore record to force a fresh identity
+//                deleteFromMediaStorePath(oldPath)
+//
+//                runOnUiThread {
+//                    if (!isFinishing && !isDestroyed) {
+//                        val currentMedium = mMediaFiles.getOrNull(mPos)
+//                        currentMedium?.apply {
+//                            path = newPath
+//                            name = newPath.getFilenameFromPath()
+//                            modified = nowSeconds
+//                            taken = currentTimeMillis
+//                        }
+//
+//                        mPath = newPath
+//                        mImageName = newFile.name
+//                        getPagerAdapter()?.notifyDataSetChanged()
+//
+//                        // CRITICAL: Notify MediaActivity to reload from DB and re-group
+//                        val intent = Intent("com.update.PATH_UPDATED")
+//                        intent.putExtra("updateMedia", true)
+//                        intent.putExtra("newPath", newPath)
+//                        sendBroadcast(intent)
+//
+//                        toast("Renamed successfully")
+//                    }
+//                }
+//                rescanPaths(arrayListOf(newPath)) {}
+//            }
+//        }
+//    }
+
+
+
+
+
+
+
+
+
+    private fun renameFile(oldPath: String, newPath: String) {
+        val currentTimeMillis = System.currentTimeMillis()
+        val nowSeconds = currentTimeMillis / 1000
+
         ensureBackgroundThread {
-            updateInMediaStore(oldPath, newPath) {
-                rescanPaths(arrayListOf(oldPath, newPath)) {
-                    deleteFromMediaStorePath(oldPath)
+            val oldFile = File(oldPath)
+            val newFile = File(newPath)
+            val uri = getFileUri(oldPath)
 
-                    getCurrentMedia().getOrNull(mPos)?.apply {
-                        path = newPath
-                        name = newPath.getFilenameFromPath()
+            if (oldFile.renameTo(newFile)) {
+                newFile.setLastModified(currentTimeMillis)
+
+                // 1. Force System MediaStore update (so other apps see it too)
+                if (uri != null) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DATA, newPath)
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, newPath.getFilenameFromPath())
+                        put(MediaStore.MediaColumns.DATE_MODIFIED, nowSeconds)
+                        put(MediaStore.Images.Media.DATE_TAKEN, currentTimeMillis)
+                        if (newPath.isVideoFast()) {
+                            put(MediaStore.Video.Media.DATE_TAKEN, currentTimeMillis)
+                        }
                     }
-                    updateDBMediaPath(oldPath, newPath)
-
-                    val intent = Intent("com.update.PATH_UPDATED")
-                    intent.putExtra("updateMedia", true)
-                    sendBroadcast(intent)
+                    try {
+                        contentResolver.update(uri, values, null, null)
+                    } catch (e: Exception) { e.printStackTrace() }
                 }
+
+                // 2. CRITICAL: Delete JSON cache so MediaActivity is forced to reload from Room
+                val jsonFile = File(filesDir, "myData.json")
+                if (jsonFile.exists()) { jsonFile.delete() }
+
+                // 3. Room Database Atomic Swap (Delete old, Insert fresh for "Today" section)
+                mediaDB.deleteMediumPath(oldPath)
+
+                val newMedium = Medium(
+                    id = null,
+                    name = newPath.getFilenameFromPath(),
+                    path = newPath,
+                    parentPath = newFile.parent ?: "",
+                    modified = nowSeconds,
+                    taken = currentTimeMillis, // This forces it into "Today" grouping
+                    size = newFile.length(),
+                    type = getTypeFromPath(newPath),
+                    videoDuration = if (newPath.isVideoFast()) (getDuration(newPath) ?: 0) else 0,
+                    isFavorite = false,
+                    deletedTS = 0L,
+                    mediaStoreId = 0L
+                )
+                mediaDB.insert(newMedium)
+
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        val currentMedium = mMediaFiles.getOrNull(mPos)
+                        currentMedium?.apply {
+                            path = newPath
+                            name = newPath.getFilenameFromPath()
+                            modified = nowSeconds
+                            taken = currentTimeMillis
+                        }
+                        getPagerAdapter()?.notifyDataSetChanged()
+
+                        // Notify MediaActivity to re-run getMedia() and clear its local list
+                        val intent = Intent("com.update.PATH_UPDATED")
+                        intent.putExtra("updateMedia", true)
+                        intent.putExtra("newPath", newPath)
+                        sendBroadcast(intent)
+                        toast("Renamed and moved to Today")
+                    }
+                }
+                rescanPaths(arrayListOf(newPath)) {}
             }
         }
     }
 
-    fun refreshRotateImage(newPath: String){
-        val intent = Intent("com.update.PATH_UPDATED")
-        intent.putExtra("refreshPath", newPath)
-        intent.putExtra("refreshMedia", true)
-        sendBroadcast(intent)
+    fun refreshRotateImage(newPath: String) {
+        if (isDestroyed) return
+        handleMediaManagementPrompt {
+            val currentTimeMillis = System.currentTimeMillis()
+            val nowSeconds = currentTimeMillis / 1000
+
+            ensureBackgroundThread {
+                try {
+                    val file = File(newPath)
+                    if (file.exists()) {
+                        file.setLastModified(currentTimeMillis)
+
+                        // 1. Force MediaStore update
+                        val uri = getFileUri(newPath)
+                        if (uri != null) {
+                            val values = ContentValues().apply {
+                                put(MediaStore.MediaColumns.DATE_MODIFIED, nowSeconds)
+                                put(MediaStore.Images.Media.DATE_TAKEN, currentTimeMillis)
+                            }
+                            contentResolver.update(uri, values, null, null)
+                        }
+
+                        // 2. Clear App JSON Cache
+                        val jsonFile = File(filesDir, "myData.json")
+                        if (jsonFile.exists()) { jsonFile.delete() }
+
+                        // 3. Room DB Swap (Delete and Insert to ensure "Today" logic)
+                        val oldMedium = mMediaFiles.getOrNull(mPos)
+                        mediaDB.deleteMediumPath(newPath)
+
+                        val freshMedium = Medium(
+                            id = null,
+                            name = file.name,
+                            path = newPath,
+                            parentPath = file.parent ?: "",
+                            modified = nowSeconds,
+                            taken = currentTimeMillis,
+                            size = file.length(),
+                            type = getTypeFromPath(newPath),
+                            videoDuration = if (newPath.isVideoFast()) (getDuration(newPath) ?: 0) else 0,
+                            isFavorite = oldMedium?.isFavorite ?: false,
+                            deletedTS = 0L,
+                            mediaStoreId = 0L
+                        )
+                        mediaDB.insert(freshMedium)
+
+                        runOnUiThread {
+                            val currentItem = mMediaFiles.getOrNull(mPos)
+                            if (currentItem?.path == newPath) {
+                                currentItem.modified = nowSeconds
+                                currentItem.taken = currentTimeMillis
+                            }
+
+                            val intent = Intent("com.update.PATH_UPDATED")
+                            intent.putExtra("updateMedia", true)
+                            sendBroadcast(intent)
+                            toast("Image Saved to Today")
+                        }
+                        rescanPaths(arrayListOf(newPath)) {}
+                    }
+                } catch (e: Exception) { e.printStackTrace() }
+            }
+        }
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//
+//    fun refreshRotateImage(newPath: String) {
+//        if (isDestroyed) return
+//
+//        // Add the permission prompt wrapper here
+//        handleMediaManagementPrompt {
+//            val currentTime = System.currentTimeMillis()
+//            val nowSeconds = currentTime / 1000
+//            val exifDateFormat = java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.ENGLISH)
+//            val formattedDate = exifDateFormat.format(java.util.Date(currentTime))
+//
+//            ensureBackgroundThread {
+//                try {
+//                    val file = File(newPath)
+//                    if (file.exists()) {
+//                        // This is where the FileNotFoundException happens if permission is missing
+//                        file.setLastModified(currentTime)
+//                    }
+//
+//                    // Update EXIF metadata
+//                    try {
+//                        val exif = androidx.exifinterface.media.ExifInterface(newPath)
+//                        exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME, formattedDate)
+//                        exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL, formattedDate)
+//                        exif.setAttribute(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_DIGITIZED, formattedDate)
+//                        exif.saveAttributes()
+//                    } catch (e: Exception) {
+//                        Log.e("RotationFix", "Exif update failed: ${e.message}")
+//                    }
+//
+//                    // Update MediaStore
+//                    val uri = getFileUri(newPath)
+//                    if (uri != null) {
+//                        val values = ContentValues().apply {
+//                            put(MediaStore.MediaColumns.DATE_MODIFIED, nowSeconds)
+//                            put(MediaStore.Images.Media.DATE_TAKEN, currentTime)
+//                            put(MediaStore.Images.Media.DATE_ADDED, nowSeconds)
+//                        }
+//                        contentResolver.update(uri, values, null, null)
+//                    }
+//
+//                    // Update App Database
+//                    mediaDB.updateMediumDate(newPath, currentTime)
+//
+//                    runOnUiThread {
+//                        // Update local object
+//                        val currentMedium = mMediaFiles.getOrNull(mPos)
+//                        if (currentMedium != null && currentMedium.path == newPath) {
+//                            currentMedium.modified = nowSeconds
+//                        }
+//
+//                        // Notify grid activity to move to Today section
+//                        val intent = Intent("com.update.PATH_UPDATED")
+//                        intent.putExtra("refreshPath", newPath)
+//                        intent.putExtra("refreshMedia", true)
+//                        intent.putExtra("updateMedia", true)
+//                        sendBroadcast(intent)
+//
+//                        toast("Image saved to Today")
+//                    }
+//
+//                    rescanPaths(arrayListOf(newPath)) {}
+//
+//                } catch (e: Exception) {
+//                    Log.e("RotationFix", "Error: ${e.message}")
+//                    runOnUiThread {
+//                        showErrorToast(e)
+//                    }
+//                }
+//            }
+//        }
+//    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
 //        Log.e("OnKey : ", currentFocus.toString() + " 0")
